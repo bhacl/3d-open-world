@@ -142,7 +142,7 @@ namespace TownPrototype.EditorTools
             var t = root.transform;
             RoseBed(t);
             GardenBench(t);
-            HayCartRaffia(t);
+            BuildHayCartRaffia(t);
             ShopCounter(t);
             Apply(day1);
             return root;
@@ -216,7 +216,7 @@ namespace TownPrototype.EditorTools
             Kit.Piece(book.transform, "CoverRose", "sphere_low", Pal.FlowerPink, new Vector3(0f, 0.022f, 0f), new Vector3(0.07f, 0.012f, 0.07f), new Vector3(0f, 18f, 0f));
         }
 
-        static void HayCartRaffia(Transform root)
+        static void BuildHayCartRaffia(Transform root)
         {
             // Pickup: the spare raffia bundle hanging off the back of the hay cart (Otto's clue on Day 2).
             var pickupRoot = Kit.Group("Raffia_Pickup", root, HayCartRaffia);
