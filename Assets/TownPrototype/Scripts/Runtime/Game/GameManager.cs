@@ -1,0 +1,374 @@
+using System;
+using System.Collections;
+using System.Text;
+using UnityEngine;
+
+namespace TownPrototype
+{
+    /// <summary>
+    /// Scene entry point. Owns the GameSession, advances in-game time, routes interactions and hotkeys,
+    /// saves and loads, and keeps the HUD and residents in sync with the world.
+    /// </summary>
+    [DefaultExecutionOrder(-50)]
+    public class GameManager : MonoBehaviour
+    {
+        public static GameManager Instance { get; private set; }
+
+        [Header("Time")]
+        [Tooltip("In-game minutes that pass per real second (2 = one in-game day of 07:00-23:00 takes 8 real minutes).")]
+        public float gameMinutesPerRealSecond = 2f;
+        public bool pauseTimeDuringDialogue = true;
+
+        [Header("Saving")]
+        public int saveSlot = 1;
+
+        [Header("Scene references (found automatically when empty)")]
+        public PlayerController player;
+        public TopDownCameraRig cameraRig;
+        public DialogueController dialogue;
+        public DateDisplayView dateDisplay;
+        public InteractionPromptView interactionPrompt;
+        public DialogueWindowView dialogueWindow;
+        public QuestLogView questLog;
+        public ToastView toast;
+        public DayTransitionView dayTransition;
+        public ControlsHelpView controlsHelp;
+
+        public GameSession Session { get; private set; }
+        public bool IsReady { get; private set; }
+        public bool IsBusy { get; private set; }
+        public float MinuteFraction => minuteAccumulator;
+        public PlayerController Player => player;
+        public DialogueController Dialogue => dialogue;
+        public InteractionPromptView Prompt => interactionPrompt;
+
+        float minuteAccumulator;
+        bool worldDirty;
+        bool endOfDayWarned;
+        bool showDebug;
+        Vector3 startPosition;
+        float startYaw;
+        GUIStyle debugStyle;
+
+        void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Debug.LogWarning("[TownPrototype] More than one GameManager in the scene; disabling the extra one.");
+                enabled = false;
+                return;
+            }
+            Instance = this;
+            Session = GameSession.CreateDefault();
+            Session.Changed += () => worldDirty = true;
+            Session.Notify += ShowToast;
+            FindReferences();
+            EnsureUiInputActions();
+            if (dialogue == null) dialogue = gameObject.AddComponent<DialogueController>();
+            dialogue.Bind(this, dialogueWindow);
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
+        void FindReferences()
+        {
+            if (player == null) player = FindAnyObjectByType<PlayerController>();
+            if (cameraRig == null) cameraRig = FindAnyObjectByType<TopDownCameraRig>();
+            if (dialogue == null) dialogue = FindAnyObjectByType<DialogueController>();
+            if (dateDisplay == null) dateDisplay = FindAnyObjectByType<DateDisplayView>(FindObjectsInactive.Include);
+            if (interactionPrompt == null) interactionPrompt = FindAnyObjectByType<InteractionPromptView>(FindObjectsInactive.Include);
+            if (dialogueWindow == null) dialogueWindow = FindAnyObjectByType<DialogueWindowView>(FindObjectsInactive.Include);
+            if (questLog == null) questLog = FindAnyObjectByType<QuestLogView>(FindObjectsInactive.Include);
+            if (toast == null) toast = FindAnyObjectByType<ToastView>(FindObjectsInactive.Include);
+            if (dayTransition == null) dayTransition = FindAnyObjectByType<DayTransitionView>(FindObjectsInactive.Include);
+            if (controlsHelp == null) controlsHelp = FindAnyObjectByType<ControlsHelpView>(FindObjectsInactive.Include);
+        }
+
+        /// <summary>Makes sure the UI input module can receive clicks (Input System package only).</summary>
+        static void EnsureUiInputActions()
+        {
+            var module = FindAnyObjectByType<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+            if (module != null && (module.actionsAsset == null || module.point == null || module.leftClick == null))
+                module.AssignDefaultActions();
+        }
+
+        async void Start()
+        {
+            if (player != null)
+            {
+                startPosition = player.transform.position;
+                startYaw = player.transform.eulerAngles.y;
+            }
+            foreach (var e in Session.Local.Templates.ValidateAll())
+                Debug.LogWarning("[TownPrototype] Dialogue template problem: " + e);
+
+            try { await Session.StartNewGameAsync(); }
+            catch (Exception ex) { Debug.LogException(ex); }
+
+            IsReady = true;
+            SnapWorld();
+            ShowToast("Day 1, morning. Rowan is outside the smithy.  (F1: controls)");
+        }
+
+        void Update()
+        {
+            if (!IsReady) return;
+            HandleHotkeys();
+
+            bool inDialogue = dialogue != null && dialogue.IsOpen;
+            if (player != null) player.InputEnabled = !IsBusy && !inDialogue;
+
+            bool paused = IsBusy || (pauseTimeDuringDialogue && inDialogue);
+            if (!paused && !Session.IsEndOfDay)
+            {
+                minuteAccumulator += Time.deltaTime * gameMinutesPerRealSecond;
+                if (minuteAccumulator >= 1f)
+                {
+                    int whole = (int)minuteAccumulator;
+                    minuteAccumulator -= whole;
+                    Session.AdvanceMinutes(whole);
+                }
+            }
+            if (Session.IsEndOfDay)
+            {
+                minuteAccumulator = 0f;
+                if (!endOfDayWarned)
+                {
+                    endOfDayWarned = true;
+                    ShowToast(Session.CanSleep ? "It's late. Head home to sleep (or press N)." : "The last prototype day is over. F9 loads your save.");
+                }
+            }
+
+            if (worldDirty)
+            {
+                worldDirty = false;
+                ApplyWorld(false);
+            }
+        }
+
+        // ------------------------------------------------------------------ world sync
+
+        void ApplyWorld(bool snap)
+        {
+            var w = Session.World;
+            foreach (var a in NpcAgent.All) if (a != null) a.RefreshSchedule(w, snap);
+            WorldStateVisibility.RefreshAll(w);
+            if (dateDisplay != null)
+                dateDisplay.Set(GameClock.DateLabel(w.day), $"{GameClock.FormatTime(w.minute)}  ·  {GameClock.PhaseName(w.minute)}", $"Coins: {w.coins}");
+            if (questLog != null)
+                questLog.SetContent(QuestLogFormatter.BuildTracker(w), QuestLogFormatter.BuildLog(w));
+        }
+
+        /// <summary>Places every resident and prop exactly where the world says (after loading or a new day).</summary>
+        public void SnapWorld()
+        {
+            worldDirty = false;
+            ApplyWorld(true);
+        }
+
+        // ------------------------------------------------------------------ input
+
+        void HandleHotkeys()
+        {
+            if (InputReader.HelpPressed() && controlsHelp != null) controlsHelp.Toggle();
+            if (Input_DebugPressed()) showDebug = !showDebug;
+
+            bool inDialogue = dialogue != null && dialogue.IsOpen;
+            if (inDialogue || IsBusy) return;
+
+            if (InputReader.QuestLogPressed() && questLog != null) questLog.Toggle();
+            if (InputReader.CancelPressed() && questLog != null && questLog.IsOpen) questLog.SetOpen(false);
+            if (InputReader.SavePressed()) SaveGame();
+            if (InputReader.LoadPressed()) LoadGame();
+            if (InputReader.SleepPressed()) RequestSleep();
+            if (InputReader.RestartPressed()) StartCoroutine(RestartRoutine());
+            if (InputReader.SkipHourPressed() && !Session.IsEndOfDay)
+            {
+                Session.AdvanceMinutes(60);
+                ShowToast($"An hour passes. {GameClock.FormatTime(Session.World.minute)}");
+            }
+        }
+
+        static bool Input_DebugPressed()
+        {
+            var k = UnityEngine.InputSystem.Keyboard.current;
+            return k != null && k.f3Key.wasPressedThisFrame;
+        }
+
+        public void Interact(Interactable target)
+        {
+            if (target == null || IsBusy || (dialogue != null && dialogue.IsOpen)) return;
+            switch (target.kind)
+            {
+                case InteractionKind.Talk:
+                    if (target.Agent != null && dialogue != null) dialogue.StartConversation(target.Agent);
+                    break;
+                case InteractionKind.Pickup:
+                    Session.TryPickUp(target.targetId);
+                    break;
+                case InteractionKind.Sleep:
+                    RequestSleep();
+                    break;
+                case InteractionKind.NoticeBoard:
+                    if (dialogue != null)
+                        dialogue.ShowMessage(string.IsNullOrEmpty(target.title) ? "Notice Board" : target.title, "Town news", Session.GetNoticeBoardLines());
+                    break;
+                case InteractionKind.Inspect:
+                    if (!string.IsNullOrEmpty(target.targetId)) Session.MarkDiscovered(target.targetId);
+                    if (dialogue != null)
+                        dialogue.ShowMessage(target.title, string.Empty, (target.inspectText ?? string.Empty).Split('\n'));
+                    break;
+            }
+        }
+
+        public void ShowToast(string message)
+        {
+            if (toast != null) toast.Show(message);
+            else Debug.Log("[TownPrototype] " + message);
+        }
+
+        // ------------------------------------------------------------------ sleep, save, load
+
+        public void RequestSleep()
+        {
+            if (!IsReady || IsBusy || (dialogue != null && dialogue.IsOpen)) return;
+            if (!Session.CanSleep)
+            {
+                ShowToast("That was the last of the three prototype days. F9 loads your save.");
+                return;
+            }
+            StartCoroutine(SleepRoutine());
+        }
+
+        IEnumerator SleepRoutine()
+        {
+            IsBusy = true;
+            if (questLog != null) questLog.SetOpen(false);
+            if (dayTransition != null)
+            {
+                dayTransition.SetText(string.Empty, string.Empty);
+                yield return StartCoroutine(dayTransition.Fade(1f, 0.7f));
+            }
+
+            var task = Session.SleepAsync();
+            while (!task.IsCompleted) yield return null;
+            if (task.IsFaulted) Debug.LogException(task.Exception);
+
+            minuteAccumulator = 0f;
+            endOfDayWarned = false;
+            SnapWorld();
+
+            if (dayTransition != null)
+            {
+                var w = Session.World;
+                dayTransition.SetText($"Day {w.day}", $"Spring {11 + w.day}  ·  Morning");
+                yield return new WaitForSecondsRealtime(1.3f);
+                yield return StartCoroutine(dayTransition.Fade(0f, 0.8f));
+            }
+            IsBusy = false;
+        }
+
+        public void SaveGame()
+        {
+            var data = new SaveData
+            {
+                world = Session.World,
+                playerPosition = player != null ? player.transform.position : Vector3.zero,
+                playerYaw = player != null ? player.transform.eulerAngles.y : 0f,
+                cameraYaw = cameraRig != null ? cameraRig.Yaw : 0f,
+                cameraDistance = cameraRig != null ? cameraRig.Distance : 15f,
+            };
+            if (SaveSystem.Save(data, saveSlot, out var error))
+                ShowToast($"Saved  ·  Day {Session.World.day}, {GameClock.FormatTime(Session.World.minute)}");
+            else
+                ShowToast("Save failed: " + error);
+        }
+
+        public void LoadGame()
+        {
+            if (IsBusy) return;
+            if (dialogue != null && dialogue.IsOpen) dialogue.Close();
+            if (!SaveSystem.TryLoad(saveSlot, out var data, out var error))
+            {
+                ShowToast(error);
+                return;
+            }
+            Session.LoadWorld(data.world);
+            if (player != null) player.Teleport(data.playerPosition, data.playerYaw);
+            if (cameraRig != null)
+            {
+                cameraRig.SetView(data.cameraYaw, data.cameraDistance);
+                cameraRig.SnapToTarget();
+            }
+            minuteAccumulator = 0f;
+            endOfDayWarned = Session.IsEndOfDay;
+            SnapWorld();
+            ShowToast($"Loaded  ·  Day {Session.World.day}, {GameClock.FormatTime(Session.World.minute)}");
+        }
+
+        IEnumerator RestartRoutine()
+        {
+            IsBusy = true;
+            if (dayTransition != null)
+            {
+                dayTransition.SetText("New game", "Day 1");
+                yield return StartCoroutine(dayTransition.Fade(1f, 0.5f));
+            }
+            var task = Session.StartNewGameAsync();
+            while (!task.IsCompleted) yield return null;
+            if (task.IsFaulted) Debug.LogException(task.Exception);
+            if (player != null) player.Teleport(startPosition, startYaw);
+            if (cameraRig != null)
+            {
+                cameraRig.SetView(0f, 15f);
+                cameraRig.SnapToTarget();
+            }
+            minuteAccumulator = 0f;
+            endOfDayWarned = false;
+            SnapWorld();
+            if (dayTransition != null) yield return StartCoroutine(dayTransition.Fade(0f, 0.6f));
+            IsBusy = false;
+            ShowToast("New game started (save slot unchanged).");
+        }
+
+        // ------------------------------------------------------------------ debug overlay (F3)
+
+        void OnGUI()
+        {
+            if (!showDebug || Session == null) return;
+            if (debugStyle == null)
+            {
+                debugStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, fontSize = 14, richText = true, wordWrap = true };
+            }
+            GUI.Box(new Rect(Screen.width * 0.5f - 330f, 20f, 660f, 470f), BuildDebugText(), debugStyle);
+        }
+
+        string BuildDebugText()
+        {
+            var w = Session.World;
+            var sb = new StringBuilder();
+            sb.AppendLine($"<b>DEBUG (F3)</b>  Day {w.day} {GameClock.FormatTime(w.minute)}  coins {w.coins}  provider: {Session.Primary.Name}");
+            foreach (var def in TownDatabase.Npcs)
+            {
+                var npc = w.GetNpc(def.id);
+                var entry = WorldSimulation.Resolve(def, w, w.minute);
+                sb.Append($"<b>{def.displayName}</b>: {entry.activity} @ {entry.location}  | skills ");
+                foreach (var s in npc.skills) sb.Append($"{s.id} {s.level:0.00}  ");
+                sb.Append("| goals ");
+                foreach (var g in npc.goals) sb.Append($"{g.id}={g.status}  ");
+                sb.AppendLine();
+                if (npc.memories.Count > 0) sb.AppendLine($"   last memory: {TextTokens.Render(npc.memories[npc.memories.Count - 1].text, w)}");
+            }
+            sb.Append("<b>Counters</b> ");
+            foreach (var c in w.counters) sb.Append($"{c.key}={c.value}  ");
+            sb.AppendLine();
+            sb.AppendLine($"<b>Flags</b> {string.Join(", ", w.flags)}");
+            foreach (var q in w.quests) sb.AppendLine($"<b>Quest</b> {q.id}: {q.state} outcome={q.outcome ?? "-"} (deadline Day {q.deadlineDay}, {q.origin})");
+            if (Session.RejectionLog.Count > 0) sb.AppendLine($"<b>Last rejection</b> {Session.RejectionLog[Session.RejectionLog.Count - 1]}");
+            return sb.ToString();
+        }
+    }
+}

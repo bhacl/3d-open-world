@@ -1,0 +1,410 @@
+{
+  "templates": [
+    {
+      "id": "rowan_d1_intro",
+      "speaker": "rowan",
+      "priority": 90,
+      "topic": "update",
+      "conditions": "day==1",
+      "once": true,
+      "lines": [
+        "Morning! I'm Rowan, Master Bram's apprentice. He's off at the city fair, so the forge is mine for the week.",
+        "I'm teaching myself to repair tools. {npc:mabel}'s hoe snapped at the neck, so that's my first real job.",
+        "Come by the anvil any time. You'll hear me before you see me."
+      ],
+      "effects": [
+        "memory:rowan:met_player:Met a new neighbor and told them I'm learning tool repair.",
+        "rel:rowan:player:+2"
+      ]
+    },
+    {
+      "id": "rowan_d1_practice",
+      "speaker": "rowan",
+      "priority": 60,
+      "topic": "progress",
+      "conditions": "day==1 & counter:smithy_wood>=1 & seen:rowan_d1_intro",
+      "lines": [
+        "Each strike's a little straighter than the last. I've already trued up two old sickles.",
+        "The trick is heat. Too cold and the steel cracks, too hot and it sulks."
+      ]
+    },
+    {
+      "id": "rowan_d1_low",
+      "speaker": "rowan",
+      "priority": 70,
+      "topic": "update",
+      "conditions": "day==1 & counter:smithy_wood<=0",
+      "lines": [
+        "That's the last of the wood gone. Practice eats more than you'd think.",
+        "I'll figure something out tomorrow. {npc:mabel}'s hoe still needs a proper handle."
+      ],
+      "effects": [
+        "memory:rowan:told_player_wood_low:Told the neighbor I'd burned through the wood."
+      ]
+    },
+    {
+      "id": "rowan_d2_offer",
+      "speaker": "rowan",
+      "priority": 100,
+      "topic": "quest_offer",
+      "conditions": "day==2 & !item:ash_wood & quest:side_rowan_repair_hoe!=Declined & quest:side_rowan_repair_hoe!=Accepted",
+      "repeatable": true,
+      "offerQuest": "side_rowan_repair_hoe",
+      "lines": [
+        "I've run clean out of wood. The hoe needs a new handle, and only seasoned wood won't split under the head.",
+        "Could you help me find some? A few good offcuts would do."
+      ],
+      "choices": [
+        {
+          "label": "I'll find you some wood.",
+          "action": "accept_quest:side_rowan_repair_hoe",
+          "response": [ "You're a lifesaver! {npc:otto} hears everything. Ask at the shop if you don't know where to look." ]
+        },
+        {
+          "label": "Sorry, I can't right now.",
+          "action": "decline_quest:side_rowan_repair_hoe",
+          "response": [ "No worries. I'll scrape something together." ]
+        },
+        {
+          "label": "Walk away",
+          "action": "close"
+        }
+      ]
+    },
+    {
+      "id": "rowan_d2_reoffer",
+      "speaker": "rowan",
+      "priority": 95,
+      "topic": "quest_offer",
+      "conditions": "day==2 & !item:ash_wood & quest:side_rowan_repair_hoe==Declined",
+      "repeatable": true,
+      "offerQuest": "side_rowan_repair_hoe",
+      "lines": [
+        "Still no wood, I'm afraid. Unless you've changed your mind?"
+      ],
+      "choices": [
+        {
+          "label": "All right, I'll look for some.",
+          "action": "accept_quest:side_rowan_repair_hoe",
+          "response": [ "Thank you! Try asking {npc:otto}." ]
+        },
+        {
+          "label": "Not today.",
+          "action": "close"
+        }
+      ]
+    },
+    {
+      "id": "rowan_d2_waiting",
+      "speaker": "rowan",
+      "priority": 90,
+      "topic": "progress",
+      "conditions": "day==2 & !item:ash_wood & quest:side_rowan_repair_hoe==Accepted",
+      "repeatable": true,
+      "lines": [
+        "Any luck with the wood? {npc:otto} might know a spot. He knows everyone's business."
+      ]
+    },
+    {
+      "id": "rowan_d2_has_wood",
+      "speaker": "rowan",
+      "priority": 110,
+      "topic": "quest_offer",
+      "conditions": "day==2 & item:ash_wood & !flag:ash_delivered & quest:side_rowan_repair_hoe",
+      "repeatable": true,
+      "lines": [
+        "Is that seasoned ash? Look at that grain!"
+      ],
+      "choices": [
+        {
+          "label": "Here, it's for the hoe.",
+          "action": "deliver_quest:side_rowan_repair_hoe",
+          "response": [ "Perfect. I'll have the handle fitted by morning. Come and see it!" ]
+        },
+        {
+          "label": "Not yet.",
+          "action": "close",
+          "response": [ "Fair enough. It's not going anywhere... is it?" ]
+        }
+      ]
+    },
+    {
+      "id": "rowan_d2_after",
+      "speaker": "rowan",
+      "priority": 80,
+      "topic": "progress",
+      "conditions": "day==2 & flag:ash_delivered",
+      "repeatable": true,
+      "lines": [
+        "The ash is shaping up beautifully. Come by tomorrow and see the finished hoe!"
+      ]
+    },
+    {
+      "id": "rowan_d3_helped_show",
+      "speaker": "rowan",
+      "priority": 90,
+      "topic": "progress",
+      "conditions": "day==3 & flag:hoe_repaired & !flag:hoe_with_mabel",
+      "lines": [
+        "Look at this! {npc:mabel}'s hoe: ash handle, tight as a drum.",
+        "Couldn't have done it without those offcuts. I'm taking it over to her before lunch."
+      ],
+      "effects": [
+        "memory:rowan:showed_hoe:Showed the neighbor the repaired hoe.",
+        "rel:rowan:player:+2"
+      ]
+    },
+    {
+      "id": "rowan_d3_helped_after",
+      "speaker": "rowan",
+      "priority": 85,
+      "topic": "progress",
+      "conditions": "day==3 & flag:hoe_with_mabel",
+      "lines": [
+        "{npc:mabel} said 'about time', which from her is practically a hug.",
+        "Master Bram's going to be impressed. Or at least less disappointed."
+      ]
+    },
+    {
+      "id": "rowan_d3_substitute",
+      "speaker": "rowan",
+      "priority": 90,
+      "topic": "progress",
+      "conditions": "day==3 & flag:substitute_planned",
+      "lines": [
+        "{npc:otto} let me have his {item:crate_slats}. Pine, not ash. It splits if you look at it wrong.",
+        "So I'm gluing three strips together for strength. Slow work. {npc:mabel} will be waiting a few more days."
+      ]
+    },
+    {
+      "id": "rowan_d3_late_ash",
+      "speaker": "rowan",
+      "priority": 95,
+      "topic": "progress",
+      "conditions": "day==3 & flag:substitute_planned & item:ash_wood",
+      "lines": [
+        "Ash offcuts? Ah... I've already glued up the slats. Hang on to those. I'll need good wood for the next job."
+      ]
+    },
+    {
+      "id": "rowan_repeat",
+      "speaker": "rowan",
+      "priority": 0,
+      "topic": "smalltalk",
+      "conditions": "talked_today",
+      "repeatable": true,
+      "lines": [
+        "Back to work for me. That steel won't straighten itself."
+      ]
+    },
+
+    {
+      "id": "mabel_d1_intro",
+      "speaker": "mabel",
+      "priority": 90,
+      "topic": "update",
+      "conditions": "day==1",
+      "once": true,
+      "lines": [
+        "Mind the cabbages, dear. I'm Mabel. I keep the gardens on this street.",
+        "My old hoe snapped last week. Young {npc:rowan} promised to mend it, bless him. I'm managing with a trowel and a lot of patience.",
+        "And in the evenings I'm learning to graft roses. The book makes it sound easy. The book is a liar."
+      ],
+      "effects": [
+        "memory:mabel:met_player:Met the new neighbor. Told them about my grafting.",
+        "rel:mabel:player:+2"
+      ]
+    },
+    {
+      "id": "mabel_d1_more",
+      "speaker": "mabel",
+      "priority": 50,
+      "topic": "smalltalk",
+      "conditions": "day==1 & seen:mabel_d1_intro",
+      "lines": [
+        "If you see me muttering at a rosebush tonight, that's grafting. Perfectly normal."
+      ]
+    },
+    {
+      "id": "mabel_d2_wood",
+      "speaker": "mabel",
+      "priority": 80,
+      "topic": "rumor",
+      "conditions": "day==2 & goal:rowan.repair_hoe==Blocked",
+      "lines": [
+        "{npc:rowan} looked glum this morning, staring at that empty woodpile.",
+        "My grafts are... not dead yet. I'm counting that as progress."
+      ]
+    },
+    {
+      "id": "mabel_d2_helped",
+      "speaker": "mabel",
+      "priority": 85,
+      "topic": "update",
+      "conditions": "day==2 & flag:ash_delivered",
+      "lines": [
+        "I hear you found {npc:rowan} some proper wood. He's been whistling all afternoon. Badly, but still."
+      ]
+    },
+    {
+      "id": "mabel_d3_hoe_coming",
+      "speaker": "mabel",
+      "priority": 90,
+      "topic": "progress",
+      "conditions": "day==3 & flag:hoe_repaired & !flag:hoe_with_mabel",
+      "lines": [
+        "{npc:rowan} says my hoe is finished! He's bringing it round before lunch.",
+        "And look at my rose bed. The grafts took! Pink on white, on one stem."
+      ]
+    },
+    {
+      "id": "mabel_d3_hoe_back",
+      "speaker": "mabel",
+      "priority": 92,
+      "topic": "progress",
+      "conditions": "day==3 & flag:hoe_with_mabel",
+      "lines": [
+        "My hoe's back, with a handle as smooth as butter. {npc:rowan} says you found the wood. Thank you, dear.",
+        "Between that and my grafted roses, it's a very good day in this garden."
+      ],
+      "effects": [
+        "rel:mabel:player:+5"
+      ]
+    },
+    {
+      "id": "mabel_d3_waiting",
+      "speaker": "mabel",
+      "priority": 90,
+      "topic": "progress",
+      "conditions": "day==3 & flag:substitute_planned",
+      "lines": [
+        "{npc:rowan}'s still working on my hoe, patching it with {npc:otto}'s crate slats, poor lad. I'll keep using the trowel a while longer.",
+        "At least the roses cheered me up. The grafts took! Two colours on one stem."
+      ]
+    },
+    {
+      "id": "mabel_repeat",
+      "speaker": "mabel",
+      "priority": 0,
+      "topic": "smalltalk",
+      "conditions": "talked_today",
+      "repeatable": true,
+      "lines": [
+        "Off you go, dear. I've weeds to argue with."
+      ]
+    },
+
+    {
+      "id": "otto_d1_intro",
+      "speaker": "otto",
+      "priority": 90,
+      "topic": "news",
+      "conditions": "day==1",
+      "once": true,
+      "lines": [
+        "Welcome in! Otto Brandt, General Goods. String, nails, lamp oil and opinions.",
+        "News? The east bridge washed out in the spring flood. No carts from the city until it's mended, and the council talks more than it hammers.",
+        "Oh, and {npc:rowan}'s minding the forge while Master Bram is at the fair. Keen lad."
+      ],
+      "effects": [
+        "flag:+heard_bridge_news",
+        "memory:otto:met_player:Met the new neighbor. Filled them in on the bridge.",
+        "rel:otto:player:+2"
+      ]
+    },
+    {
+      "id": "otto_d1_more",
+      "speaker": "otto",
+      "priority": 50,
+      "topic": "rumor",
+      "conditions": "day==1 & seen:otto_d1_intro",
+      "lines": [
+        "{npc:mabel} buys a candle every evening lately. Reading something late, I'd wager."
+      ]
+    },
+    {
+      "id": "otto_d2_clue",
+      "speaker": "otto",
+      "priority": 85,
+      "topic": "clue",
+      "conditions": "day==2 & !flag:ash_taken & !flag:ash_delivered",
+      "lines": [
+        "{npc:rowan}'s out of wood? I saw him staring at that empty woodpile like it owed him money.",
+        "Seasoned ash, eh... The carpenters left offcuts behind {loc:square_stage} after last autumn's festival. Should still be there."
+      ],
+      "effects": [
+        "flag:+clue_ash_wood",
+        "memory:otto:gave_clue:Told the neighbor about the ash offcuts behind the stage."
+      ]
+    },
+    {
+      "id": "otto_d2_rumor",
+      "speaker": "otto",
+      "priority": 60,
+      "topic": "rumor",
+      "conditions": "day==2",
+      "lines": [
+        "Between you and me, {npc:mabel}'s lamp burns till all hours. Grafting, she says. Mark my words, something will bloom."
+      ]
+    },
+    {
+      "id": "otto_d2_helped",
+      "speaker": "otto",
+      "priority": 80,
+      "topic": "update",
+      "conditions": "day==2 & flag:ash_delivered",
+      "lines": [
+        "Word travels: you found {npc:rowan} his wood. Good on you. This street runs on favours."
+      ]
+    },
+    {
+      "id": "otto_d3_helped",
+      "speaker": "otto",
+      "priority": 85,
+      "topic": "news",
+      "conditions": "day==3 & flag:hoe_repaired",
+      "lines": [
+        "Heard you found those ash offcuts. {npc:rowan}'s been grinning since sunrise.",
+        "And {npc:mabel}'s roses! Two colours on one bush. Witchcraft, I say."
+      ]
+    },
+    {
+      "id": "otto_d3_substitute",
+      "speaker": "otto",
+      "priority": 85,
+      "topic": "news",
+      "conditions": "day==3 & flag:substitute_planned",
+      "lines": [
+        "I gave {npc:rowan} my {item:crate_slats}. Wasn't using them. Not ash, but the lad will make it work. Eventually.",
+        "And {npc:mabel}'s roses! Two colours on one bush. Witchcraft, I say."
+      ]
+    },
+    {
+      "id": "otto_bridge",
+      "speaker": "otto",
+      "priority": 20,
+      "topic": "news",
+      "conditions": "day>=2 & flag:heard_bridge_news",
+      "lines": [
+        "Still no word from the council about the bridge. If you ask me, the whole town should just pick up hammers."
+      ]
+    },
+    {
+      "id": "otto_repeat",
+      "speaker": "otto",
+      "priority": 0,
+      "topic": "smalltalk",
+      "conditions": "talked_today",
+      "repeatable": true,
+      "lines": [
+        "Anything else? No? Mind the step on your way out."
+      ]
+    }
+  ],
+  "news": [
+    { "id": "news_market", "source": "otto", "conditions": "day>=1", "text": "Market prices: turnips cheap, nails dear, lamp oil scandalous." },
+    { "id": "news_bridge", "source": "otto", "conditions": "day>=1", "text": "Council notice: the east bridge is closed until further notice. Volunteers wanted." },
+    { "id": "news_festival", "source": "otto", "conditions": "day>=2", "text": "The festival committee meets in {loc:square} on Day 5. Bring ideas, not complaints." },
+    { "id": "news_weather", "source": "mabel", "conditions": "day>=3", "text": "Fine weather ahead. Plant your beans now. (Signed, {npc:mabel})" }
+  ]
+}

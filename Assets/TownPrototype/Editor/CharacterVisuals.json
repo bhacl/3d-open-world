@@ -1,0 +1,150 @@
+{
+  "note": "Placeholder character visuals. Units are metres, feet at y=0, facing +Z. About three heads tall (head 0.47 m, total ~1.35-1.45 m). Shapes: sphere, box, cylinder, cylinder12, cone. Edit and run Town Prototype > Rebuild Character Visual Prefabs.",
+  "rig": [
+    { "name": "Rig_Body", "parent": "", "pos": [0, 0.34, 0] },
+    { "name": "Rig_LegL", "parent": "", "pos": [-0.085, 0.34, 0] },
+    { "name": "Rig_LegR", "parent": "", "pos": [0.085, 0.34, 0] },
+    { "name": "Rig_Head", "parent": "Rig_Body", "pos": [0, 0.82, 0] },
+    { "name": "Rig_ArmL", "parent": "Rig_Body", "pos": [-0.24, 0.74, 0] },
+    { "name": "Rig_ArmR", "parent": "Rig_Body", "pos": [0.24, 0.74, 0] },
+    { "name": "Socket_HandR", "parent": "Rig_ArmR", "pos": [0.265, 0.4, 0.02] }
+  ],
+  "characters": [
+    {
+      "id": "apprentice",
+      "prefab": "Visual_Apprentice",
+      "parts": [
+        { "name": "LegL", "group": "Rig_LegL", "shape": "cylinder", "color": "#4A3E36", "pos": [-0.085, 0.2, 0], "rot": [0, 0, 0], "scale": [0.15, 0.32, 0.15] },
+        { "name": "ShoeL", "group": "Rig_LegL", "shape": "sphere", "color": "#33261C", "pos": [-0.085, 0.055, 0.03], "rot": [0, 0, 0], "scale": [0.16, 0.11, 0.24] },
+        { "name": "LegR", "group": "Rig_LegR", "shape": "cylinder", "color": "#4A3E36", "pos": [0.085, 0.2, 0], "rot": [0, 0, 0], "scale": [0.15, 0.32, 0.15] },
+        { "name": "ShoeR", "group": "Rig_LegR", "shape": "sphere", "color": "#33261C", "pos": [0.085, 0.055, 0.03], "rot": [0, 0, 0], "scale": [0.16, 0.11, 0.24] },
+
+        { "name": "Torso_NavyShirt", "group": "Rig_Body", "shape": "sphere", "color": "#2C3E66", "pos": [0, 0.56, 0], "rot": [0, 0, 0], "scale": [0.44, 0.52, 0.36] },
+        { "name": "Belt", "group": "Rig_Body", "shape": "cylinder12", "color": "#2E2118", "pos": [0, 0.42, 0], "rot": [0, 0, 0], "scale": [0.41, 0.06, 0.33] },
+        { "name": "Apron_Brown", "group": "Rig_Body", "shape": "sphere", "color": "#7A4B2A", "pos": [0, 0.5, 0.115], "rot": [0, 0, 0], "scale": [0.38, 0.46, 0.14] },
+        { "name": "ApronStrap", "group": "Rig_Body", "shape": "box", "color": "#6A4024", "pos": [0, 0.76, 0.13], "rot": [12, 0, 0], "scale": [0.2, 0.04, 0.03] },
+        { "name": "BeltHammer_Handle", "group": "Rig_Body", "shape": "cylinder", "color": "#8A6A45", "pos": [0.16, 0.36, 0.2], "rot": [0, 0, 0], "scale": [0.035, 0.2, 0.035] },
+        { "name": "BeltHammer_Head", "group": "Rig_Body", "shape": "box", "color": "#5C6168", "pos": [0.16, 0.47, 0.2], "rot": [0, 0, 0], "scale": [0.13, 0.055, 0.06] },
+        { "name": "Neck", "group": "Rig_Body", "shape": "cylinder", "color": "#F2C6A0", "pos": [0, 0.82, 0], "rot": [0, 0, 0], "scale": [0.13, 0.06, 0.13] },
+
+        { "name": "SleeveL", "group": "Rig_ArmL", "shape": "sphere", "color": "#2C3E66", "pos": [-0.25, 0.6, 0], "rot": [0, 0, 0], "scale": [0.115, 0.32, 0.125] },
+        { "name": "HandL", "group": "Rig_ArmL", "shape": "sphere", "color": "#F2C6A0", "pos": [-0.255, 0.42, 0.01], "rot": [0, 0, 0], "scale": [0.1, 0.1, 0.1] },
+        { "name": "SleeveR", "group": "Rig_ArmR", "shape": "sphere", "color": "#2C3E66", "pos": [0.25, 0.6, 0], "rot": [0, 0, 0], "scale": [0.115, 0.32, 0.125] },
+        { "name": "HandR", "group": "Rig_ArmR", "shape": "sphere", "color": "#F2C6A0", "pos": [0.255, 0.42, 0.01], "rot": [0, 0, 0], "scale": [0.1, 0.1, 0.1] },
+
+        { "name": "Head", "group": "Rig_Head", "shape": "sphere", "color": "#F2C6A0", "pos": [0, 1.07, 0], "rot": [0, 0, 0], "scale": [0.5, 0.47, 0.46] },
+        { "name": "Hair_Auburn", "group": "Rig_Head", "shape": "sphere", "color": "#9A4E2A", "pos": [0, 1.15, -0.035], "rot": [0, 0, 0], "scale": [0.53, 0.37, 0.5] },
+        { "name": "Fringe", "group": "Rig_Head", "shape": "sphere", "color": "#9A4E2A", "pos": [0.06, 1.2, 0.15], "rot": [0, 0, 8], "scale": [0.3, 0.12, 0.15] },
+        { "name": "EyeL", "group": "Rig_Head", "shape": "sphere", "color": "#2A1E18", "pos": [-0.09, 1.06, 0.215], "rot": [0, 0, 0], "scale": [0.05, 0.075, 0.03] },
+        { "name": "EyeR", "group": "Rig_Head", "shape": "sphere", "color": "#2A1E18", "pos": [0.09, 1.06, 0.215], "rot": [0, 0, 0], "scale": [0.05, 0.075, 0.03] },
+        { "name": "CheekL", "group": "Rig_Head", "shape": "sphere", "color": "#E79C84", "pos": [-0.15, 1.0, 0.18], "rot": [0, 0, 0], "scale": [0.07, 0.045, 0.03] },
+        { "name": "CheekR", "group": "Rig_Head", "shape": "sphere", "color": "#E79C84", "pos": [0.15, 1.0, 0.18], "rot": [0, 0, 0], "scale": [0.07, 0.045, 0.03] },
+        { "name": "Nose", "group": "Rig_Head", "shape": "sphere", "color": "#EDB592", "pos": [0, 1.02, 0.235], "rot": [0, 0, 0], "scale": [0.05, 0.04, 0.04] }
+      ]
+    },
+    {
+      "id": "gardener",
+      "prefab": "Visual_Gardener",
+      "parts": [
+        { "name": "LegL", "group": "Rig_LegL", "shape": "cylinder", "color": "#6E5A48", "pos": [-0.085, 0.2, 0], "rot": [0, 0, 0], "scale": [0.14, 0.32, 0.14] },
+        { "name": "BootL", "group": "Rig_LegL", "shape": "sphere", "color": "#5A6B3A", "pos": [-0.085, 0.06, 0.03], "rot": [0, 0, 0], "scale": [0.16, 0.13, 0.24] },
+        { "name": "LegR", "group": "Rig_LegR", "shape": "cylinder", "color": "#6E5A48", "pos": [0.085, 0.2, 0], "rot": [0, 0, 0], "scale": [0.14, 0.32, 0.14] },
+        { "name": "BootR", "group": "Rig_LegR", "shape": "sphere", "color": "#5A6B3A", "pos": [0.085, 0.06, 0.03], "rot": [0, 0, 0], "scale": [0.16, 0.13, 0.24] },
+
+        { "name": "Torso_RoseBlouse", "group": "Rig_Body", "shape": "sphere", "color": "#D3938A", "pos": [0, 0.56, 0], "rot": [0, 0, 0], "scale": [0.44, 0.52, 0.37] },
+        { "name": "Skirt", "group": "Rig_Body", "shape": "cone", "color": "#7C6553", "pos": [0, 0.4, 0], "rot": [0, 0, 0], "scale": [0.5, 0.3, 0.46] },
+        { "name": "Apron_PaleGreen", "group": "Rig_Body", "shape": "sphere", "color": "#BCDDA6", "pos": [0, 0.47, 0.16], "rot": [0, 0, 0], "scale": [0.38, 0.54, 0.16] },
+        { "name": "ApronPocket", "group": "Rig_Body", "shape": "box", "color": "#A3C98B", "pos": [0, 0.4, 0.235], "rot": [-8, 0, 0], "scale": [0.16, 0.08, 0.02] },
+        { "name": "Neck", "group": "Rig_Body", "shape": "cylinder", "color": "#EDBF98", "pos": [0, 0.82, 0], "rot": [0, 0, 0], "scale": [0.13, 0.06, 0.13] },
+
+        { "name": "SleeveL", "group": "Rig_ArmL", "shape": "sphere", "color": "#D3938A", "pos": [-0.25, 0.6, 0], "rot": [0, 0, 0], "scale": [0.115, 0.32, 0.125] },
+        { "name": "HandL", "group": "Rig_ArmL", "shape": "sphere", "color": "#EDBF98", "pos": [-0.255, 0.42, 0.01], "rot": [0, 0, 0], "scale": [0.1, 0.1, 0.1] },
+        { "name": "SleeveR", "group": "Rig_ArmR", "shape": "sphere", "color": "#D3938A", "pos": [0.25, 0.6, 0], "rot": [0, 0, 0], "scale": [0.115, 0.32, 0.125] },
+        { "name": "HandR", "group": "Rig_ArmR", "shape": "sphere", "color": "#EDBF98", "pos": [0.255, 0.42, 0.01], "rot": [0, 0, 0], "scale": [0.1, 0.1, 0.1] },
+
+        { "name": "Head", "group": "Rig_Head", "shape": "sphere", "color": "#EDBF98", "pos": [0, 1.07, 0], "rot": [0, 0, 0], "scale": [0.5, 0.47, 0.46] },
+        { "name": "Hair_GreyBrown", "group": "Rig_Head", "shape": "sphere", "color": "#A8988A", "pos": [0, 1.12, -0.04], "rot": [0, 0, 0], "scale": [0.52, 0.38, 0.5] },
+        { "name": "HairBun", "group": "Rig_Head", "shape": "sphere", "color": "#A8988A", "pos": [0, 1.03, -0.24], "rot": [0, 0, 0], "scale": [0.18, 0.18, 0.16] },
+        { "name": "StrawHat_Brim", "group": "Rig_Head", "shape": "cylinder12", "color": "#E2C374", "pos": [0, 1.27, 0], "rot": [-10, 0, 0], "scale": [0.86, 0.03, 0.86] },
+        { "name": "StrawHat_Crown", "group": "Rig_Head", "shape": "cylinder12", "color": "#E2C374", "pos": [0, 1.36, -0.015], "rot": [-10, 0, 0], "scale": [0.38, 0.16, 0.38] },
+        { "name": "StrawHat_Band", "group": "Rig_Head", "shape": "cylinder12", "color": "#8FBF7A", "pos": [0, 1.305, -0.008], "rot": [-10, 0, 0], "scale": [0.39, 0.045, 0.39] },
+        { "name": "EyeL", "group": "Rig_Head", "shape": "sphere", "color": "#2A1E18", "pos": [-0.09, 1.06, 0.215], "rot": [0, 0, 0], "scale": [0.05, 0.07, 0.03] },
+        { "name": "EyeR", "group": "Rig_Head", "shape": "sphere", "color": "#2A1E18", "pos": [0.09, 1.06, 0.215], "rot": [0, 0, 0], "scale": [0.05, 0.07, 0.03] },
+        { "name": "CheekL", "group": "Rig_Head", "shape": "sphere", "color": "#E8938A", "pos": [-0.15, 1.0, 0.18], "rot": [0, 0, 0], "scale": [0.07, 0.045, 0.03] },
+        { "name": "CheekR", "group": "Rig_Head", "shape": "sphere", "color": "#E8938A", "pos": [0.15, 1.0, 0.18], "rot": [0, 0, 0], "scale": [0.07, 0.045, 0.03] },
+        { "name": "Nose", "group": "Rig_Head", "shape": "sphere", "color": "#E3AE8A", "pos": [0, 1.02, 0.235], "rot": [0, 0, 0], "scale": [0.05, 0.04, 0.04] }
+      ]
+    },
+    {
+      "id": "shopkeeper",
+      "prefab": "Visual_Shopkeeper",
+      "parts": [
+        { "name": "LegL", "group": "Rig_LegL", "shape": "cylinder", "color": "#4B4B55", "pos": [-0.09, 0.2, 0], "rot": [0, 0, 0], "scale": [0.16, 0.32, 0.16] },
+        { "name": "ShoeL", "group": "Rig_LegL", "shape": "sphere", "color": "#2E2A28", "pos": [-0.09, 0.055, 0.03], "rot": [0, 0, 0], "scale": [0.17, 0.11, 0.25] },
+        { "name": "LegR", "group": "Rig_LegR", "shape": "cylinder", "color": "#4B4B55", "pos": [0.09, 0.2, 0], "rot": [0, 0, 0], "scale": [0.16, 0.32, 0.16] },
+        { "name": "ShoeR", "group": "Rig_LegR", "shape": "sphere", "color": "#2E2A28", "pos": [0.09, 0.055, 0.03], "rot": [0, 0, 0], "scale": [0.17, 0.11, 0.25] },
+
+        { "name": "Torso_WhiteShirt", "group": "Rig_Body", "shape": "sphere", "color": "#F3EFE6", "pos": [0, 0.57, 0], "rot": [0, 0, 0], "scale": [0.5, 0.54, 0.42] },
+        { "name": "Vest_BrickRed", "group": "Rig_Body", "shape": "sphere", "color": "#A63D2C", "pos": [0, 0.6, 0.005], "rot": [0, 0, 0], "scale": [0.53, 0.42, 0.445] },
+        { "name": "VestButton1", "group": "Rig_Body", "shape": "sphere", "color": "#E0B84C", "pos": [0, 0.68, 0.21], "rot": [0, 0, 0], "scale": [0.04, 0.04, 0.03] },
+        { "name": "VestButton2", "group": "Rig_Body", "shape": "sphere", "color": "#E0B84C", "pos": [0, 0.6, 0.227], "rot": [0, 0, 0], "scale": [0.04, 0.04, 0.03] },
+        { "name": "VestButton3", "group": "Rig_Body", "shape": "sphere", "color": "#E0B84C", "pos": [0, 0.52, 0.21], "rot": [0, 0, 0], "scale": [0.04, 0.04, 0.03] },
+        { "name": "Neck", "group": "Rig_Body", "shape": "cylinder", "color": "#E8B892", "pos": [0, 0.83, 0], "rot": [0, 0, 0], "scale": [0.14, 0.06, 0.14] },
+
+        { "name": "SleeveL", "group": "Rig_ArmL", "shape": "sphere", "color": "#F3EFE6", "pos": [-0.28, 0.6, 0], "rot": [0, 0, 0], "scale": [0.13, 0.32, 0.14] },
+        { "name": "HandL", "group": "Rig_ArmL", "shape": "sphere", "color": "#E8B892", "pos": [-0.285, 0.42, 0.01], "rot": [0, 0, 0], "scale": [0.105, 0.105, 0.105] },
+        { "name": "SleeveR", "group": "Rig_ArmR", "shape": "sphere", "color": "#F3EFE6", "pos": [0.28, 0.6, 0], "rot": [0, 0, 0], "scale": [0.13, 0.32, 0.14] },
+        { "name": "HandR", "group": "Rig_ArmR", "shape": "sphere", "color": "#E8B892", "pos": [0.285, 0.42, 0.01], "rot": [0, 0, 0], "scale": [0.105, 0.105, 0.105] },
+
+        { "name": "Head", "group": "Rig_Head", "shape": "sphere", "color": "#E8B892", "pos": [0, 1.07, 0], "rot": [0, 0, 0], "scale": [0.5, 0.47, 0.46] },
+        { "name": "SideHairL", "group": "Rig_Head", "shape": "sphere", "color": "#B8B3AB", "pos": [-0.215, 1.04, -0.05], "rot": [0, 0, 0], "scale": [0.12, 0.17, 0.24] },
+        { "name": "SideHairR", "group": "Rig_Head", "shape": "sphere", "color": "#B8B3AB", "pos": [0.215, 1.04, -0.05], "rot": [0, 0, 0], "scale": [0.12, 0.17, 0.24] },
+        { "name": "BackHair", "group": "Rig_Head", "shape": "sphere", "color": "#B8B3AB", "pos": [0, 1.05, -0.19], "rot": [0, 0, 0], "scale": [0.36, 0.2, 0.14] },
+        { "name": "Moustache", "group": "Rig_Head", "shape": "sphere", "color": "#8F8A84", "pos": [0, 0.99, 0.215], "rot": [0, 0, 0], "scale": [0.2, 0.055, 0.07] },
+        { "name": "Nose", "group": "Rig_Head", "shape": "sphere", "color": "#DDA582", "pos": [0, 1.03, 0.24], "rot": [0, 0, 0], "scale": [0.07, 0.06, 0.06] },
+        { "name": "Glasses_FrameL", "group": "Rig_Head", "shape": "cylinder12", "color": "#2B2B2B", "pos": [-0.095, 1.075, 0.225], "rot": [90, 0, 0], "scale": [0.14, 0.012, 0.14] },
+        { "name": "Glasses_FrameR", "group": "Rig_Head", "shape": "cylinder12", "color": "#2B2B2B", "pos": [0.095, 1.075, 0.225], "rot": [90, 0, 0], "scale": [0.14, 0.012, 0.14] },
+        { "name": "Glasses_LensL", "group": "Rig_Head", "shape": "cylinder12", "color": "#D5E9F2", "pos": [-0.095, 1.075, 0.232], "rot": [90, 0, 0], "scale": [0.11, 0.01, 0.11] },
+        { "name": "Glasses_LensR", "group": "Rig_Head", "shape": "cylinder12", "color": "#D5E9F2", "pos": [0.095, 1.075, 0.232], "rot": [90, 0, 0], "scale": [0.11, 0.01, 0.11] },
+        { "name": "Glasses_Bridge", "group": "Rig_Head", "shape": "box", "color": "#2B2B2B", "pos": [0, 1.08, 0.232], "rot": [0, 0, 0], "scale": [0.07, 0.015, 0.015] },
+        { "name": "EyeL", "group": "Rig_Head", "shape": "sphere", "color": "#2A1E18", "pos": [-0.095, 1.07, 0.24], "rot": [0, 0, 0], "scale": [0.04, 0.05, 0.02] },
+        { "name": "EyeR", "group": "Rig_Head", "shape": "sphere", "color": "#2A1E18", "pos": [0.095, 1.07, 0.24], "rot": [0, 0, 0], "scale": [0.04, 0.05, 0.02] },
+        { "name": "CheekL", "group": "Rig_Head", "shape": "sphere", "color": "#E39A85", "pos": [-0.16, 0.99, 0.17], "rot": [0, 0, 0], "scale": [0.07, 0.045, 0.03] },
+        { "name": "CheekR", "group": "Rig_Head", "shape": "sphere", "color": "#E39A85", "pos": [0.16, 0.99, 0.17], "rot": [0, 0, 0], "scale": [0.07, 0.045, 0.03] }
+      ]
+    },
+    {
+      "id": "player",
+      "prefab": "Visual_Player",
+      "parts": [
+        { "name": "LegL", "group": "Rig_LegL", "shape": "cylinder", "color": "#3D5B5E", "pos": [-0.085, 0.2, 0], "rot": [0, 0, 0], "scale": [0.15, 0.32, 0.15] },
+        { "name": "BootL", "group": "Rig_LegL", "shape": "sphere", "color": "#4A3527", "pos": [-0.085, 0.06, 0.03], "rot": [0, 0, 0], "scale": [0.16, 0.13, 0.24] },
+        { "name": "LegR", "group": "Rig_LegR", "shape": "cylinder", "color": "#3D5B5E", "pos": [0.085, 0.2, 0], "rot": [0, 0, 0], "scale": [0.15, 0.32, 0.15] },
+        { "name": "BootR", "group": "Rig_LegR", "shape": "sphere", "color": "#4A3527", "pos": [0.085, 0.06, 0.03], "rot": [0, 0, 0], "scale": [0.16, 0.13, 0.24] },
+
+        { "name": "Torso_MustardTunic", "group": "Rig_Body", "shape": "sphere", "color": "#D9A441", "pos": [0, 0.56, 0], "rot": [0, 0, 0], "scale": [0.44, 0.52, 0.36] },
+        { "name": "TunicHem", "group": "Rig_Body", "shape": "cone", "color": "#D9A441", "pos": [0, 0.37, 0], "rot": [0, 0, 0], "scale": [0.47, 0.18, 0.41] },
+        { "name": "Belt", "group": "Rig_Body", "shape": "cylinder12", "color": "#5A3B26", "pos": [0, 0.44, 0], "rot": [0, 0, 0], "scale": [0.42, 0.05, 0.34] },
+        { "name": "Scarf_Teal", "group": "Rig_Body", "shape": "cylinder12", "color": "#3E8C8C", "pos": [0, 0.8, 0], "rot": [0, 0, 0], "scale": [0.3, 0.08, 0.28] },
+        { "name": "ScarfTail", "group": "Rig_Body", "shape": "sphere", "color": "#3E8C8C", "pos": [0.08, 0.7, 0.16], "rot": [0, 0, 10], "scale": [0.08, 0.16, 0.05] },
+        { "name": "SatchelStrap", "group": "Rig_Body", "shape": "box", "color": "#6B4428", "pos": [0, 0.6, 0.165], "rot": [0, 0, 38], "scale": [0.04, 0.42, 0.05] },
+        { "name": "Satchel", "group": "Rig_Body", "shape": "box", "color": "#8B5A33", "pos": [-0.25, 0.42, 0.04], "rot": [0, 0, 0], "scale": [0.09, 0.17, 0.21] },
+        { "name": "Neck", "group": "Rig_Body", "shape": "cylinder", "color": "#F0C29E", "pos": [0, 0.83, 0], "rot": [0, 0, 0], "scale": [0.13, 0.05, 0.13] },
+
+        { "name": "SleeveL", "group": "Rig_ArmL", "shape": "sphere", "color": "#D9A441", "pos": [-0.25, 0.6, 0], "rot": [0, 0, 0], "scale": [0.115, 0.32, 0.125] },
+        { "name": "HandL", "group": "Rig_ArmL", "shape": "sphere", "color": "#F0C29E", "pos": [-0.255, 0.42, 0.01], "rot": [0, 0, 0], "scale": [0.1, 0.1, 0.1] },
+        { "name": "SleeveR", "group": "Rig_ArmR", "shape": "sphere", "color": "#D9A441", "pos": [0.25, 0.6, 0], "rot": [0, 0, 0], "scale": [0.115, 0.32, 0.125] },
+        { "name": "HandR", "group": "Rig_ArmR", "shape": "sphere", "color": "#F0C29E", "pos": [0.255, 0.42, 0.01], "rot": [0, 0, 0], "scale": [0.1, 0.1, 0.1] },
+
+        { "name": "Head", "group": "Rig_Head", "shape": "sphere", "color": "#F0C29E", "pos": [0, 1.07, 0], "rot": [0, 0, 0], "scale": [0.5, 0.47, 0.46] },
+        { "name": "Hair_Dark", "group": "Rig_Head", "shape": "sphere", "color": "#4A3326", "pos": [0, 1.15, -0.035], "rot": [0, 0, 0], "scale": [0.53, 0.37, 0.5] },
+        { "name": "Fringe", "group": "Rig_Head", "shape": "sphere", "color": "#4A3326", "pos": [-0.07, 1.2, 0.15], "rot": [0, 0, -8], "scale": [0.3, 0.12, 0.15] },
+        { "name": "EyeL", "group": "Rig_Head", "shape": "sphere", "color": "#2A1E18", "pos": [-0.09, 1.06, 0.215], "rot": [0, 0, 0], "scale": [0.05, 0.075, 0.03] },
+        { "name": "EyeR", "group": "Rig_Head", "shape": "sphere", "color": "#2A1E18", "pos": [0.09, 1.06, 0.215], "rot": [0, 0, 0], "scale": [0.05, 0.075, 0.03] },
+        { "name": "CheekL", "group": "Rig_Head", "shape": "sphere", "color": "#E89C84", "pos": [-0.15, 1.0, 0.18], "rot": [0, 0, 0], "scale": [0.07, 0.045, 0.03] },
+        { "name": "CheekR", "group": "Rig_Head", "shape": "sphere", "color": "#E89C84", "pos": [0.15, 1.0, 0.18], "rot": [0, 0, 0], "scale": [0.07, 0.045, 0.03] },
+        { "name": "Nose", "group": "Rig_Head", "shape": "sphere", "color": "#E6B28E", "pos": [0, 1.02, 0.235], "rot": [0, 0, 0], "scale": [0.05, 0.04, 0.04] }
+      ]
+    }
+  ]
+}

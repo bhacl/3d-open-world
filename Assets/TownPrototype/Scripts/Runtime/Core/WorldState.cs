@@ -1,0 +1,306 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace TownPrototype
+{
+    public enum GoalStatus { Active, Blocked, InProgress, Completed, Abandoned }
+
+    public enum QuestState { Available, Offered, Accepted, Declined, Completed, Expired }
+
+    public enum QuestKind { Main, Side }
+
+    [Serializable]
+    public class SkillValue
+    {
+        public string id;
+        public float level;
+    }
+
+    [Serializable]
+    public class RelationshipValue
+    {
+        public string targetId;
+        public int value;
+    }
+
+    [Serializable]
+    public class MemoryEntry
+    {
+        public int day;
+        public int minute;
+        public string tag;
+        public string text;
+    }
+
+    [Serializable]
+    public class GoalState
+    {
+        public string id;
+        public string description;
+        public GoalStatus status;
+        public string needTag;
+    }
+
+    /// <summary>Dynamic, saved state of one resident. Static data (name, schedule) lives in TownDatabase.</summary>
+    [Serializable]
+    public class NpcState
+    {
+        public string id;
+        public List<SkillValue> skills = new List<SkillValue>();
+        public List<RelationshipValue> relationships = new List<RelationshipValue>();
+        public List<MemoryEntry> memories = new List<MemoryEntry>();
+        public List<GoalState> goals = new List<GoalState>();
+
+        public float GetSkill(string skillId)
+        {
+            foreach (var s in skills) if (s.id == skillId) return s.level;
+            return 0f;
+        }
+
+        public void AddSkill(string skillId, float delta)
+        {
+            foreach (var s in skills)
+            {
+                if (s.id == skillId) { s.level = Mathf.Max(0f, s.level + delta); return; }
+            }
+            skills.Add(new SkillValue { id = skillId, level = Mathf.Max(0f, delta) });
+        }
+
+        public int GetRelationship(string targetId)
+        {
+            foreach (var r in relationships) if (r.targetId == targetId) return r.value;
+            return 0;
+        }
+
+        public void AddRelationship(string targetId, int delta)
+        {
+            foreach (var r in relationships)
+            {
+                if (r.targetId == targetId) { r.value = Mathf.Clamp(r.value + delta, -100, 100); return; }
+            }
+            relationships.Add(new RelationshipValue { targetId = targetId, value = Mathf.Clamp(delta, -100, 100) });
+        }
+
+        public GoalState GetGoal(string goalId)
+        {
+            foreach (var g in goals) if (g.id == goalId) return g;
+            return null;
+        }
+
+        public bool HasMemory(string tag)
+        {
+            foreach (var m in memories) if (m.tag == tag) return true;
+            return false;
+        }
+    }
+
+    [Serializable]
+    public class QuestObjective
+    {
+        /// <summary>deliver_item, visit_location or talk_to.</summary>
+        public string type;
+        public string itemId;
+        public string targetNpcId;
+        public string locationId;
+        public int count = 1;
+    }
+
+    /// <summary>A quest the game has accepted into the world. Saved in full so it survives reloads even if generators change.</summary>
+    [Serializable]
+    public class QuestInstance
+    {
+        public string id;
+        public QuestKind kind = QuestKind.Side;
+        public string title;
+        public string description;
+        public string giverNpcId;
+        public string sourceGoal;
+        public string sourceEvent;
+        public string origin;
+        public List<QuestObjective> objectives = new List<QuestObjective>();
+        public int createdDay;
+        public int deadlineDay;
+        public int rewardTier;
+        public string hint;
+        public string hintFlag;
+        public List<string> onCompleteEffects = new List<string>();
+        public List<string> onExpireEffects = new List<string>();
+        public string completeOutcome;
+        public string expireOutcome;
+        public QuestState state;
+        public string outcome;
+        public int resolvedDay;
+        public int rewardCoins;
+    }
+
+    [Serializable]
+    public class ItemStack
+    {
+        public string itemId;
+        public int count;
+    }
+
+    [Serializable]
+    public class CounterValue
+    {
+        public string key;
+        public int value;
+    }
+
+    [Serializable]
+    public class NewsEntry
+    {
+        public int day;
+        public string sourceNpcId;
+        public string text;
+    }
+
+    [Serializable]
+    public class DialogueSeen
+    {
+        public string templateId;
+        public string speakerId;
+        public int day;
+    }
+
+    /// <summary>
+    /// The complete simulation state. Everything the game needs to resume is in here,
+    /// so a save file is just this object serialized with JsonUtility.
+    /// </summary>
+    [Serializable]
+    public class WorldState
+    {
+        public int version = 1;
+        public int day = 1;
+        public int minute = GameClock.DayStartMinute;
+        public int coins;
+        public List<NpcState> npcs = new List<NpcState>();
+        public List<string> flags = new List<string>();
+        public List<CounterValue> counters = new List<CounterValue>();
+        public List<ItemStack> inventory = new List<ItemStack>();
+        public List<QuestInstance> quests = new List<QuestInstance>();
+        public List<NewsEntry> news = new List<NewsEntry>();
+        public List<DialogueSeen> dialogueSeen = new List<DialogueSeen>();
+        public List<string> eventLog = new List<string>();
+
+        public NpcState GetNpc(string id)
+        {
+            foreach (var n in npcs) if (n.id == id) return n;
+            return null;
+        }
+
+        public bool HasFlag(string key) => flags.Contains(key);
+
+        public void SetFlag(string key)
+        {
+            if (!flags.Contains(key)) flags.Add(key);
+        }
+
+        public void ClearFlag(string key) => flags.Remove(key);
+
+        public int GetCounter(string key)
+        {
+            foreach (var c in counters) if (c.key == key) return c.value;
+            return 0;
+        }
+
+        public void SetCounter(string key, int value)
+        {
+            foreach (var c in counters)
+            {
+                if (c.key == key) { c.value = Math.Max(0, value); return; }
+            }
+            counters.Add(new CounterValue { key = key, value = Math.Max(0, value) });
+        }
+
+        public void AddCounter(string key, int delta) => SetCounter(key, GetCounter(key) + delta);
+
+        public int GetItemCount(string itemId)
+        {
+            foreach (var i in inventory) if (i.itemId == itemId) return i.count;
+            return 0;
+        }
+
+        public bool HasItem(string itemId, int count = 1) => GetItemCount(itemId) >= count;
+
+        public void AddItem(string itemId, int count = 1)
+        {
+            foreach (var i in inventory)
+            {
+                if (i.itemId == itemId) { i.count += count; return; }
+            }
+            inventory.Add(new ItemStack { itemId = itemId, count = count });
+        }
+
+        public bool RemoveItem(string itemId, int count = 1)
+        {
+            for (int k = 0; k < inventory.Count; k++)
+            {
+                var i = inventory[k];
+                if (i.itemId != itemId) continue;
+                if (i.count < count) return false;
+                i.count -= count;
+                if (i.count <= 0) inventory.RemoveAt(k);
+                return true;
+            }
+            return false;
+        }
+
+        public QuestInstance GetQuest(string id)
+        {
+            foreach (var q in quests) if (q.id == id) return q;
+            return null;
+        }
+
+        public bool WasSeen(string templateId)
+        {
+            foreach (var s in dialogueSeen) if (s.templateId == templateId) return true;
+            return false;
+        }
+
+        public bool WasSeenToday(string templateId)
+        {
+            foreach (var s in dialogueSeen) if (s.templateId == templateId && s.day == day) return true;
+            return false;
+        }
+
+        public bool TalkedToday(string speakerId)
+        {
+            foreach (var s in dialogueSeen) if (s.speakerId == speakerId && s.day == day) return true;
+            return false;
+        }
+
+        public void Log(string message)
+        {
+            eventLog.Add($"D{day} {GameClock.FormatTime(minute)} {message}");
+            if (eventLog.Count > 200) eventLog.RemoveAt(0);
+        }
+
+        public WorldState Clone() => JsonUtility.FromJson<WorldState>(JsonUtility.ToJson(this));
+    }
+
+    public static class GameClock
+    {
+        public const int DayStartMinute = 7 * 60;
+        public const int DayEndMinute = 23 * 60;
+        public const int MaxDay = 3;
+
+        public static string FormatTime(int minute)
+        {
+            int h = Mathf.Clamp(minute / 60, 0, 23);
+            int m = Mathf.Clamp(minute % 60, 0, 59);
+            return $"{h:00}:{m:00}";
+        }
+
+        public static string PhaseName(int minute)
+        {
+            if (minute < 12 * 60) return "Morning";
+            if (minute < 17 * 60) return "Afternoon";
+            if (minute < 21 * 60) return "Evening";
+            return "Night";
+        }
+
+        public static string DateLabel(int day) => $"Day {day}  ·  Spring {11 + day}";
+    }
+}

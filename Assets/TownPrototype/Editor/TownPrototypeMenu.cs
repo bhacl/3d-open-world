@@ -1,0 +1,199 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+
+namespace TownPrototype.EditorTools
+{
+    /// <summary>The "Town Prototype" menu in the Unity menu bar.</summary>
+    public static class TownPrototypeMenu
+    {
+        const string Menu = "Town Prototype/";
+
+        [MenuItem(Menu + "Generate Playable Scene", false, 0)]
+        static void Generate() => TownSceneBuilder.Generate();
+
+        [MenuItem(Menu + "Open Playable Scene", false, 1)]
+        static void OpenScene()
+        {
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(TownAssets.ScenePath) == null)
+            {
+                EditorUtility.DisplayDialog("Town Prototype", "The scene doesn't exist yet. Run Town Prototype > Generate Playable Scene first.", "OK");
+                return;
+            }
+            if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                EditorSceneManager.OpenScene(TownAssets.ScenePath, OpenSceneMode.Single);
+        }
+
+        [MenuItem(Menu + "Capture Apprentice Sample (Gameplay Camera)", false, 20)]
+        static void CaptureSample() => SampleShot.CaptureApprenticeSample();
+
+        [MenuItem(Menu + "Validate Dialogue Templates", false, 40)]
+        static void ValidateTemplates()
+        {
+            var errors = DialogueTemplateSet.LoadFromResources().ValidateAll();
+            if (errors.Count == 0)
+            {
+                Debug.Log("[TownPrototype] All dialogue templates are valid.");
+                EditorUtility.DisplayDialog("Town Prototype", "All dialogue templates are valid.", "OK");
+                return;
+            }
+            foreach (var e in errors) Debug.LogError("[TownPrototype] " + e);
+            EditorUtility.DisplayDialog("Town Prototype", $"{errors.Count} problem(s) found. See the Console.", "OK");
+        }
+
+        [MenuItem(Menu + "Rebuild UI Prefabs (overwrites layout edits)", false, 60)]
+        static void RebuildUi()
+        {
+            if (!EditorUtility.DisplayDialog("Rebuild UI prefabs?",
+                    "This replaces the prefabs in " + TownAssets.UiPrefabsFolder + " with fresh defaults. Any position, font size or spacing changes you made to them will be lost.",
+                    "Rebuild", "Cancel")) return;
+            TownAssets.EnsureFolders();
+            foreach (var ui in UiPrefabs.All) UiPrefabs.Get(ui, true);
+            AssetDatabase.SaveAssets();
+        }
+
+        [MenuItem(Menu + "Rebuild Character and Prop Prefabs", false, 61)]
+        static void RebuildVisuals()
+        {
+            if (!EditorUtility.DisplayDialog("Rebuild visual prefabs?",
+                    "This rebuilds the Visual_* and Prop_* prefabs from Editor/CharacterVisuals.json. Replace them with your own models instead if you've made any.",
+                    "Rebuild", "Cancel")) return;
+            TownAssets.ClearCaches();
+            TownAssets.EnsureFolders();
+            foreach (var id in new[] { "apprentice", "gardener", "shopkeeper", "player" }) TownAssets.CharacterPrefab(id, true);
+            foreach (var id in TownAssets.HeldPropIds) TownAssets.PropPrefab(id, true);
+            AssetDatabase.SaveAssets();
+        }
+
+        [MenuItem(Menu + "Save Files/Reveal Save Folder", false, 80)]
+        static void RevealSaves()
+        {
+            string dir = Path.GetDirectoryName(SaveSystem.SlotPath(1));
+            Directory.CreateDirectory(dir);
+            EditorUtility.RevealInFinder(dir);
+        }
+
+        [MenuItem(Menu + "Save Files/Delete Save Slot 1", false, 81)]
+        static void DeleteSave()
+        {
+            string path = SaveSystem.SlotPath(1);
+            if (!File.Exists(path)) { EditorUtility.DisplayDialog("Town Prototype", "There is no save in slot 1.", "OK"); return; }
+            if (EditorUtility.DisplayDialog("Delete save?", path, "Delete", "Cancel")) File.Delete(path);
+        }
+    }
+
+    /// <summary>Renders the blacksmith's apprentice outside the workshop through the real gameplay camera rig.</summary>
+    public static class SampleShot
+    {
+        public static void CaptureApprenticeSample()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                EditorUtility.DisplayDialog("Town Prototype", "Stop Play Mode first.", "OK");
+                return;
+            }
+            if (SceneManager.GetActiveScene().path != TownAssets.ScenePath)
+            {
+                if (AssetDatabase.LoadAssetAtPath<SceneAsset>(TownAssets.ScenePath) == null)
+                {
+                    EditorUtility.DisplayDialog("Town Prototype", "Run Town Prototype > Generate Playable Scene first.", "OK");
+                    return;
+                }
+                if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+                EditorSceneManager.OpenScene(TownAssets.ScenePath, OpenSceneMode.Single);
+            }
+
+            var rig = Object.FindAnyObjectByType<TopDownCameraRig>();
+            var cam = rig != null ? rig.GetComponent<Camera>() : null;
+            if (cam == null)
+            {
+                EditorUtility.DisplayDialog("Town Prototype", "No TopDownCameraRig camera in the scene.", "OK");
+                return;
+            }
+
+            LocationAnchor front = null;
+            foreach (var a in Object.FindObjectsByType<LocationAnchor>(FindObjectsSortMode.None))
+                if (a.locationId == "smithy_front") front = a;
+            NpcAgent rowan = null;
+            foreach (var n in Object.FindObjectsByType<NpcAgent>(FindObjectsSortMode.None))
+                if (n.npcId == "rowan") rowan = n;
+            if (front == null || rowan == null)
+            {
+                EditorUtility.DisplayDialog("Town Prototype", "Couldn't find Rowan or the smithy_front location in the scene.", "OK");
+                return;
+            }
+
+            var camPos = cam.transform.position;
+            var camRot = cam.transform.rotation;
+            float fov = cam.fieldOfView;
+            var rowanPos = rowan.transform.position;
+            var rowanRot = rowan.transform.rotation;
+            string folder = TownAssets.SamplesFolder;
+            TownAssets.EnsureFolder(folder);
+            // In play mode RoofFader cuts canopies away while the player is close; do the same for the shot.
+            var cutaway = new List<Renderer>();
+            foreach (var fader in Object.FindObjectsByType<RoofFader>(FindObjectsSortMode.None))
+            {
+                Vector3 d = fader.transform.position - front.transform.position;
+                d.y = 0f;
+                if (d.magnitude > fader.radius) continue;
+                foreach (var r in fader.renderers)
+                    if (r != null && r.shadowCastingMode == ShadowCastingMode.On) { r.shadowCastingMode = ShadowCastingMode.ShadowsOnly; cutaway.Add(r); }
+            }
+            try
+            {
+                rowan.transform.SetPositionAndRotation(front.transform.position, front.transform.rotation);
+                var lighting = Object.FindAnyObjectByType<DayNightLighting>();
+                if (lighting != null) lighting.Apply(GameClock.DayStartMinute);
+
+                Vector3 focus = front.transform.position + rig.focusOffset;
+                Render(cam, rig, focus, rig.distance, $"{folder}/ApprenticeSample_DefaultZoom.png");
+                Render(cam, rig, focus, rig.minDistance, $"{folder}/ApprenticeSample_CloseZoom.png");
+            }
+            finally
+            {
+                cam.transform.SetPositionAndRotation(camPos, camRot);
+                cam.fieldOfView = fov;
+                rowan.transform.SetPositionAndRotation(rowanPos, rowanRot);
+                foreach (var r in cutaway) r.shadowCastingMode = ShadowCastingMode.On;
+            }
+            AssetDatabase.Refresh();
+            var asset = AssetDatabase.LoadAssetAtPath<Texture2D>($"{folder}/ApprenticeSample_DefaultZoom.png");
+            if (asset != null) EditorGUIUtility.PingObject(asset);
+            EditorUtility.DisplayDialog("Town Prototype", $"Saved two 1920x1080 frames from the gameplay camera to {folder}.", "OK");
+        }
+
+        static void Render(Camera cam, TopDownCameraRig rig, Vector3 focus, float distance, string assetPath)
+        {
+            const int width = 1920, height = 1080;
+            TopDownCameraRig.ComputePose(focus, rig.yaw, rig.pitch, distance, out var pos, out var rot);
+            cam.transform.SetPositionAndRotation(pos, rot);
+            cam.fieldOfView = rig.fieldOfView;
+
+            var rt = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var previousTarget = cam.targetTexture;
+            var previousActive = RenderTexture.active;
+            var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+            try
+            {
+                cam.targetTexture = rt;
+                cam.Render();
+                RenderTexture.active = rt;
+                tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                tex.Apply();
+                File.WriteAllBytes(assetPath, tex.EncodeToPNG());
+            }
+            finally
+            {
+                cam.targetTexture = previousTarget;
+                RenderTexture.active = previousActive;
+                RenderTexture.ReleaseTemporary(rt);
+                Object.DestroyImmediate(tex);
+            }
+        }
+    }
+}
