@@ -17,9 +17,14 @@ namespace TownPrototype.EditorTools
         public const string Toast = "UI_Toast";
         public const string DayTransition = "UI_DayTransition";
         public const string ControlsHelp = "UI_ControlsHelp";
+        public const string NameTags = "UI_NameTags";
+        public const string MorningReport = "UI_MorningReport";
 
         /// <summary>Draw order inside the HUD canvas (later = on top).</summary>
-        public static readonly string[] All = { DateDisplay, QuestLog, InteractionPrompt, DialogueWindow, ControlsHelp, Toast, DayTransition };
+        public static readonly string[] All = { NameTags, DateDisplay, QuestLog, InteractionPrompt, DialogueWindow, ControlsHelp, MorningReport, Toast, DayTransition };
+
+        /// <summary>Added in the second iteration. The scene updater adds these to an existing HUD without touching the rest.</summary>
+        public static readonly string[] AddedInV2 = { NameTags, MorningReport };
 
         static readonly Color Parchment = new Color(0.957f, 0.922f, 0.851f, 0.95f);
         static readonly Color ParchmentDark = new Color(0.918f, 0.875f, 0.784f, 1f);
@@ -55,6 +60,8 @@ namespace TownPrototype.EditorTools
                 case Toast: root = BuildToast(); break;
                 case DayTransition: root = BuildDayTransition(); break;
                 case ControlsHelp: root = BuildControlsHelp(); break;
+                case NameTags: root = BuildNameTags(); break;
+                case MorningReport: root = BuildMorningReport(); break;
                 default: Debug.LogError($"[TownPrototype] Unknown UI prefab {name}"); return null;
             }
             try { return PrefabUtility.SaveAsPrefabAsset(root, path); }
@@ -62,6 +69,51 @@ namespace TownPrototype.EditorTools
         }
 
         // ------------------------------------------------------------------ builders
+
+        /// <summary>Full-screen layer; each resident gets a copy of TagTemplate positioned over their head.</summary>
+        static GameObject BuildNameTags()
+        {
+            var root = Node(NameTags, null);
+            Stretch(root, Vector2.zero, Vector2.zero);
+            var template = Node("TagTemplate", root.transform);
+            var rt = (RectTransform)template.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.sizeDelta = new Vector2(380f, 64f);
+            template.AddComponent<CanvasGroup>().blocksRaycasts = false;
+            var bg = AddPanel(template, new Color(0.231f, 0.165f, 0.118f, 0.72f));
+            bg.GetComponent<Shadow>().effectDistance = new Vector2(2f, -2f);
+            var title = Label(template.transform, "Title", "<b>Rowan</b>  ·  Blacksmith's apprentice", 22, Cream, TextAnchor.UpperCenter);
+            TopStretch(title.gameObject, -6f, 28f);
+            var activity = Label(template.transform, "Activity", "Practising repairs at the anvil", 19, new Color(0.98f, 0.85f, 0.6f, 1f), TextAnchor.UpperCenter, FontStyle.Italic);
+            TopStretch(activity.gameObject, -34f, 26f);
+            template.SetActive(false);
+            var view = root.AddComponent<NameTagsView>();
+            view.tagTemplate = rt;
+            return root;
+        }
+
+        /// <summary>"Yesterday in town" card at the top centre, shown each morning.</summary>
+        static GameObject BuildMorningReport()
+        {
+            var root = Node(MorningReport, null);
+            Place(root, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -120f), new Vector2(1000f, 300f));
+            var group = root.AddComponent<CanvasGroup>();
+            group.alpha = 0f;
+            group.blocksRaycasts = false;
+            AddPanel(root, Parchment);
+            var title = TopLabel(root.transform, "TitleText", "Yesterday in town  ·  Day 1", 30, BrickRed, FontStyle.Bold, -16f, 40f);
+            var body = TopLabel(root.transform, "BodyText", "• <b>Rowan</b>: Used the last of the smithy's wood on practice.", 24, Ink, FontStyle.Normal, -62f, 200f);
+            body.lineSpacing = 1.1f;
+            var hint = Label(root.transform, "HintText", "Enter / Space: close   ·   Y: show again", 18, WoodBrown, TextAnchor.LowerRight, FontStyle.Italic);
+            Place(hint.gameObject, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-20f, 10f), new Vector2(520f, 26f));
+            var view = root.AddComponent<MorningReportView>();
+            view.group = group;
+            view.titleText = title;
+            view.bodyText = body;
+            view.hintText = hint;
+            return root;
+        }
 
         static GameObject BuildDateDisplay()
         {
@@ -244,7 +296,7 @@ namespace TownPrototype.EditorTools
         static GameObject BuildControlsHelp()
         {
             var root = Node(ControlsHelp, null);
-            Place(root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(40f, 36f), new Vector2(580f, 500f));
+            Place(root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(40f, 36f), new Vector2(580f, 570f));
 
             var hint = Label(root.transform, "Hint", "F1  Controls", 20, Cream, TextAnchor.LowerLeft, FontStyle.Bold);
             Place(hint.gameObject, new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(300f, 28f));
@@ -261,11 +313,11 @@ namespace TownPrototype.EditorTools
             var title = TopLabel(panel.transform, "Title", "CONTROLS", 24, new Color(0.95f, 0.8f, 0.55f, 1f), FontStyle.Bold, -14f, 32f);
             title.alignment = TextAnchor.UpperLeft;
             var keys = Label(panel.transform, "Keys",
-                "WASD / Arrows\nShift\nMouse\nWheel  /  Z, C\nV\nLeft Alt (hold)\nE  or  F\nSpace / Enter\n1 - 4  or click\nEsc\nJ  or  Tab\nF5  /  F9\nN\nT\nF8\nF3", 20, Cream, TextAnchor.UpperLeft, FontStyle.Bold);
-            Place(keys.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -54f), new Vector2(250f, 410f));
+                "WASD / Arrows\nShift\nMouse\nWheel  /  Z, C\nV\nLeft Alt (hold)\nE  or  F\nSpace / Enter\n1 - 4  or click\nEsc\nJ  or  Tab\nH\nY\nF5  /  F9\nN\nT\nF8\nF3\nF12", 20, Cream, TextAnchor.UpperLeft, FontStyle.Bold);
+            Place(keys.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -54f), new Vector2(250f, 480f));
             var actions = Label(panel.transform, "Actions",
-                "Move\nRun\nLook around\nZoom / turn camera\n3D view / top-down view\nShow the mouse cursor\nTalk, pick up, use\nContinue dialogue\nChoose an answer\nWalk away / close\nQuest log\nSave / Load\nSleep until morning\nSkip one hour\nRestart from Day 1\nDebug readout", 20, Cream, TextAnchor.UpperLeft);
-            Place(actions.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(280f, -54f), new Vector2(280f, 410f));
+                "Move\nRun\nLook around\nZoom / turn camera\n3D view / top-down view\nShow the mouse cursor\nTalk, pick up, use\nContinue dialogue\nChoose an answer\nWalk away / close\nQuest log\nName tags on / off\nYesterday in town\nSave / Load\nSleep until morning\nSkip one hour\nRestart from Day 1\nDebug readout\nSave review pictures", 20, Cream, TextAnchor.UpperLeft);
+            Place(actions.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(280f, -54f), new Vector2(280f, 480f));
 
             var view = root.AddComponent<ControlsHelpView>();
             view.panel = panel;

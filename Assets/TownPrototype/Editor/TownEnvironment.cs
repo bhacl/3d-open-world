@@ -244,35 +244,11 @@ namespace TownPrototype.EditorTools
             forgeFx.baseIntensity = 2.5f;
             forgeFx.flickerAmount = 0.5f;
 
-            // Anvil on a stump, with sparks while Rowan hammers.
-            var anvil = Kit.Group("Anvil", s, new Vector3(0.6f, 0f, 6.0f)).transform;
-            Kit.Piece(anvil, "Stump", "cylinder12", Pal.WoodDark, new Vector3(0f, 0.225f, 0f), new Vector3(0.55f, 0.45f, 0.55f), default, true);
-            Kit.Box(anvil, "Body", Pal.MetalDark, new Vector3(0f, 0.56f, 0f), new Vector3(0.32f, 0.22f, 0.22f));
-            Kit.Box(anvil, "Face", Pal.MetalDark, new Vector3(0f, 0.71f, 0f), new Vector3(0.7f, 0.1f, 0.28f));
-            Kit.Piece(anvil, "Horn", "cone", Pal.MetalDark, new Vector3(-0.5f, 0.71f, 0f), new Vector3(0.18f, 0.3f, 0.18f), new Vector3(0f, 0f, 90f));
-            var sparks = Kit.Group("Sparks", anvil, new Vector3(0.6f, 0.82f, 6.0f));
-            for (int i = 0; i < 7; i++)
-                Kit.Piece(sparks.transform, "Spark", "sphere_low", Pal.Spark, new Vector3(Mathf.Sin(i * 2.1f) * 0.08f, 0f, Mathf.Cos(i * 1.7f) * 0.08f), Vector3.one * 0.04f);
-            var anvilLight = Kit.PointLight(anvil, "SparkLight", new Vector3(0f, 0.95f, 0f), new Color(1f, 0.7f, 0.35f), 1.2f, 2.5f);
-            var anvilFx = anvil.gameObject.AddComponent<ActivityEffect>();
-            anvilFx.npcId = "rowan";
-            anvilFx.activities = "practice_repair,fit_handle";
-            anvilFx.effectRoot = sparks;
-            anvilFx.flickerLight = anvilLight;
-            anvilFx.baseIntensity = 1.2f;
-            anvilFx.flickerAmount = 0.8f;
-            sparks.SetActive(false);
-            anvilLight.enabled = false;
+            // Anvil on a stump (sized so Rowan's hammer lands on it), with sparks at every strike.
+            TownStory.BuildAnvil(Kit.Group("Anvil", s, TownStory.AnvilPosition).transform, day1);
 
             // Workbench with a vise.
-            var bench = Kit.Group("Workbench", s, new Vector3(-2.4f, 0f, 5.4f)).transform;
-            Kit.Box(bench, "Top", Pal.WoodLight, new Vector3(0f, 0.9f, 0f), new Vector3(2.2f, 0.1f, 0.8f));
-            foreach (float x in new[] { -1f, 1f })
-                foreach (float z in new[] { -0.3f, 0.3f })
-                    Kit.Box(bench, "Leg", Pal.WoodDark, new Vector3(x, 0.425f, z), new Vector3(0.1f, 0.85f, 0.1f));
-            Kit.Box(bench, "Shelf", Pal.WoodMid, new Vector3(0f, 0.25f, 0f), new Vector3(2.0f, 0.05f, 0.6f));
-            Kit.Box(bench, "Vise", Pal.MetalTool, new Vector3(0.85f, 1.03f, -0.25f), new Vector3(0.22f, 0.16f, 0.18f));
-            Kit.Blocker(bench, "BenchCollider", new Vector3(0f, 0.5f, 0f), new Vector3(2.2f, 1f, 0.8f));
+            TownStory.BuildWorkbench(Kit.Group("Workbench", s, TownStory.BenchPosition).transform);
 
             // --- Quest props: what's on the bench tells the hoe's story.
             var waiting = Vis(s, "Bench_HoeHeadWaitingForHandle", "!flag:ash_delivered & !flag:smithy_has_slats & !flag:hoe_repaired", new Vector3(-2.9f, 0f, 5.4f));
@@ -301,6 +277,8 @@ namespace TownPrototype.EditorTools
             Kit.Box(finished.transform, "Note", Pal.Paper, Vector3.zero, new Vector3(0.24f, 0.01f, 0.3f), new Vector3(0f, -10f, 0f));
             Kit.Box(finished.transform, "Ribbon", Pal.Roof, new Vector3(0.02f, 0.01f, 0f), new Vector3(0.06f, 0.012f, 0.32f), new Vector3(0f, -10f, 0f));
             Kit.Box(finished.transform, "AshOffcutLeft", Pal.AshPale, new Vector3(-0.5f, 0.02f, 0.05f), new Vector3(0.35f, 0.04f, 0.08f));
+            // The bench is lower than in the first build; move the props above onto it.
+            TownStory.LowerBenchProps(s);
 
             // Woodpile: logs disappear as practice uses the stock; pale ash appears if the player brought some.
             var pile = Kit.Group("Woodpile", s, new Vector3(-4.0f, 0f, 6.8f)).transform;
@@ -362,16 +340,8 @@ namespace TownPrototype.EditorTools
             awningFader.renderers = awning.ToArray();
             awningFader.radius = 6.5f;
 
-            // Market counter in front of the shop, Otto stands behind it.
-            var counter = Kit.Group("Counter", s, new Vector3(14f, 0f, 5.85f)).transform;
-            Kit.Box(counter, "Body", Pal.WoodMid, new Vector3(0f, 0.45f, 0f), new Vector3(2.6f, 0.9f, 0.7f), default, true);
-            Kit.Box(counter, "Top", Pal.WoodLight, new Vector3(0f, 0.94f, 0f), new Vector3(2.8f, 0.08f, 0.8f));
-            Kit.Box(counter, "Basket", Pal.Straw, new Vector3(-0.8f, 1.05f, 0f), new Vector3(0.5f, 0.16f, 0.36f));
-            for (int i = 0; i < 6; i++)
-                Kit.Piece(counter, "Apple", "sphere_low", Pal.Apple, new Vector3(-0.95f + (i % 3) * 0.14f, 1.16f, -0.08f + (i / 3) * 0.14f), Vector3.one * 0.12f);
-            for (int i = 0; i < 3; i++)
-                Kit.Piece(counter, "Jar", "cylinder12", i == 1 ? Pal.FlowerYellow : Pal.Water, new Vector3(0.1f + i * 0.22f, 1.07f, 0.05f), new Vector3(0.14f, 0.2f, 0.14f));
-            Kit.Box(counter, "ClothRoll", Pal.Banner, new Vector3(0.95f, 1.04f, 0f), new Vector3(0.5f, 0.12f, 0.12f));
+            // Market counter in front of the shop, Otto stands behind it (his ledger is in [Story]).
+            TownStory.BuildCounter(Kit.Group("Counter", s, TownStory.CounterPosition).transform);
 
             // Old crates. Otto gives three of them to Rowan if nobody brings wood.
             var crateSpots = new[] { new Vector3(17.25f, 0.3f, 5.5f), new Vector3(17.9f, 0.3f, 5.5f), new Vector3(17.55f, 0.3f, 6.15f), new Vector3(17.55f, 0.9f, 5.55f) };
@@ -432,13 +402,7 @@ namespace TownPrototype.EditorTools
             Kit.Box(g, "RoseBed", Pal.Soil, new Vector3(-8f, 0.1f, -10.0f), new Vector3(4.2f, 0.2f, 1.2f));
             RoseBush(g, new Vector3(-9.7f, 0.2f, -10f), Pal.FlowerRed, Pal.FlowerRed);
             RoseBush(g, new Vector3(-6.3f, 0.2f, -10f), Pal.FlowerRed, Pal.FlowerRed);
-            var stems = Vis(g, "GraftedStems_InProgress", "!flag:grafting_learned", Vector3.zero);
-            foreach (float x in new[] { -8.9f, -8.0f, -7.1f })
-            {
-                Kit.Piece(stems.transform, "GraftStem", "cylinder", Pal.WoodMid, new Vector3(x, 0.45f, -10f), new Vector3(0.04f, 0.5f, 0.04f));
-                Kit.Box(stems.transform, "GraftWrap", Pal.Paper, new Vector3(x, 0.52f, -10f), new Vector3(0.08f, 0.08f, 0.08f));
-                Kit.Piece(stems.transform, "Bud", "sphere_low", Pal.LeafC, new Vector3(x, 0.72f, -10f), Vector3.one * 0.1f);
-            }
+            // The graft stems for each day are in the [Story] section (TownStory.RoseBed).
             var grafts = new[] { -8.9f, -8.0f, -7.1f };
             for (int i = 0; i < grafts.Length; i++)
             {

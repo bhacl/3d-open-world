@@ -24,6 +24,8 @@ namespace TownPrototype
     ///   rel:npc:target:+N                 target is an npc id or "player"
     ///   memory:npc:tag:text
     ///   news:npc:text
+    ///   diary:npc:text                    one line in a resident's day (shown as "Yesterday in town")
+    ///   routine:npc:text                  an everyday diary line, shown only if nothing else happened
     ///   item:+id  item:-id                (System only: the game owns rewards)
     ///   coins:+N                          (System only)
     /// </summary>
@@ -115,6 +117,16 @@ namespace TownPrototype
                     string text = rest.Substring(c + 1).Trim();
                     foreach (var n in w.news) if (n.text == text) return true;
                     w.news.Add(new NewsEntry { day = w.day, sourceNpcId = npcId, text = text });
+                    return true;
+                }
+                case "diary":
+                case "routine":
+                {
+                    int c = rest.IndexOf(':');
+                    if (c < 0) return false;
+                    string npcId = rest.Substring(0, c).Trim();
+                    if (w.GetNpc(npcId) == null) return false;
+                    w.AddDiary(npcId, rest.Substring(c + 1).Trim(), kind == "routine");
                     return true;
                 }
                 case "item":
@@ -211,6 +223,15 @@ namespace TownPrototype
                 {
                     int c = rest.IndexOf(':');
                     if (c < 0) { errors.Add($"Malformed news effect '{effect}'."); return false; }
+                    if (!TownDatabase.IsNpc(rest.Substring(0, c).Trim())) { errors.Add($"Unknown character in '{effect}'."); return false; }
+                    return TextTokens.Validate(rest.Substring(c + 1), errors);
+                }
+                case "diary":
+                case "routine":
+                {
+                    if (permission == EffectPermission.Dialogue) { errors.Add($"Dialogue may not write diaries ('{effect}')."); return false; }
+                    int c = rest.IndexOf(':');
+                    if (c < 0) { errors.Add($"Malformed diary effect '{effect}'."); return false; }
                     if (!TownDatabase.IsNpc(rest.Substring(0, c).Trim())) { errors.Add($"Unknown character in '{effect}'."); return false; }
                     return TextTokens.Validate(rest.Substring(c + 1), errors);
                 }

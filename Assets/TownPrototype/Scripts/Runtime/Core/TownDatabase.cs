@@ -11,7 +11,7 @@ namespace TownPrototype
         public readonly string location;
         public readonly string activity;
         public readonly string condition;
-        /// <summary>Effects applied by the simulation for every full hour spent on this entry (skills, resources, memories).</summary>
+        /// <summary>Effects applied by the simulation for every full hour spent on this entry (skills, resources, memories, diary).</summary>
         public readonly string[] hourEffects;
 
         public ScheduleEntry(int fromHour, int toHour, string location, string activity, string condition = null, params string[] hourEffects)
@@ -43,7 +43,7 @@ namespace TownPrototype
         public string needTag;
         /// <summary>Flag set when the player supplies what the goal needs (used by generated quests).</summary>
         public string suppliedFlag;
-        /// <summary>Flag set when another resident steps in with a substitute.</summary>
+        /// <summary>Flag set when the resident falls back on a substitute instead.</summary>
         public string substituteFlag;
         public string questTitle;
         public string questDescription;
@@ -73,7 +73,10 @@ namespace TownPrototype
         public string promptText;
     }
 
-    /// <summary>A resident who can step in with a substitute when the player doesn't help.</summary>
+    /// <summary>
+    /// What a resident falls back on when nobody brings what they need: a neighbour's spare material,
+    /// or (selfSubstitute) something of their own. Texts may use {giver} {helper} {item} {need}.
+    /// </summary>
     public sealed class SubstituteSource
     {
         public string needTag;
@@ -81,6 +84,12 @@ namespace TownPrototype
         public string counterKey;
         public string itemId;
         public int minRelationship;
+        public bool selfSubstitute;
+        public string giverMemory;
+        public string helperMemory;
+        public string news;
+        public string diary;
+        public string questNote;
     }
 
     public sealed class MainQuestDefinition
@@ -120,7 +129,8 @@ namespace TownPrototype
         /// <summary>Flags only the game's own rules may set. Suggestions (AI or templates) can never set these.</summary>
         public static readonly HashSet<string> GameOwnedFlags = new HashSet<string>
         {
-            "hoe_repaired", "hoe_with_mabel", "grafting_learned", "smithy_has_slats", "ash_taken"
+            "hoe_repaired", "hoe_with_mabel", "grafting_learned", "smithy_has_slats", "ash_taken",
+            "grafts_partial", "roses_gifted", "raffia_taken"
         };
 
         static readonly Regex FlagKeyPattern = new Regex("^[a-z0-9_]{2,40}$");
@@ -163,6 +173,7 @@ namespace TownPrototype
             L("square_noticeboard", "the notice board");
             L("square_stage", "the festival stage");
             L("east_bridge", "the east bridge");
+            L("hay_cart", "the hay cart by Rowan's cottage");
         }
 
         static void BuildItems()
@@ -170,6 +181,8 @@ namespace TownPrototype
             Items.Add(new ItemDefinition("ash_wood", "seasoned ash offcuts", "wood"));
             Items.Add(new ItemDefinition("crate_slats", "old crate slats", "substitute_wood"));
             Items.Add(new ItemDefinition("hoe", "Mabel's hoe", "tool"));
+            Items.Add(new ItemDefinition("raffia", "raffia twine", "binding"));
+            Items.Add(new ItemDefinition("wool", "knitting wool", "substitute_binding"));
 
             Pickups.Add(new PickupDefinition
             {
@@ -179,17 +192,45 @@ namespace TownPrototype
                 takenFlag = "ash_taken",
                 promptText = "Pick up seasoned ash offcuts"
             });
+            Pickups.Add(new PickupDefinition
+            {
+                id = "pickup_raffia",
+                itemId = "raffia",
+                locationId = "hay_cart",
+                takenFlag = "raffia_taken",
+                promptText = "Take the bundle of raffia twine"
+            });
 
+            // Rowan: Otto's old crates.
             SubstituteSources.Add(new SubstituteSource
             {
                 needTag = "wood",
                 ownerNpcId = "otto",
                 counterKey = "otto_crates",
                 itemId = "crate_slats",
-                minRelationship = 10
+                minRelationship = 10,
+                giverMemory = "{helper} is letting me have his {item}. Not {need}, but it will have to do.",
+                helperMemory = "Promised {giver} my {item}.",
+                news = "{helper} is giving {giver} his {item}. The work goes on, slowly.",
+                diary = "Agreed to use {helper}'s {item} instead of {need}.",
+                questNote = "{giver} made do with {helper}'s {item}. The work goes on, more slowly."
             });
 
-            foreach (var c in new[] { "smithy_wood", "smithy_slats", "otto_crates", "garden_roses" }) Counters.Add(c);
+            // Mabel: her own knitting wool. It stretches when damp, so most grafts will slip.
+            SubstituteSources.Add(new SubstituteSource
+            {
+                needTag = "binding",
+                ownerNpcId = "mabel",
+                counterKey = "mabel_wool",
+                itemId = "wool",
+                selfSubstitute = true,
+                giverMemory = "Bound the grafts with {item} last night. It stretches when it's damp, but it'll have to do.",
+                news = "{giver} has bound her rose grafts with {item}. Not ideal, she says.",
+                diary = "Bound her grafts with {item} instead of {need}.",
+                questNote = "{giver} bound her grafts with {item} instead. Wool stretches when it's damp."
+            });
+
+            foreach (var c in new[] { "smithy_wood", "smithy_slats", "otto_crates", "garden_roses", "mabel_twine", "mabel_wool" }) Counters.Add(c);
             foreach (var s in new[] { "tool_repair", "smithing", "gardening", "grafting", "bookkeeping", "gossip" }) Skills.Add(s);
         }
 
@@ -207,12 +248,13 @@ namespace TownPrototype
             rowan.schedule.AddRange(new[]
             {
                 // Day 3, the player helped: proud, delivers the hoe, back to practice.
-                E(7, 11, "smithy_front", "show_hoe", "day==3 & flag:hoe_repaired"),
+                E(7, 11, "smithy_front", "show_hoe", "day==3 & flag:hoe_repaired", "diary:rowan:Showed off the repaired hoe outside the smithy."),
                 E(11, 12, "garden_gate", "deliver_hoe", "day==3 & flag:hoe_repaired & !flag:hoe_with_mabel",
                     "flag:+hoe_with_mabel", "rel:mabel:rowan:+5",
                     "memory:mabel:got_hoe_back:Rowan brought my hoe back with a beautiful ash handle.",
                     "memory:rowan:delivered_hoe:Delivered Mabel's hoe. She said 'about time', which is high praise.",
-                    "news:mabel:Mabel has her hoe back, good as new."),
+                    "news:mabel:Mabel has her hoe back, good as new.",
+                    "diary:rowan:Delivered the mended hoe to Mabel."),
                 E(11, 12, "garden_gate", "chat", "day==3 & flag:hoe_repaired"),
                 E(12, 13, "square_bench", "lunch", "day==3 & flag:hoe_repaired"),
                 E(13, 18, "smithy_anvil", "practice_repair", "day==3 & flag:hoe_repaired", "skill:rowan.tool_repair+=0.25"),
@@ -221,15 +263,18 @@ namespace TownPrototype
                 // Day 3, nobody brought wood: Otto's crate slats, slow and delayed.
                 E(7, 8, "shop_front", "collect_slats", "day==3 & flag:substitute_planned & !flag:smithy_has_slats",
                     "counter:otto_crates-=3", "counter:smithy_slats+=3", "flag:+smithy_has_slats",
-                    "memory:rowan:carried_slats:Carried Otto's crate slats to the smithy."),
-                E(7, 21, "smithy_bench", "work_bench", "day==3 & flag:substitute_planned", "skill:rowan.tool_repair+=0.15"),
+                    "memory:rowan:carried_slats:Carried Otto's crate slats to the smithy.",
+                    "diary:rowan:Carried Otto's old crate slats to the smithy."),
+                E(7, 21, "smithy_bench", "work_bench", "day==3 & flag:substitute_planned", "skill:rowan.tool_repair+=0.15",
+                    "diary:rowan:Glued crate slats into a makeshift handle. Slow going."),
 
                 // Day 2, the player brought ash: fits the handle for the rest of the day.
-                E(7, 21, "smithy_anvil", "fit_handle", "day==2 & flag:ash_delivered", "skill:rowan.tool_repair+=0.3"),
+                E(7, 21, "smithy_anvil", "fit_handle", "day==2 & flag:ash_delivered", "skill:rowan.tool_repair+=0.3",
+                    "diary:rowan:Fitted a seasoned ash handle to Mabel's hoe."),
 
                 // Day 2, out of wood.
                 E(7, 9, "smithy_woodpile", "idle_worried", "day==2"),
-                E(9, 12, "smithy_bench", "work_bench", "day==2", "skill:rowan.tool_repair+=0.1"),
+                E(9, 12, "smithy_bench", "work_bench", "day==2", "skill:rowan.tool_repair+=0.1", "diary:rowan:Out of wood, so he filed the hoe head instead."),
                 E(12, 13, "square_bench", "lunch", "day==2"),
                 E(13, 17, "smithy_bench", "work_bench", "day==2", "skill:rowan.tool_repair+=0.1"),
                 E(17, 19, "smithy_front", "idle_worried", "day==2"),
@@ -237,7 +282,8 @@ namespace TownPrototype
 
                 // Default (Day 1): practice burns through the wood stock.
                 E(7, 8, "smithy_front", "sweep"),
-                E(8, 12, "smithy_anvil", "practice_repair", "counter:smithy_wood>=1", "counter:smithy_wood-=1", "skill:rowan.tool_repair+=0.25"),
+                E(8, 12, "smithy_anvil", "practice_repair", "counter:smithy_wood>=1", "counter:smithy_wood-=1", "skill:rowan.tool_repair+=0.25",
+                    "routine:rowan:Practised tool repair at the anvil."),
                 E(8, 12, "smithy_bench", "work_bench"),
                 E(12, 13, "square_bench", "lunch"),
                 E(13, 17, "smithy_anvil", "practice_repair", "counter:smithy_wood>=1", "counter:smithy_wood-=1", "skill:rowan.tool_repair+=0.25"),
@@ -259,16 +305,53 @@ namespace TownPrototype
             };
             mabel.schedule.AddRange(new[]
             {
+                // Day 3, the raffia-bound grafts took: tends the roses, takes the first blooms to Otto.
+                E(7, 9, "garden_roses", "tend_roses", "day==3 & flag:grafting_learned", "routine:mabel:Admired her first grafted roses."),
+                E(9, 10, "shop_front", "deliver_roses", "day==3 & flag:grafting_learned & !flag:roses_gifted",
+                    "flag:+roses_gifted", "rel:otto:mabel:+3", "rel:mabel:otto:+2",
+                    "memory:otto:got_roses:Mabel brought me her grafted roses, pink on white. They're on my counter.",
+                    "news:otto:Pink-and-white grafted roses on Otto's counter, courtesy of Mabel.",
+                    "diary:mabel:Took the first grafted roses to Otto's counter."),
+                E(9, 10, "shop_front", "chat", "day==3 & flag:grafting_learned"),
+
+                // Day 3, the wool-bound grafts mostly slipped: redoes them and asks Otto to order twine.
+                E(7, 12, "garden_roses", "regraft", "day==3 & flag:grafts_partial", "skill:mabel.grafting+=0.1",
+                    "diary:mabel:Re-cut two failed grafts and bound them with wool again."),
+                E(17, 18, "shop_front", "order_twine", "day==3 & flag:grafts_partial",
+                    "memory:otto:twine_order:Mabel asked me to order grafting twine from the city. Not while the bridge is out.",
+                    "news:otto:Wanted: grafting twine. Ask at Otto's (once the city carts run again).",
+                    "diary:otto:Wrote 'grafting twine' in the order book, for when the bridge reopens."),
+
+                // Afternoons with the repaired hoe (Wood for the Hoe).
                 E(12, 17, "garden_beds", "garden_work_hoe", "flag:hoe_with_mabel", "skill:mabel.gardening+=0.1"),
-                E(13, 17, "garden_roses", "tend_roses", "flag:grafting_learned", "skill:mabel.grafting+=0.1"),
+                E(13, 17, "garden_roses", "regraft", "day==3 & flag:grafts_partial", "skill:mabel.grafting+=0.1"),
+                E(13, 17, "garden_roses", "tend_roses", "day==3 & flag:grafting_learned", "skill:mabel.grafting+=0.05"),
+
+                // Day 2, raffia delivered: binds her grafts for the rest of the working day.
+                E(7, 18, "garden_roses", "graft", "day==2 & flag:twine_delivered", "skill:mabel.grafting+=0.15",
+                    "diary:mabel:Bound her rose grafts with fresh raffia."),
+
+                // Day 2, out of twine: worries over the cuts, asks Otto, gets on with the vegetables.
+                E(7, 9, "garden_roses", "idle_worried", "day==2"),
+                E(9, 10, "shop_front", "ask_otto", "day==2",
+                    "memory:otto:mabel_asked_twine:Mabel asked for grafting twine. I'm clean out until the carts run.",
+                    "rel:mabel:otto:+1",
+                    "diary:mabel:Asked Otto for grafting twine. He had none.",
+                    "diary:otto:Had no grafting twine for Mabel. Nothing comes until the bridge reopens."),
+                E(10, 13, "garden_beds", "garden_work", "day==2", "skill:mabel.gardening+=0.05"),
+                E(13, 17, "garden_beds", "water", "day==2", "skill:mabel.gardening+=0.05"),
+
+                // Default (Day 1): practice cuts use up the raffia; evenings with the grafting book.
                 E(7, 10, "garden_beds", "water", null, "skill:mabel.gardening+=0.05"),
                 E(10, 12, "garden_beds", "garden_work", null, "skill:mabel.gardening+=0.05"),
                 E(12, 13, "garden_bench", "lunch"),
-                E(13, 17, "garden_roses", "garden_work", null, "skill:mabel.grafting+=0.05"),
+                E(13, 17, "garden_roses", "graft_practice", "counter:mabel_twine>=1",
+                    "counter:mabel_twine-=1", "skill:mabel.grafting+=0.1", "routine:mabel:Practised grafting cuts on the rose bed."),
+                E(13, 17, "garden_roses", "tend_roses"),
                 E(17, 18, "shop_front", "chat", null,
                     "memory:otto:heard_grafting:Mabel says her rose grafts might finally take.",
                     "rel:mabel:otto:+1", "rel:otto:mabel:+1"),
-                E(18, 21, "garden_bench", "study", null, "skill:mabel.grafting+=0.15"),
+                E(18, 21, "garden_bench", "study", null, "skill:mabel.grafting+=0.15", "routine:mabel:Studied her grafting book by lamplight."),
                 E(21, 24, "mabel_home", "home_inside"),
             });
             Npcs.Add(mabel);
@@ -285,13 +368,18 @@ namespace TownPrototype
             otto.schedule.AddRange(new[]
             {
                 E(19, 20, "square_well", "chat", "day==2 & !flag:ash_delivered",
-                    "memory:otto:saw_rowan_short:Rowan's out of wood. My old crates are doing nothing.", "rel:otto:rowan:+1"),
+                    "memory:otto:saw_rowan_short:Rowan's out of wood. My old crates are doing nothing.", "rel:otto:rowan:+1",
+                    "diary:otto:Checked on Rowan at the well. The lad's out of wood."),
                 E(19, 20, "smithy_front", "chat", "day==2 & flag:ash_delivered",
-                    "memory:otto:saw_rowan_ash:Rowan's fitting a fine ash handle. Somebody found him good wood.", "rel:otto:rowan:+1"),
+                    "memory:otto:saw_rowan_ash:Rowan's fitting a fine ash handle. Somebody found him good wood.", "rel:otto:rowan:+1",
+                    "diary:otto:Watched Rowan fit a fine ash handle at the smithy."),
+                // Steps out to meet Mabel when she comes by.
+                E(9, 10, "shop_front", "chat", "day==2"),
+                E(9, 10, "shop_front", "chat", "day==3 & flag:grafting_learned"),
                 E(7, 8, "shop_front", "sweep"),
-                E(8, 17, "shop_counter", "shopkeep", null, "skill:otto.bookkeeping+=0.02"),
+                E(8, 17, "shop_counter", "ledger", null, "skill:otto.bookkeeping+=0.02", "routine:otto:Kept the shop ledger."),
                 E(17, 18, "shop_front", "chat"),
-                E(18, 19, "square_noticeboard", "post_news"),
+                E(18, 19, "square_noticeboard", "post_news", null, "routine:otto:Pinned the day's news to the notice board."),
                 E(19, 21, "square_bench2", "chat"),
                 E(21, 24, "otto_home", "home_inside"),
             });
@@ -305,16 +393,25 @@ namespace TownPrototype
                 questDescription = "Rowan has run out of seasoned wood and can't fit a new handle on Mabel's hoe. Bring him some good wood."
             });
             Goals.Add(new GoalDefinition { npcId = "rowan", id = "learn_repair", description = "Learn to repair tools while Master Bram is away" });
-            Goals.Add(new GoalDefinition { npcId = "mabel", id = "graft_roses", description = "Graft a two-colour rose" });
+            Goals.Add(new GoalDefinition
+            {
+                npcId = "mabel", id = "graft_roses", description = "Graft a two-colour rose", needTag = "binding",
+                suppliedFlag = "twine_delivered", substituteFlag = "twine_substitute",
+                questTitle = "Twine for the Grafts",
+                questDescription = "Mabel used her last raffia on practice cuts. Her real rose grafts must be bound today or they'll dry out. Find her some binding twine."
+            });
             Goals.Add(new GoalDefinition { npcId = "mabel", id = "get_hoe_back", description = "Get her hoe mended" });
             Goals.Add(new GoalDefinition { npcId = "otto", id = "bridge_trade", description = "Get the city carts running again once the east bridge is fixed" });
         }
 
         static void BuildRules()
         {
+            // ---- Wood for the Hoe
             OvernightRules.Add(new OvernightRule("counter:smithy_wood<=0 & goal:rowan.repair_hoe==Active",
                 "goal:rowan.repair_hoe=Blocked",
-                "memory:rowan:out_of_wood:Used the last of the wood. I can't fit a handle without seasoned wood."));
+                "memory:rowan:out_of_wood:Used the last of the wood. I can't fit a handle without seasoned wood.",
+                "diary:rowan:Used the last of the smithy's wood on practice.",
+                "news:otto:The smithy's woodpile is empty. Rowan's repairs are stuck."));
 
             OvernightRules.Add(new OvernightRule("flag:ash_delivered & !flag:hoe_repaired",
                 "flag:+hoe_repaired",
@@ -322,14 +419,31 @@ namespace TownPrototype
                 "goal:mabel.get_hoe_back=Completed",
                 "skill:rowan.tool_repair+=0.5",
                 "memory:rowan:hoe_done:Finished Mabel's hoe with the ash offcuts. Best handle I've made.",
-                "news:rowan:Rowan has mended Mabel's hoe with seasoned ash from the square."));
+                "news:rowan:Rowan has mended Mabel's hoe with seasoned ash from the square.",
+                "diary:rowan:Finished Mabel's hoe with the seasoned ash. Best handle yet."));
 
-            OvernightRules.Add(new OvernightRule("skill:mabel.grafting>=1 & !flag:grafting_learned",
+            // ---- Twine for the Grafts
+            OvernightRules.Add(new OvernightRule("counter:mabel_twine<=0 & goal:mabel.graft_roses==Active",
+                "goal:mabel.graft_roses=Blocked",
+                "memory:mabel:out_of_twine:Used my last raffia on practice cuts. The real grafts need binding tomorrow.",
+                "diary:mabel:Used the last of her raffia on practice grafts.",
+                "news:mabel:Mabel is out of grafting twine, and her rose grafts must be bound today."));
+
+            OvernightRules.Add(new OvernightRule("flag:twine_delivered & skill:mabel.grafting>=1 & !flag:grafting_learned",
                 "flag:+grafting_learned",
                 "counter:garden_roses=3",
                 "goal:mabel.graft_roses=Completed",
-                "memory:mabel:learned_grafting:My grafted roses took! Pink on white, on one stem.",
-                "news:mabel:Mabel's grafted roses have bloomed: two colours on one bush."));
+                "memory:mabel:learned_grafting:My raffia-bound grafts took! Pink on white, on one stem.",
+                "news:mabel:Mabel's grafted roses have bloomed: pink on white, on one stem.",
+                "diary:mabel:Her raffia-bound grafts took overnight. All three bloomed."));
+
+            OvernightRules.Add(new OvernightRule("flag:twine_substitute & !flag:grafting_learned & !flag:grafts_partial",
+                "flag:+grafts_partial",
+                "counter:garden_roses=1",
+                "goal:mabel.graft_roses=InProgress",
+                "memory:mabel:partial_grafts:Only one wool-bound graft took. The wool slipped on the others.",
+                "news:mabel:Only one of Mabel's wool-bound rose grafts took. She's starting the others again.",
+                "diary:mabel:Only one of her wool-bound grafts took; two slipped."));
 
             MainQuests.Add(new MainQuestDefinition
             {
@@ -382,6 +496,8 @@ namespace TownPrototype
             w.SetCounter("smithy_slats", 0);
             w.SetCounter("otto_crates", 4);
             w.SetCounter("garden_roses", 0);
+            w.SetCounter("mabel_twine", 4);
+            w.SetCounter("mabel_wool", 2);
             w.Log("New game started.");
             return w;
         }

@@ -75,12 +75,15 @@ namespace TownPrototype
             }
         }
 
-        /// <summary>Finishes today, runs the night, expires overdue quests and starts the next morning.</summary>
+        /// <summary>
+        /// Finishes today, resolves overdue requests (residents fall back on substitutes), runs the night's rules
+        /// (which can react to those substitutes) and starts the next morning.
+        /// </summary>
         public static void AdvanceToNextDay(WorldState w)
         {
             FinishDay(w);
-            RunOvernight(w);
             QuestSystem.ExpireOverdue(w, w.day + 1);
+            RunOvernight(w);
             w.day += 1;
             w.minute = GameClock.DayStartMinute;
             w.Log("A new day begins.");

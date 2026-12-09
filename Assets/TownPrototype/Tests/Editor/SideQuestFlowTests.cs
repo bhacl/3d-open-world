@@ -318,17 +318,18 @@ namespace TownPrototype.Tests
         }
 
         [Test]
-        public void GardenerLearnsGrafting_AndNewRosesAppearOnDay3()
+        public void GardenerGraftsOnlyTakeWithProperTwine_NotOnTheirOwn()
         {
+            // Grafting used to succeed on its own. Now it depends on Mabel's side quest (see GraftingStoryTests).
             var s = NewSession();
             Sleep(s);
             Assert.IsFalse(s.World.HasFlag("grafting_learned"), "Not yet on Day 2");
             Assert.AreEqual(0, s.World.GetCounter("garden_roses"));
             Sleep(s);
-            Assert.IsTrue(s.World.HasFlag("grafting_learned"));
-            Assert.AreEqual(3, s.World.GetCounter("garden_roses"), "Learning changes the garden");
+            Assert.IsFalse(s.World.HasFlag("grafting_learned"), "Without raffia the wool-bound grafts mostly slip");
+            Assert.AreEqual(1, s.World.GetCounter("garden_roses"), "...one of three takes");
             AdvanceTo(s, 14);
-            Assert.AreEqual("tend_roses", Now(s, "mabel").activity, "...and what Mabel does");
+            Assert.AreEqual("regraft", Now(s, "mabel").activity, "...and Mabel spends the afternoon redoing them");
         }
 
         [Test]

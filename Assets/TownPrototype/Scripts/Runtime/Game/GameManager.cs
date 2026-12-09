@@ -33,6 +33,11 @@ namespace TownPrototype
         public ToastView toast;
         public DayTransitionView dayTransition;
         public ControlsHelpView controlsHelp;
+        public MorningReportView morningReport;
+        public NameTagsView nameTags;
+
+        /// <summary>Set by ReviewCapture while it takes pictures: the clock stops so the light stays the same.</summary>
+        [System.NonSerialized] public bool pauseForCapture;
 
         public GameSession Session { get; private set; }
         public bool IsReady { get; private set; }
@@ -86,6 +91,8 @@ namespace TownPrototype
             if (toast == null) toast = FindAnyObjectByType<ToastView>(FindObjectsInactive.Include);
             if (dayTransition == null) dayTransition = FindAnyObjectByType<DayTransitionView>(FindObjectsInactive.Include);
             if (controlsHelp == null) controlsHelp = FindAnyObjectByType<ControlsHelpView>(FindObjectsInactive.Include);
+            if (morningReport == null) morningReport = FindAnyObjectByType<MorningReportView>(FindObjectsInactive.Include);
+            if (nameTags == null) nameTags = FindAnyObjectByType<NameTagsView>(FindObjectsInactive.Include);
         }
 
         /// <summary>Makes sure the UI input module can receive clicks (Input System package only).</summary>
@@ -111,7 +118,7 @@ namespace TownPrototype
 
             IsReady = true;
             SnapWorld();
-            ShowToast("Day 1, morning. Rowan is outside the smithy.  (F1: controls)");
+            ShowToast("Day 1, morning. Rowan is outside the smithy.  (F1: controls, H: name tags)");
         }
 
         void Update()
@@ -123,7 +130,7 @@ namespace TownPrototype
             if (player != null) player.InputEnabled = !IsBusy && !inDialogue;
             UpdateCursorAndLook(inDialogue);
 
-            bool paused = IsBusy || (pauseTimeDuringDialogue && inDialogue);
+            bool paused = IsBusy || pauseForCapture || (pauseTimeDuringDialogue && inDialogue);
             if (!paused && !Session.IsEndOfDay)
             {
                 minuteAccumulator += Time.deltaTime * gameMinutesPerRealSecond;
@@ -211,6 +218,17 @@ namespace TownPrototype
                 ShowToast(cameraRig.IsTopDown ? "Top-down view  (V to switch back)" : "3D view  (V for top-down)");
             }
             if (Input_DebugPressed()) showDebug = !showDebug;
+            if (InputReader.YesterdayPressed())
+            {
+                if (morningReport != null && morningReport.IsOpen) morningReport.Hide();
+                else if (Session.World.day > 1) ShowMorningReport();
+                else ShowToast("Nothing to report yet: it's your first day.");
+            }
+            if (InputReader.NameTagsPressed() && nameTags != null)
+            {
+                nameTags.visible = !nameTags.visible;
+                ShowToast(nameTags.visible ? "Name tags on  (H)" : "Name tags off  (H)");
+            }
 
             bool inDialogue = dialogue != null && dialogue.IsOpen;
             if (inDialogue || IsBusy) return;
@@ -305,6 +323,16 @@ namespace TownPrototype
                 yield return StartCoroutine(dayTransition.Fade(0f, 0.8f));
             }
             IsBusy = false;
+            ShowMorningReport();
+        }
+
+        /// <summary>"Yesterday in town": what each resident did yesterday and what changed (see QuestLogFormatter).</summary>
+        public void ShowMorningReport()
+        {
+            if (morningReport == null || Session == null) return;
+            var lines = QuestLogFormatter.BuildYesterdayLines(Session.World);
+            if (lines.Count == 0) return;
+            morningReport.Show($"Yesterday in town  ·  Day {Session.World.day - 1}", lines);
         }
 
         public void SaveGame()

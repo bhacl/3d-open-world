@@ -16,7 +16,10 @@ namespace TownPrototype.EditorTools
         [MenuItem(Menu + "Generate Playable Scene", false, 0)]
         static void Generate() => TownSceneBuilder.Generate();
 
-        [MenuItem(Menu + "Open Playable Scene", false, 1)]
+        [MenuItem(Menu + "Update Existing Town Scene", false, 1)]
+        static void UpdateScene() => TownSceneUpdater.UpdateScene();
+
+        [MenuItem(Menu + "Open Playable Scene", false, 2)]
         static void OpenScene()
         {
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(TownAssets.ScenePath) == null)
@@ -60,12 +63,13 @@ namespace TownPrototype.EditorTools
         static void RebuildVisuals()
         {
             if (!EditorUtility.DisplayDialog("Rebuild visual prefabs?",
-                    "This rebuilds the Visual_* and Prop_* prefabs from Editor/CharacterVisuals.json. Replace them with your own models instead if you've made any.",
+                    "This rebuilds the generated Visual_* and Prop_* prefabs from Editor/CharacterVisuals.json and TownAssets.cs. Instances in your scenes update in place. Prefabs you've replaced with your own models are skipped.",
                     "Rebuild", "Cancel")) return;
             TownAssets.ClearCaches();
             TownAssets.EnsureFolders();
-            foreach (var id in new[] { "apprentice", "gardener", "shopkeeper", "player" }) TownAssets.CharacterPrefab(id, true);
+            foreach (var id in TownAssets.CharacterIds) TownAssets.CharacterPrefab(id, true);
             foreach (var id in TownAssets.HeldPropIds) TownAssets.PropPrefab(id, true);
+            foreach (var id in TownAssets.LeftPropIds) TownAssets.PropPrefab(id, true);
             AssetDatabase.SaveAssets();
         }
 
