@@ -70,7 +70,7 @@ namespace TownPrototype
                 targetCamera.clearFlags = CameraClearFlags.SolidColor;
                 targetCamera.backgroundColor = k.sky;
             }
-            if (controlFog) RenderSettings.fogColor = Color.Lerp(k.sky, k.ambient, 0.25f);
+            if (controlFog) RenderSettings.fogColor = k.sky; // matches the background so the horizon blends away
             foreach (var e in EveningLight.All) if (e != null) e.Apply(minute);
         }
 

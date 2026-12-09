@@ -6,6 +6,7 @@ namespace TownPrototype
     public class ControlsHelpView : MonoBehaviour
     {
         public GameObject panel;
+        public bool IsOpen => panel != null && panel.activeSelf;
         public void Toggle() { if (panel != null) panel.SetActive(!panel.activeSelf); }
     }
 }

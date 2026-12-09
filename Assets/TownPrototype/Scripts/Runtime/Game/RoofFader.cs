@@ -4,8 +4,8 @@ using UnityEngine.Rendering;
 namespace TownPrototype
 {
     /// <summary>
-    /// Top-down cut-away: while the player is near, the listed roof renderers stop drawing but keep casting
-    /// shadows, so residents working under a canopy or awning stay visible from the angled camera.
+    /// Top-down cut-away: in the top-down view, while the player is near, the listed roof renderers stop drawing
+    /// but keep casting shadows, so residents under a canopy or awning stay visible. Inactive in the third-person view.
     /// </summary>
     public class RoofFader : MonoBehaviour
     {
@@ -26,7 +26,8 @@ namespace TownPrototype
             }
             Vector3 d = player.position - transform.position;
             d.y = 0f;
-            bool inside = d.sqrMagnitude < radius * radius;
+            var rig = GameCameraRig.Main;
+            bool inside = rig != null && rig.IsTopDown && d.sqrMagnitude < radius * radius;
             if (inside == faded) return;
             faded = inside;
             foreach (var r in renderers)

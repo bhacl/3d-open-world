@@ -30,6 +30,7 @@ namespace TownPrototype.EditorTools
             TownSquare(t);
             EastBridge(t);
             Greenery(t);
+            Backdrop(t);
             StreetLamps(t);
             Boundaries(t);
 
@@ -49,8 +50,9 @@ namespace TownPrototype.EditorTools
         static void Ground(Transform root)
         {
             var g = Kit.Group("Ground", root).transform;
-            Kit.Box(g, "Ground_Main", Pal.Grass, new Vector3(-9.5f, -0.1f, 0f), new Vector3(81f, 0.2f, 60f), default, true);
-            Kit.Box(g, "Ground_EastBank", Pal.Grass, new Vector3(42.6f, -0.1f, 0f), new Vector3(14.8f, 0.2f, 60f), default, true);
+            // Large enough that a low 3D camera never sees the edge (fog covers the far distance).
+            Kit.Box(g, "Ground_Main", Pal.Grass, new Vector3(-59.5f, -0.1f, 0f), new Vector3(181f, 0.2f, 300f), default, true);
+            Kit.Box(g, "Ground_EastBank", Pal.Grass, new Vector3(92.6f, -0.1f, 0f), new Vector3(114.8f, 0.2f, 300f), default, true);
             // Darker meadow patches for variety.
             Kit.Box(g, "Meadow_North", Pal.GrassDark, new Vector3(-2f, 0.003f, 14.5f), new Vector3(66f, 0.01f, 4f));
             Kit.Box(g, "Meadow_South", Pal.GrassDark, new Vector3(-2f, 0.003f, -18.5f), new Vector3(66f, 0.01f, 4f));
@@ -606,8 +608,8 @@ namespace TownPrototype.EditorTools
         static void EastBridge(Transform root)
         {
             var b = Kit.Group("EastBridge", root).transform;
-            Kit.Box(b, "StreamBed", Pal.Soil, new Vector3(33.1f, -0.6f, 0f), new Vector3(4.2f, 0.2f, 60f));
-            Kit.Box(b, "StreamWater", Pal.Water, new Vector3(33.1f, -0.3f, 0f), new Vector3(4.2f, 0.06f, 60f));
+            Kit.Box(b, "StreamBed", Pal.Soil, new Vector3(33.1f, -0.6f, 0f), new Vector3(4.2f, 0.2f, 300f));
+            Kit.Box(b, "StreamWater", Pal.Water, new Vector3(33.1f, -0.3f, 0f), new Vector3(4.2f, 0.06f, 300f));
             for (int i = 0; i < 14; i++)
             {
                 float z = -26f + i * 4f;
@@ -664,6 +666,36 @@ namespace TownPrototype.EditorTools
             Kit.Piece(g, "Hay", "sphere_low", Pal.Straw, new Vector3(-7f, 1.0f, 9.5f), new Vector3(1.3f, 0.7f, 2.0f));
             foreach (float z in new[] { 8.6f, 10.4f })
                 Kit.Piece(g, "CartWheel", "cylinder12", Pal.WoodDark, new Vector3(-7.75f, 0.4f, z), new Vector3(0.8f, 0.08f, 0.8f), new Vector3(0f, 0f, 90f));
+        }
+
+        /// <summary>Rolling hills and woods around the town, seen from the 3D camera.</summary>
+        static void Backdrop(Transform root)
+        {
+            var b = Kit.Group("Backdrop", root).transform;
+            var rng = new System.Random(77);
+            var hillMats = new[] { Pal.GrassDark, Pal.Hedge, Pal.LeafC, Pal.Grass };
+            for (int i = 0; i < 30; i++)
+            {
+                float a = (i + (float)rng.NextDouble() * 0.6f) / 30f * Mathf.PI * 2f;
+                float r = 78f + (float)rng.NextDouble() * 34f;
+                float w = 30f + (float)rng.NextDouble() * 28f;
+                float h = 6f + (float)rng.NextDouble() * 9f;
+                var p = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r * 0.85f);
+                Kit.Piece(b, "Hill", "sphere_low", hillMats[i % hillMats.Length], p, new Vector3(w, h * 2f, w * 0.8f), new Vector3(0f, (float)rng.NextDouble() * 180f, 0f));
+            }
+            var leaves = new[] { Pal.LeafA, Pal.LeafB, Pal.LeafC };
+            int planted = 0;
+            for (int tries = 0; planted < 70 && tries < 400; tries++)
+            {
+                float a = (float)rng.NextDouble() * Mathf.PI * 2f;
+                float r = 38f + (float)rng.NextDouble() * 34f;
+                var p = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r * 0.8f);
+                if (p.x > 29f && p.x < 37f) continue; // keep the stream clear
+                PlantTree(b, p, 1.1f + (float)rng.NextDouble() * 0.7f, leaves[planted % 3]);
+                planted++;
+            }
+            for (int i = 0; i < 8; i++)
+                Kit.Box(b, "FarField", i % 2 == 0 ? Pal.Soil : Pal.GrassDark, new Vector3(-48f, 0.04f, -24f + i * 6.5f), new Vector3(14f, 0.08f, 3.6f));
         }
 
         static void PlantTree(Transform parent, Vector3 position, float size, Material leaf)

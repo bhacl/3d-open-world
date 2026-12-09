@@ -14,6 +14,9 @@ namespace TownPrototype
         public float playerYaw;
         public float cameraYaw;
         public float cameraDistance;
+        public bool hasCameraView;
+        public int cameraMode;
+        public float cameraPitch;
     }
 
     /// <summary>JSON save files in Application.persistentDataPath/TownPrototype/.</summary>

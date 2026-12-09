@@ -39,6 +39,7 @@ namespace TownPrototype
             npc = agent;
             var playerTransform = manager.Player != null ? manager.Player.transform : null;
             agent.BeginTalk(playerTransform);
+            if (manager.cameraRig != null) manager.cameraRig.BeginConversation(agent.transform);
             if (manager.Player != null) manager.Player.FaceTowards(agent.transform.position);
 
             var def = TownDatabase.GetNpc(agent.npcId);
@@ -153,6 +154,7 @@ namespace TownPrototype
             ClosedFrame = Time.frameCount;
             if (window != null) window.Hide();
             if (npc != null) npc.EndTalk();
+            if (manager != null && manager.cameraRig != null) manager.cameraRig.EndConversation();
             npc = null;
             model = null;
             lines.Clear();

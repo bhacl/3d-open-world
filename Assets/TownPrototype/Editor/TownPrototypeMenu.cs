@@ -107,11 +107,11 @@ namespace TownPrototype.EditorTools
                 EditorSceneManager.OpenScene(TownAssets.ScenePath, OpenSceneMode.Single);
             }
 
-            var rig = Object.FindAnyObjectByType<TopDownCameraRig>();
+            var rig = Object.FindAnyObjectByType<GameCameraRig>();
             var cam = rig != null ? rig.GetComponent<Camera>() : null;
             if (cam == null)
             {
-                EditorUtility.DisplayDialog("Town Prototype", "No TopDownCameraRig camera in the scene.", "OK");
+                EditorUtility.DisplayDialog("Town Prototype", "No GameCameraRig camera in the scene.", "OK");
                 return;
             }
 
@@ -121,9 +121,10 @@ namespace TownPrototype.EditorTools
             NpcAgent rowan = null;
             foreach (var n in Object.FindObjectsByType<NpcAgent>(FindObjectsSortMode.None))
                 if (n.npcId == "rowan") rowan = n;
-            if (front == null || rowan == null)
+            var player = Object.FindAnyObjectByType<PlayerController>();
+            if (front == null || rowan == null || player == null)
             {
-                EditorUtility.DisplayDialog("Town Prototype", "Couldn't find Rowan or the smithy_front location in the scene.", "OK");
+                EditorUtility.DisplayDialog("Town Prototype", "Couldn't find Rowan, the player or the smithy_front location in the scene.", "OK");
                 return;
             }
 
@@ -132,47 +133,55 @@ namespace TownPrototype.EditorTools
             float fov = cam.fieldOfView;
             var rowanPos = rowan.transform.position;
             var rowanRot = rowan.transform.rotation;
+            var playerRot = player.transform.rotation;
             string folder = TownAssets.SamplesFolder;
             TownAssets.EnsureFolder(folder);
-            // In play mode RoofFader cuts canopies away while the player is close; do the same for the shot.
             var cutaway = new List<Renderer>();
-            foreach (var fader in Object.FindObjectsByType<RoofFader>(FindObjectsSortMode.None))
-            {
-                Vector3 d = fader.transform.position - front.transform.position;
-                d.y = 0f;
-                if (d.magnitude > fader.radius) continue;
-                foreach (var r in fader.renderers)
-                    if (r != null && r.shadowCastingMode == ShadowCastingMode.On) { r.shadowCastingMode = ShadowCastingMode.ShadowsOnly; cutaway.Add(r); }
-            }
             try
             {
                 rowan.transform.SetPositionAndRotation(front.transform.position, front.transform.rotation);
                 var lighting = Object.FindAnyObjectByType<DayNightLighting>();
                 if (lighting != null) lighting.Apply(GameClock.DayStartMinute);
 
-                Vector3 focus = front.transform.position + rig.focusOffset;
-                Render(cam, rig, focus, rig.distance, $"{folder}/ApprenticeSample_DefaultZoom.png");
-                Render(cam, rig, focus, rig.minDistance, $"{folder}/ApprenticeSample_CloseZoom.png");
+                // 3D view: exactly where the game starts, the player looking at Rowan outside the workshop.
+                Vector3 toRowan = front.transform.position - player.transform.position;
+                toRowan.y = 0f;
+                float yawToRowan = Quaternion.LookRotation(toRowan).eulerAngles.y;
+                player.transform.rotation = Quaternion.Euler(0f, yawToRowan, 0f);
+                rig.ComputeThirdPersonPose(player.transform.position, yawToRowan, out var tpPos, out var tpRot);
+                Render(cam, tpPos, tpRot, rig.thirdPersonFieldOfView, $"{folder}/ApprenticeSample_3DView.png");
+
+                // Top-down view (V in game), with the canopy cut away as RoofFader does in play mode.
+                foreach (var fader in Object.FindObjectsByType<RoofFader>(FindObjectsSortMode.None))
+                {
+                    Vector3 d = fader.transform.position - front.transform.position;
+                    d.y = 0f;
+                    if (d.magnitude > fader.radius) continue;
+                    foreach (var r in fader.renderers)
+                        if (r != null && r.shadowCastingMode == ShadowCastingMode.On) { r.shadowCastingMode = ShadowCastingMode.ShadowsOnly; cutaway.Add(r); }
+                }
+                GameCameraRig.ComputePose(front.transform.position + rig.focusOffset, 0f, rig.pitch, rig.distance, out var tdPos, out var tdRot);
+                Render(cam, tdPos, tdRot, rig.fieldOfView, $"{folder}/ApprenticeSample_TopDown.png");
             }
             finally
             {
                 cam.transform.SetPositionAndRotation(camPos, camRot);
                 cam.fieldOfView = fov;
                 rowan.transform.SetPositionAndRotation(rowanPos, rowanRot);
+                player.transform.rotation = playerRot;
                 foreach (var r in cutaway) r.shadowCastingMode = ShadowCastingMode.On;
             }
             AssetDatabase.Refresh();
-            var asset = AssetDatabase.LoadAssetAtPath<Texture2D>($"{folder}/ApprenticeSample_DefaultZoom.png");
+            var asset = AssetDatabase.LoadAssetAtPath<Texture2D>($"{folder}/ApprenticeSample_3DView.png");
             if (asset != null) EditorGUIUtility.PingObject(asset);
-            EditorUtility.DisplayDialog("Town Prototype", $"Saved two 1920x1080 frames from the gameplay camera to {folder}.", "OK");
+            EditorUtility.DisplayDialog("Town Prototype", $"Saved two 1920x1080 frames from the gameplay camera (3D view and top-down) to {folder}.", "OK");
         }
 
-        static void Render(Camera cam, TopDownCameraRig rig, Vector3 focus, float distance, string assetPath)
+        static void Render(Camera cam, Vector3 position, Quaternion rotation, float fieldOfView, string assetPath)
         {
             const int width = 1920, height = 1080;
-            TopDownCameraRig.ComputePose(focus, rig.yaw, rig.pitch, distance, out var pos, out var rot);
-            cam.transform.SetPositionAndRotation(pos, rot);
-            cam.fieldOfView = rig.fieldOfView;
+            cam.transform.SetPositionAndRotation(position, rotation);
+            cam.fieldOfView = fieldOfView;
 
             var rt = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             var previousTarget = cam.targetTexture;

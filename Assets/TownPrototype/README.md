@@ -1,6 +1,6 @@
 # Town Prototype — first playable build
 
-A warm low-poly countryside street with three residents who live their own days, one fully playable side quest, three in-game days, and save/load. Built for **Unity 6000.3.30f1** (URP, Input System only).
+A warm low-poly countryside street with three residents who live their own days, one fully playable side quest, three in-game days, and save/load. Played from a third-person 3D camera (press V for the angled top-down overview). Built for **Unity 6000.3.30f1** (URP, Input System only).
 
 ## Open it
 
@@ -11,20 +11,24 @@ A warm low-poly countryside street with three residents who live their own days,
 
 The generator is safe to run again. It never touches other scenes, never overwrites existing prefabs or materials, and only rebuilds scene sections whose root object is missing (`[Systems]`, `[Lighting]`, `[Environment]`, `[Locations]`, `[Residents]`, `Player`, `Main Camera`, `[UI]`). Delete a section root and run it again to rebuild just that part.
 
-**Town Prototype > Capture Apprentice Sample (Gameplay Camera)** renders Rowan outside the workshop through the real gameplay camera rig at the default and the closest zoom, and saves two 1920x1080 PNGs to `Assets/TownPrototype/Samples/`.
+**Town Prototype > Capture Apprentice Sample (Gameplay Camera)** renders Rowan outside the workshop through the real gameplay camera rig, once in the 3D view (from where the player starts) and once top-down, and saves two 1920x1080 PNGs to `Assets/TownPrototype/Samples/`.
+
+**Already generated the scene before the 3D view was added?** The camera switches to the 3D view on its own (same script). For the larger ground, hills and woods on the horizon, delete `[Environment]` from the scene and run Generate again. For the updated F1 controls panel, run **Town Prototype > Rebuild UI Prefabs** (this resets UI layout edits).
 
 ## Controls (keyboard and mouse)
 
 | Key | Action |
 | --- | --- |
-| WASD / arrow keys | Move (hold Shift to run) |
+| WASD / arrow keys | Move relative to the camera (hold Shift to run) |
+| Mouse | Look around (3D view; the cursor is hidden while you play) |
+| Mouse wheel / Z, C | Zoom / turn the camera |
+| V | Switch between the 3D view and the top-down view |
+| Left Alt (hold) | Show the mouse cursor |
 | E or F | Talk, pick up, use (sleep at your cottage door, read the notice board) |
 | Space / Enter / left click | Continue dialogue |
 | 1-4 or click | Choose an answer |
 | Esc | Walk away / close |
 | J or Tab | Quest log |
-| Mouse wheel | Zoom |
-| Right mouse drag, Z / C | Rotate the camera |
 | F5 / F9 | Save / Load (slot 1) |
 | N | Sleep until the next morning (anywhere; playtest shortcut) |
 | T | Skip one hour |
@@ -33,6 +37,12 @@ The generator is safe to run again. It never touches other scenes, never overwri
 | F1 | Controls panel |
 
 Time runs at 2 in-game minutes per real second (07:00 to 23:00 is 8 minutes). Change it on `[Systems]/GameManager`. Time pauses during dialogue.
+
+The cursor comes back automatically for dialogue, the quest log and the F1 panel. In the editor, Esc also releases it; click the Game view to take it back.
+
+### Camera settings
+
+`Main Camera` has the `GameCameraRig` component. Third person: distance (5.5 m, zoom 2.5-9 m), pitch, field of view (55), shoulder offset, mouse sensitivity, and whether mouse look is always on or only while holding the right button. It pulls in instead of passing through walls, and during conversations it swings round to frame you and the resident. Top-down: pitch 48, distance 15, FOV 35. In the top-down view the smithy canopy and shop awning are cut away when you're close (`RoofFader`).
 
 ## Editing the UI layout
 

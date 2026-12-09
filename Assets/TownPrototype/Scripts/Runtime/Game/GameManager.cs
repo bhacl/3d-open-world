@@ -24,7 +24,7 @@ namespace TownPrototype
 
         [Header("Scene references (found automatically when empty)")]
         public PlayerController player;
-        public TopDownCameraRig cameraRig;
+        public GameCameraRig cameraRig;
         public DialogueController dialogue;
         public DateDisplayView dateDisplay;
         public InteractionPromptView interactionPrompt;
@@ -48,6 +48,7 @@ namespace TownPrototype
         bool showDebug;
         Vector3 startPosition;
         float startYaw;
+        bool cursorLocked;
         GUIStyle debugStyle;
 
         void Awake()
@@ -76,7 +77,7 @@ namespace TownPrototype
         void FindReferences()
         {
             if (player == null) player = FindAnyObjectByType<PlayerController>();
-            if (cameraRig == null) cameraRig = FindAnyObjectByType<TopDownCameraRig>();
+            if (cameraRig == null) cameraRig = FindAnyObjectByType<GameCameraRig>();
             if (dialogue == null) dialogue = FindAnyObjectByType<DialogueController>();
             if (dateDisplay == null) dateDisplay = FindAnyObjectByType<DateDisplayView>(FindObjectsInactive.Include);
             if (interactionPrompt == null) interactionPrompt = FindAnyObjectByType<InteractionPromptView>(FindObjectsInactive.Include);
@@ -120,6 +121,7 @@ namespace TownPrototype
 
             bool inDialogue = dialogue != null && dialogue.IsOpen;
             if (player != null) player.InputEnabled = !IsBusy && !inDialogue;
+            UpdateCursorAndLook(inDialogue);
 
             bool paused = IsBusy || (pauseTimeDuringDialogue && inDialogue);
             if (!paused && !Session.IsEndOfDay)
@@ -149,6 +151,35 @@ namespace TownPrototype
             }
         }
 
+        /// <summary>Third-person view: mouse looks around with a hidden cursor; the cursor comes back for UI.</summary>
+        void UpdateCursorAndLook(bool inDialogue)
+        {
+            bool uiOpen = IsBusy || inDialogue || (questLog != null && questLog.IsOpen) || (controlsHelp != null && controlsHelp.IsOpen);
+            if (cameraRig != null) cameraRig.LookEnabled = !uiOpen;
+            bool wantLock = cameraRig != null && !cameraRig.IsTopDown && cameraRig.lockCursor &&
+                            cameraRig.mouseLook == MouseLookMode.Always && !uiOpen && !InputReader.FreeCursorHeld();
+            if (wantLock != cursorLocked)
+            {
+                cursorLocked = wantLock;
+                Cursor.lockState = wantLock ? CursorLockMode.Locked : CursorLockMode.None;
+                Cursor.visible = !wantLock;
+            }
+            else if (cursorLocked && Cursor.lockState != CursorLockMode.Locked && InputReader.LeftClickPressed())
+            {
+                // The editor releases the cursor on Esc; a click in the Game view takes it back.
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
+        }
+
+        void OnDisable()
+        {
+            if (!cursorLocked) return;
+            cursorLocked = false;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+
         // ------------------------------------------------------------------ world sync
 
         void ApplyWorld(bool snap)
@@ -174,6 +205,11 @@ namespace TownPrototype
         void HandleHotkeys()
         {
             if (InputReader.HelpPressed() && controlsHelp != null) controlsHelp.Toggle();
+            if (InputReader.ToggleViewPressed() && cameraRig != null)
+            {
+                cameraRig.ToggleMode();
+                ShowToast(cameraRig.IsTopDown ? "Top-down view  (V to switch back)" : "3D view  (V for top-down)");
+            }
             if (Input_DebugPressed()) showDebug = !showDebug;
 
             bool inDialogue = dialogue != null && dialogue.IsOpen;
@@ -279,7 +315,10 @@ namespace TownPrototype
                 playerPosition = player != null ? player.transform.position : Vector3.zero,
                 playerYaw = player != null ? player.transform.eulerAngles.y : 0f,
                 cameraYaw = cameraRig != null ? cameraRig.Yaw : 0f,
-                cameraDistance = cameraRig != null ? cameraRig.Distance : 15f,
+                cameraDistance = cameraRig != null ? cameraRig.Distance : 5.5f,
+                hasCameraView = cameraRig != null,
+                cameraMode = cameraRig != null ? (int)cameraRig.mode : 0,
+                cameraPitch = cameraRig != null ? cameraRig.Pitch : 18f,
             };
             if (SaveSystem.Save(data, saveSlot, out var error))
                 ShowToast($"Saved  ·  Day {Session.World.day}, {GameClock.FormatTime(Session.World.minute)}");
@@ -300,8 +339,10 @@ namespace TownPrototype
             if (player != null) player.Teleport(data.playerPosition, data.playerYaw);
             if (cameraRig != null)
             {
-                cameraRig.SetView(data.cameraYaw, data.cameraDistance);
-                cameraRig.SnapToTarget();
+                if (data.hasCameraView)
+                    cameraRig.RestoreView((CameraViewMode)data.cameraMode, data.cameraYaw, data.cameraPitch, data.cameraDistance);
+                else
+                    cameraRig.RestoreView(cameraRig.mode, data.cameraYaw, cameraRig.Pitch, cameraRig.Distance);
             }
             minuteAccumulator = 0f;
             endOfDayWarned = Session.IsEndOfDay;
@@ -321,11 +362,7 @@ namespace TownPrototype
             while (!task.IsCompleted) yield return null;
             if (task.IsFaulted) Debug.LogException(task.Exception);
             if (player != null) player.Teleport(startPosition, startYaw);
-            if (cameraRig != null)
-            {
-                cameraRig.SetView(0f, 15f);
-                cameraRig.SnapToTarget();
-            }
+            if (cameraRig != null) cameraRig.ResetView();
             minuteAccumulator = 0f;
             endOfDayWarned = false;
             SnapWorld();

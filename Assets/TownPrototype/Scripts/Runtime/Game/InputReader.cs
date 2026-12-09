@@ -77,6 +77,18 @@ namespace TownPrototype
         }
 
         public static bool OrbitHeld() => M != null && M.rightButton.isPressed;
+        public static bool ToggleViewPressed() => K != null && K.vKey.wasPressedThisFrame;
+        /// <summary>Hold Left Alt to get the mouse cursor back in the third-person view.</summary>
+        public static bool FreeCursorHeld() => K != null && K.leftAltKey.isPressed;
+        public static bool LeftClickPressed() => M != null && M.leftButton.wasPressedThisFrame;
+
+        public static Vector2 LookStick()
+        {
+            var g = Gamepad.current;
+            if (g == null) return Vector2.zero;
+            var v = g.rightStick.ReadValue();
+            return v.sqrMagnitude > 0.04f ? v : Vector2.zero;
+        }
         public static Vector2 MouseDelta() => M != null ? M.delta.ReadValue() : Vector2.zero;
 
         /// <summary>+1 zoom in, -1 zoom out, 0 none (wheel step, independent of platform scroll scale).</summary>

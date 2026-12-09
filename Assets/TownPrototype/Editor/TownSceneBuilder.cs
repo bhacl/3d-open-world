@@ -129,8 +129,8 @@ namespace TownPrototype.EditorTools
             RenderSettings.ambientLight = new Color(0.58f, 0.56f, 0.53f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogStartDistance = 38f;
-            RenderSettings.fogEndDistance = 95f;
+            RenderSettings.fogStartDistance = 30f;
+            RenderSettings.fogEndDistance = 130f;
             RenderSettings.fogColor = new Color(0.72f, 0.8f, 0.86f);
         }
 
@@ -338,8 +338,8 @@ namespace TownPrototype.EditorTools
             var go = new GameObject("Main Camera");
             go.tag = "MainCamera";
             var cam = go.AddComponent<Camera>();
-            cam.nearClipPlane = 0.3f;
-            cam.farClipPlane = 250f;
+            cam.nearClipPlane = 0.1f;
+            cam.farClipPlane = 300f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.69f, 0.82f, 0.91f);
             go.AddComponent<AudioListener>();
@@ -347,12 +347,13 @@ namespace TownPrototype.EditorTools
             data.renderPostProcessing = true;
             data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
 
-            var rig = go.AddComponent<TopDownCameraRig>();
+            var rig = go.AddComponent<GameCameraRig>();
             var player = Object.FindAnyObjectByType<PlayerController>();
             rig.target = player != null ? player.transform : null;
-            cam.fieldOfView = rig.fieldOfView;
-            Vector3 focus = (player != null ? player.transform.position : PlayerSpawn) + rig.focusOffset;
-            TopDownCameraRig.ComputePose(focus, rig.yaw, rig.pitch, rig.distance, out var pos, out var rot);
+            cam.fieldOfView = rig.thirdPersonFieldOfView;
+            Vector3 playerPos = player != null ? player.transform.position : PlayerSpawn;
+            float playerYaw = player != null ? player.transform.eulerAngles.y : PlayerSpawnYaw;
+            rig.ComputeThirdPersonPose(playerPos, playerYaw, out var pos, out var rot);
             go.transform.SetPositionAndRotation(pos, rot);
 
             var lighting = Object.FindAnyObjectByType<DayNightLighting>();
