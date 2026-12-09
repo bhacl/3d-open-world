@@ -110,7 +110,7 @@ namespace TownPrototype.EditorTools
         // ------------------------------------------------------------------ buildings
 
         /// <summary>Half-timbered cottage. Local front faces -Z; yaw turns it.</summary>
-        static Transform Cottage(Transform parent, string name, Vector3 center, float yaw, float w, float d, float h,
+        internal static Transform Cottage(Transform parent, string name, Vector3 center, float yaw, float w, float d, float h,
             float[] windowXs, float doorX, bool chimney, float roofScale = 0.42f)
         {
             var root = Kit.Group(name, parent, center, yaw).transform;
@@ -534,7 +534,7 @@ namespace TownPrototype.EditorTools
             Planter(sq, new Vector3(18.4f, 0f, -9.8f));
         }
 
-        static GameObject Bench(Transform parent, string name, Vector3 position)
+        internal static GameObject Bench(Transform parent, string name, Vector3 position)
         {
             var b = Kit.Group(name, parent, position);
             var t = b.transform;
@@ -547,7 +547,7 @@ namespace TownPrototype.EditorTools
             return b;
         }
 
-        static GameObject Lantern(Transform parent, string name, Vector3 position, float height, float intensity, float range)
+        internal static GameObject Lantern(Transform parent, string name, Vector3 position, float height, float intensity, float range)
         {
             var go = Kit.Group(name, parent, position);
             var t = go.transform;
@@ -616,8 +616,9 @@ namespace TownPrototype.EditorTools
             {
                 new Vector3(-28f, 0f, 14f), new Vector3(-18.5f, 0f, 14.5f), new Vector3(-7.5f, 0f, 14.2f), new Vector3(6f, 0f, 14.6f),
                 new Vector3(19.5f, 0f, 14.3f), new Vector3(28.5f, 0f, 14f), new Vector3(-26f, 0f, -18f), new Vector3(-12f, 0f, -17.6f),
-                new Vector3(-1.5f, 0f, -17.8f), new Vector3(23f, 0f, -17.5f), new Vector3(27.5f, 0f, -12f), new Vector3(-2f, 0f, -8.5f),
-                new Vector3(0.2f, 0f, -12.5f), new Vector3(-3.2f, 0f, -14.2f), new Vector3(23.5f, 0f, -6.5f), new Vector3(-29.5f, 0f, 5.2f),
+                new Vector3(-1.5f, 0f, -17.8f), new Vector3(23f, 0f, -17.5f), new Vector3(-2f, 0f, -8.5f),
+                new Vector3(0.2f, 0f, -12.5f), new Vector3(-3.2f, 0f, -14.2f), new Vector3(-29.5f, 0f, 5.2f),
+                // (27.5, -12) and (23.5, -6.5) made way for the inn; see TownLife.RemovedTrees.
             };
             var leaves = new[] { Pal.LeafA, Pal.LeafB, Pal.LeafC };
             for (int i = 0; i < trees.Length; i++) PlantTree(g, trees[i], 0.9f + (i % 3) * 0.15f, leaves[i % 3]);
@@ -662,7 +663,7 @@ namespace TownPrototype.EditorTools
                 Kit.Box(b, "FarField", i % 2 == 0 ? Pal.Soil : Pal.GrassDark, new Vector3(-48f, 0.04f, -24f + i * 6.5f), new Vector3(14f, 0.08f, 3.6f));
         }
 
-        static void PlantTree(Transform parent, Vector3 position, float size, Material leaf)
+        internal static void PlantTree(Transform parent, Vector3 position, float size, Material leaf)
         {
             var t = Kit.Group("Tree", parent, position).transform;
             Kit.Piece(t, "Trunk", "cylinder", Pal.Bark, new Vector3(0f, 0.9f * size, 0f), new Vector3(0.38f * size, 1.8f * size, 0.38f * size), default, true);
@@ -670,12 +671,12 @@ namespace TownPrototype.EditorTools
             Kit.Piece(t, "Leaves", "sphere_low", leaf, new Vector3(0.5f * size, 3.3f * size, 0.2f * size), new Vector3(1.5f, 1.3f, 1.5f) * size);
         }
 
-        static void Bush(Transform parent, Vector3 position, float size, Material leaf)
+        internal static void Bush(Transform parent, Vector3 position, float size, Material leaf)
         {
             Kit.Piece(parent, "Bush", "sphere_low", leaf, position + new Vector3(0f, 0.35f * size, 0f), new Vector3(1.1f, 0.8f, 1.0f) * size);
         }
 
-        static void FlowerPatch(Transform parent, Vector3 corner, float width, float depth, bool local = false)
+        internal static void FlowerPatch(Transform parent, Vector3 corner, float width, float depth, bool local = false)
         {
             var mats = new[] { Pal.FlowerRed, Pal.FlowerYellow, Pal.FlowerWhite, Pal.FlowerPink, Pal.FlowerLilac };
             int n = 0;

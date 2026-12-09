@@ -38,7 +38,7 @@ namespace TownPrototype
             if (kind == InteractionKind.Pickup)
             {
                 var p = TownDatabase.GetPickup(targetId);
-                if (p == null || w.HasFlag(p.takenFlag)) return false;
+                if (p == null || w.HasFlag(p.takenFlag) || !Conditions.Evaluate(p.availableWhen, w)) return false;
             }
             return Conditions.Evaluate(availableWhen, w);
         }
@@ -51,7 +51,7 @@ namespace TownPrototype
                 case InteractionKind.Talk:
                 {
                     var def = TownDatabase.GetNpc(targetId);
-                    return def != null ? $"Talk to {def.displayName}  <size=22>({def.role})</size>" : "Talk";
+                    return def != null ? $"Talk to {def.displayName}  <size=22>({GameManager.RoleOf(def.id)})</size>" : "Talk";
                 }
                 case InteractionKind.Pickup:
                 {

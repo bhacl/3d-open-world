@@ -79,7 +79,11 @@ namespace TownPrototype
                 var local = new List<string>();
                 if (string.IsNullOrEmpty(t.id)) local.Add("Template without id.");
                 else if (!ids.Add(t.id)) local.Add("Duplicate template id.");
-                if (!TownDatabase.IsNpc(t.speaker)) local.Add($"Unknown speaker '{t.speaker}'.");
+                if (LocalRuleContentProvider.IsRoleSpeaker(t.speaker))
+                {
+                    if (t.speaker != "@child" && t.speaker != "@teen" && t.speaker != "@townsfolk") local.Add($"Unknown speaker group '{t.speaker}'.");
+                }
+                else if (!TownDatabase.IsNpc(t.speaker)) local.Add($"Unknown speaker '{t.speaker}'.");
                 Conditions.Validate(t.conditions, local);
                 if (t.lines == null || t.lines.Length == 0) local.Add("No lines.");
                 else foreach (var l in t.lines) TextTokens.Validate(l, local);

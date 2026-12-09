@@ -11,7 +11,7 @@ namespace TownPrototype
     public static class TextTokens
     {
         public const int MaxLineLength = 400;
-        static readonly Regex TokenPattern = new Regex(@"\{([a-z]+)(?::([a-z0-9_]+))?\}");
+        static readonly Regex TokenPattern = new Regex(@"\{([a-z]+)(?::(@?[a-z0-9_]+))?\}");
 
         public static string Render(string text, WorldState w)
         {
@@ -44,7 +44,9 @@ namespace TownPrototype
                 switch (kind)
                 {
                     case "npc":
-                        if (!TownDatabase.IsNpc(id)) { errors.Add($"Text mentions unknown character '{id}'."); ok = false; }
+                        // @self, @parent, ... are filled in per speaker by shared templates (Relations.cs).
+                        if (id != null && id.StartsWith("@") ? System.Array.IndexOf(Relations.Names, id) < 0 : !TownDatabase.IsNpc(id))
+                        { errors.Add($"Text mentions unknown character '{id}'."); ok = false; }
                         break;
                     case "item":
                         if (!TownDatabase.IsItem(id)) { errors.Add($"Text mentions unknown item '{id}'."); ok = false; }

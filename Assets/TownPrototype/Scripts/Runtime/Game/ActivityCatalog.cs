@@ -8,6 +8,9 @@ namespace TownPrototype
     {
         public const string HomeInside = "home_inside";
 
+        /// <summary>Not in town at all (travelling, or passed away): hidden on the spot, no walk home.</summary>
+        public static bool IsAbsent(string activity) => activity == "away" || activity == "gone";
+
         public static AnimMode ModeFor(string activity)
         {
             switch (activity)
@@ -35,6 +38,28 @@ namespace TownPrototype
                 case "show_hoe": return AnimMode.Proud;
                 case "lunch": return AnimMode.Eat;
                 case "garden_work_hoe": return AnimMode.Hoe;
+                // Everyday life (Routines.cs)
+                case "help_roof": return AnimMode.Hammer;
+                case "serve":
+                case "market_stall": return AnimMode.Work;
+                case "wait_tables":
+                case "stock_shelves":
+                case "childcare": return AnimMode.Carry;
+                case "open_up":
+                case "potter": return AnimMode.Sweep;
+                case "patrol": return AnimMode.Idle;
+                case "lessons": return AnimMode.Read;
+                case "date_dinner":
+                case "dinner_inn":
+                case "lunch_inn": return AnimMode.Eat;
+                case "date_walk":
+                case "market":
+                case "visit":
+                case "advise":
+                case "watch_and_learn":
+                case "play":
+                case "wedding_vows": return AnimMode.Talk;
+                case "wedding": return AnimMode.Proud;
                 default: return AnimMode.Idle;
             }
         }
@@ -60,6 +85,12 @@ namespace TownPrototype
                 case "post_news": return "paper";
                 case "deliver_roses": return "roses";
                 case "order_twine": return "wool";
+                case "help_roof": return "hammer";
+                case "open_up":
+                case "potter": return "broom";
+                case "lessons": return "book";
+                case "wedding_vows":
+                case "wedding": return "roses";
                 default: return null;
             }
         }
@@ -110,6 +141,33 @@ namespace TownPrototype
                 case "study": return "Studying her grafting book";
                 case "ledger": return "Checking the ledger";
                 case "post_news": return "Pinning up the news";
+                case "help_roof": return "Mending the inn roof";
+                case "serve": return "Serving at the counter";
+                case "wait_tables": return "Waiting tables";
+                case "stock_shelves": return "Stocking the shelves";
+                case "open_up": return "Opening up";
+                case "patrol": return "Keeping watch on the trail";
+                case "lessons": return "At lessons";
+                case "watch_and_learn": return "Watching and learning";
+                case "play": return "Playing";
+                case "childcare": return "Minding the little one";
+                case "date_dinner": return "Supper for two";
+                case "date_walk": return "Out walking together";
+                case "dinner_inn": return "Supper at the inn";
+                case "lunch_inn": return "Lunch at the inn";
+                case "market": return "At the Saturday market";
+                case "market_stall": return "Minding a market stall";
+                case "wedding": return "At the wedding";
+                case "wedding_vows": return "Getting married!";
+                case "stargazing": return "Stargazing";
+                case "hike": return "Walking in the woods";
+                case "fishing": return "Fishing off the bridge";
+                case "potter": return "Pottering about";
+                case "advise": return "Giving unasked-for advice";
+                case "rest": return "Resting";
+                case "visit": return "Visiting";
+                case "away": return "Away";
+                case "gone": return string.Empty;
                 case HomeInside: return "At home";
                 default: return string.IsNullOrEmpty(activity) ? string.Empty : activity.Replace('_', ' ');
             }

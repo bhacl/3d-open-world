@@ -10,6 +10,7 @@ namespace TownPrototype
     /// </summary>
     public class ActivityEffect : MonoBehaviour
     {
+        [Tooltip("Resident id, or several separated by commas (whoever of them is doing the activity here: the master or the apprentice who took over).")]
         public string npcId;
         [Tooltip("Comma separated activity ids, e.g. practice_repair,fit_handle")]
         public string activities;
@@ -70,8 +71,8 @@ namespace TownPrototype
             active = true;
             if (!string.IsNullOrEmpty(npcId))
             {
-                if (agent == null) agent = NpcAgent.Find(npcId);
-                active = agent != null && agent.IsAtTarget && agent.CanTalk && Matches(agent.CurrentActivity);
+                agent = PickAgent();
+                active = agent != null;
                 var v = agent != null ? agent.Visual : null;
                 if (v != subscribed)
                 {
@@ -96,6 +97,16 @@ namespace TownPrototype
                 Burst(effectRoot != null ? effectRoot.transform.position : transform.position);
 
             Animate(dt);
+        }
+
+        NpcAgent PickAgent()
+        {
+            foreach (var raw in npcId.Split(','))
+            {
+                var a = NpcAgent.Find(raw.Trim());
+                if (a != null && a.IsAtTarget && a.CanTalk && Matches(a.CurrentActivity)) return a;
+            }
+            return null;
         }
 
         void OnContact(Vector3 at)

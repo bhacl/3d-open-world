@@ -53,7 +53,8 @@ namespace TownPrototype
         public static GameSession CreateDefault() =>
             new GameSession(new LocalRuleContentProvider(DialogueTemplateSet.LoadFromResources()));
 
-        public bool CanSleep => World.day < GameClock.MaxDay;
+        /// <summary>The calendar is open-ended: the town keeps living for as long as you play.</summary>
+        public bool CanSleep => true;
         public bool IsEndOfDay => World.minute >= GameClock.DayEndMinute;
 
         // ------------------------------------------------------------------ lifecycle
@@ -68,7 +69,28 @@ namespace TownPrototype
         public void LoadWorld(WorldState world)
         {
             World = world ?? TownDatabase.CreateNewWorld();
+            // Older saves get the life simulation; people born in the game are registered again.
+            LifeSimulation.EnsureLife(World);
             RaiseChanged();
+        }
+
+        /// <summary>
+        /// Lets days pass without playing them: every hour and every night is simulated exactly as if you'd slept
+        /// through them, and the local rules still raise (and resolve) requests. Used by the fast-forward keys, the
+        /// life-simulation report and the tests. Returns the number of days simulated.
+        /// </summary>
+        public int FastForwardDays(int days)
+        {
+            int done = 0;
+            for (int i = 0; i < days; i++)
+            {
+                WorldSimulation.AdvanceToNextDay(World);
+                AcceptQuestSuggestions(Local.SuggestQuests(World));
+                AcceptNewsSuggestions(Local.SuggestNews(World));
+                done++;
+            }
+            if (done > 0) RaiseChanged();
+            return done;
         }
 
         public int AdvanceMinutes(int minutes)
@@ -82,11 +104,6 @@ namespace TownPrototype
         /// <summary>Sleep until the next morning. The town keeps living through the rest of the day and the night.</summary>
         public async Task<bool> SleepAsync()
         {
-            if (!CanSleep)
-            {
-                RaiseNotify("That was the last of the three prototype days. Load a save (F9) or keep exploring.");
-                return false;
-            }
             WorldSimulation.AdvanceToNextDay(World);
             await RunMorningPassAsync();
             RaiseChanged();
@@ -182,7 +199,7 @@ namespace TownPrototype
             {
                 speakerId = s.speakerId,
                 speakerName = def != null ? def.displayName : s.speakerId,
-                speakerRole = def != null ? def.role : string.Empty,
+                speakerRole = LifeSimulation.RoleOf(World, s.speakerId),
                 topic = s.topic,
                 sourceId = s.sourceId,
                 origin = s.origin,
@@ -282,7 +299,7 @@ namespace TownPrototype
         public bool TryPickUp(string pickupId)
         {
             var p = TownDatabase.GetPickup(pickupId);
-            if (p == null || World.HasFlag(p.takenFlag)) return false;
+            if (p == null || World.HasFlag(p.takenFlag) || !Conditions.Evaluate(p.availableWhen, World)) return false;
             World.SetFlag(p.takenFlag);
             World.AddItem(p.itemId);
             World.Log($"Picked up {p.itemId}.");

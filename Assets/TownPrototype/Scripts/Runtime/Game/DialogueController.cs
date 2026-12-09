@@ -44,7 +44,7 @@ namespace TownPrototype
 
             var def = TownDatabase.GetNpc(agent.npcId);
             speaker = def != null ? def.displayName : agent.npcId;
-            role = def != null ? def.role : string.Empty;
+            role = def != null ? GameManager.RoleOf(def.id) : string.Empty;
             if (window != null)
             {
                 window.Show(speaker, role, "…", string.Empty);

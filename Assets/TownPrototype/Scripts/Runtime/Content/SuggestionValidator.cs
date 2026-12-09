@@ -19,6 +19,7 @@ namespace TownPrototype
             int before = errors.Count;
             if (s == null) { errors.Add("No dialogue suggestion."); return false; }
             if (!TownDatabase.IsNpc(s.speakerId)) errors.Add($"Unknown speaker '{s.speakerId}'.");
+            else if (world.GetNpc(s.speakerId) is NpcState dead && dead.deceased) errors.Add($"'{s.speakerId}' has passed away.");
             if (request != null && s.speakerId != request.npcId) errors.Add($"Speaker '{s.speakerId}' does not match '{request.npcId}'.");
             if (s.lines == null || s.lines.Count == 0) errors.Add("Dialogue has no lines.");
             else if (s.lines.Count > MaxLines) errors.Add($"Dialogue has more than {MaxLines} lines.");
@@ -80,6 +81,7 @@ namespace TownPrototype
             if (string.IsNullOrEmpty(q.id) || !TownDatabase.IsValidFlagKey(q.id)) errors.Add($"Bad quest id '{q.id}'.");
             else if (world.GetQuest(q.id) != null) errors.Add($"Quest '{q.id}' already exists.");
             if (!TownDatabase.IsNpc(q.giverNpcId)) errors.Add($"Unknown quest giver '{q.giverNpcId}'.");
+            else if (!LifeSimulation.IsPresent(world, q.giverNpcId)) errors.Add($"Quest giver '{q.giverNpcId}' is not in town.");
             TextTokens.Validate(q.title, errors);
             TextTokens.Validate(q.description, errors);
             if (!string.IsNullOrEmpty(q.hint)) TextTokens.Validate(q.hint, errors);
@@ -112,6 +114,7 @@ namespace TownPrototype
                     {
                         if (!TownDatabase.IsItem(o.itemId)) errors.Add($"Objective item '{o.itemId}' does not exist.");
                         if (!TownDatabase.IsNpc(o.targetNpcId)) errors.Add($"Objective recipient '{o.targetNpcId}' does not exist.");
+                        else if (!LifeSimulation.IsPresent(world, o.targetNpcId)) errors.Add($"Objective recipient '{o.targetNpcId}' is not in town.");
                         if (o.count < 1 || o.count > 10) errors.Add("Objective count out of range.");
                         if (TownDatabase.IsItem(o.itemId) && !IsObtainable(world, o.itemId)) errors.Add($"'{o.itemId}' cannot be obtained in the world right now.");
                     }
@@ -122,6 +125,7 @@ namespace TownPrototype
                     else if (o.type == "talk_to")
                     {
                         if (!TownDatabase.IsNpc(o.targetNpcId)) errors.Add($"Objective character '{o.targetNpcId}' does not exist.");
+                        else if (!LifeSimulation.IsPresent(world, o.targetNpcId)) errors.Add($"Objective character '{o.targetNpcId}' is not in town.");
                     }
                 }
             }
@@ -146,7 +150,8 @@ namespace TownPrototype
         {
             if (world.HasItem(itemId)) return true;
             foreach (var p in TownDatabase.Pickups)
-                if (p.itemId == itemId && !world.HasFlag(p.takenFlag)) return true;
+                if (p.itemId == itemId && !world.HasFlag(p.takenFlag) &&
+                    (string.IsNullOrEmpty(p.availableWhen) || Conditions.Evaluate(p.availableWhen, world))) return true;
             return false;
         }
     }

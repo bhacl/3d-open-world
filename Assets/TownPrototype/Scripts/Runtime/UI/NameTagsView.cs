@@ -76,7 +76,7 @@ namespace TownPrototype
                 if (!on) continue;
 
                 var def = TownDatabase.GetNpc(agent.npcId);
-                if (tag.title != null) tag.title.text = def != null ? $"<b>{def.displayName}</b>  ·  {def.role}" : agent.npcId;
+                if (tag.title != null) tag.title.text = def != null ? $"<b>{def.displayName}</b>  ·  {GameManager.RoleOf(def.id)}" : agent.npcId;
                 if (tag.activity != null)
                 {
                     tag.activity.gameObject.SetActive(showActivity);

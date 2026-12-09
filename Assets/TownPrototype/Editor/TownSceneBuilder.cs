@@ -20,9 +20,9 @@ namespace TownPrototype.EditorTools
     /// </summary>
     public static class TownSceneBuilder
     {
-        public const int GeneratorVersion = 2;
+        public const int GeneratorVersion = 3;
 
-        internal static readonly string[] SectionOrder = { "Systems", "Lighting", "Environment", "Story", "Locations", "Residents", "Player", "Camera", "UI" };
+        internal static readonly string[] SectionOrder = { "Systems", "Lighting", "Environment", "Story", "Life", "Locations", "Residents", "Player", "Camera", "UI" };
 
         static readonly Vector3 PlayerSpawn = new Vector3(-0.6f, 0f, 1.4f);
         const float PlayerSpawnYaw = 45f;
@@ -113,6 +113,7 @@ namespace TownPrototype.EditorTools
                 case "Lighting": root = BuildLighting(); break;
                 case "Environment": root = TownEnvironment.Build(); break;
                 case "Story": root = TownStory.BuildStorySection(TownDatabase.CreateNewWorld()); break;
+                case "Life": root = TownLife.Build(TownDatabase.CreateNewWorld()); break;
                 case "Locations": root = BuildLocations(); break;
                 case "Residents": root = BuildResidents(); break;
                 case "Player": root = BuildPlayer(); break;
@@ -247,10 +248,31 @@ namespace TownPrototype.EditorTools
             new AnchorSpec("square_stage", "square", new Vector3(15f, 0f, -8.6f), South, new Vector3(15f, 0f, -2.4f)),
             new AnchorSpec("east_bridge", "bridge", new Vector3(28.6f, 0f, 0f), new Vector3(1f, 0f, 0f), new Vector3(28.6f, 0f, 0f)),
             new AnchorSpec("hay_cart", "hay_cart", new Vector3(-7f, 0f, 7.3f), North, new Vector3(-7f, 0f, 2.2f)) { movedInVersion = 2 },
+
+            // The family story (generator version 3): the market, the memorial garden, the inn, the west edge, Bram's door.
+            new AnchorSpec("square_market", "square", new Vector3(11.8f, 0f, -7.6f), South, new Vector3(11.8f, 0f, -2.4f)),
+            new AnchorSpec("memorial", "memorial", new Vector3(8.2f, 0f, -12.9f), South, new Vector3(7.4f, 0f, -2.4f), new Vector3(7.4f, 0f, -12.1f)),
+            new AnchorSpec("inn_front", "inn_yard", new Vector3(23.6f, 0f, -7.3f), North, new Vector3(23.6f, 0f, -2.6f)),
+            new AnchorSpec("inn_rooms", "inn_yard", new Vector3(22.6f, 0f, -7.55f), South, new Vector3(22.6f, 0f, -2.6f)),
+            new AnchorSpec("inn_table", "inn_yard", new Vector3(21.0f, 0f, -5.6f), South, new Vector3(21.0f, 0f, -2.6f))
+                .Work(TownLife.InnTable + new Vector3(0f, TownLife.InnTableTop + 0.03f, 0.15f), 3),
+            new AnchorSpec("inn_counter", "inn_counter", new Vector3(26.3f, 0f, -7.75f), North, new Vector3(27.9f, 0f, -2.6f), new Vector3(27.9f, 0f, -7.75f))
+                .Work(TownLife.InnCounter + new Vector3(0f, TownLife.InnCounterTop + 0.03f, -0.1f), 3),
+            new AnchorSpec("inn_ladder", "inn_ladder", new Vector3(19.75f, 0f, -10.0f), new Vector3(1f, 0f, 0f), new Vector3(19.0f, 0f, -2.6f), new Vector3(19.0f, 0f, -10.0f))
+                .Work(new Vector3(20.45f, 1.3f, -10.0f), 3),
+            new AnchorSpec("inn_woodshed", "inn_woodshed", new Vector3(28.7f, 0f, -9.55f), South, new Vector3(27.9f, 0f, -2.6f), new Vector3(27.9f, 0f, -9.55f)),
+            new AnchorSpec("wren_cabin", "wren_cabin", new Vector3(-30.9f, 0f, -1.2f), new Vector3(-1f, 0f, 0f), new Vector3(-29.0f, 0f, -1.2f)),
+            new AnchorSpec("ranger_post", "ranger_post", new Vector3(-29.0f, 0f, -2.9f), new Vector3(-1f, 0f, 0f), new Vector3(-28.4f, 0f, -1.8f)),
+            new AnchorSpec("west_woods", "west_woods", new Vector3(-29.6f, 0f, 10.4f), new Vector3(-1f, 0f, 0f), new Vector3(-30.2f, 0f, 2.4f), new Vector3(-30.2f, 0f, 9.6f)),
+            new AnchorSpec("bram_home", "smithy", new Vector3(-2.6f, 0f, 8.0f), North, new Vector3(-0.9f, 0f, 2.2f), new Vector3(-0.9f, 0f, 7.7f)),
         };
 
         /// <summary>Places where two residents can meet (they stand side by side).</summary>
-        internal static readonly HashSet<string> SharedAnchors = new HashSet<string> { "shop", "shop_front", "square", "square_well" };
+        internal static readonly HashSet<string> SharedAnchors = new HashSet<string>
+        {
+            "shop", "shop_front", "square", "square_well", "square_bench", "square_bench2", "square_stage", "square_market", "square_noticeboard",
+            "memorial", "smithy_front", "garden_gate", "garden_bench", "east_bridge", "inn_front", "inn_table", "inn_ladder", "ranger_post", "west_woods",
+        };
 
         static GameObject BuildLocations()
         {
@@ -323,44 +345,91 @@ namespace TownPrototype.EditorTools
         {
             var root = new GameObject("[Residents]");
             var world = TownDatabase.CreateNewWorld();
-            foreach (var pair in ResidentVisuals)
-            {
-                var def = TownDatabase.GetNpc(pair.Key);
-                var entry = WorldSimulation.Resolve(def, world, world.minute);
-                var spot = AnchorFor(entry.location ?? def.homeLocation);
-
-                var npc = new GameObject("NPC_" + def.displayName);
-                npc.transform.SetParent(root.transform, false);
-                if (spot != null)
-                {
-                    var right = Vector3.Cross(Vector3.up, spot.facing).normalized;
-                    float slot = SharedAnchors.Contains(spot.id) ? (def.id == "rowan" ? -0.65f : def.id == "mabel" ? 0.65f : 0f) : 0f;
-                    npc.transform.SetPositionAndRotation(spot.position + right * slot, Quaternion.LookRotation(spot.facing));
-                }
-
-                var interactable = npc.AddComponent<Interactable>();
-                interactable.kind = InteractionKind.Talk;
-                interactable.targetId = def.id;
-                interactable.radius = 2.2f;
-                var agent = npc.AddComponent<NpcAgent>();
-                agent.npcId = def.id;
-                var capsule = npc.AddComponent<CapsuleCollider>();
-                capsule.center = new Vector3(0f, 0.7f, 0f);
-                capsule.height = 1.4f;
-                capsule.radius = 0.3f;
-
-                var visual = Kit.Prefab(TownAssets.CharacterPrefab(pair.Value), npc.transform, "Visual", Vector3.zero, Vector3.zero);
-                agent.visualRoot = visual != null ? visual.transform : null;
-                EnsureHeldProps(agent, entry.activity);
-            }
+            foreach (var pair in ResidentVisuals) CreateResident(root.transform, pair.Key, pair.Value, world);
+            BuildResidentDirector(root.transform);
             return root;
         }
 
         /// <summary>Characters used by each resident (Prefabs/Characters).</summary>
         internal static readonly Dictionary<string, string> ResidentVisuals = new Dictionary<string, string>
         {
-            { "rowan", "apprentice" }, { "mabel", "gardener" }, { "otto", "shopkeeper" }
+            { "rowan", "apprentice" }, { "mabel", "gardener" }, { "otto", "shopkeeper" },
+            { "wren", "ranger" }, { "hugo", "innkeeper" }, { "bram", "smith" },
         };
+
+        /// <summary>Models (and sizes) for the people born in the game, by stage of life. See ResidentDirector.</summary>
+        internal static readonly (string field, string visual, float scale)[] LifeStageTemplates =
+        {
+            ("child", "child", 0.74f), ("teen", "teen", 0.88f), ("adult", "youngadult", 1f),
+        };
+
+        /// <summary>One resident: talkable, walks its schedule, wears its character prefab, has hand props.</summary>
+        internal static NpcAgent CreateResident(Transform parent, string npcId, string visualId, WorldState world)
+        {
+            var def = TownDatabase.GetNpc(npcId);
+            var entry = def != null ? WorldSimulation.Resolve(def, world, world.minute) : null;
+            var spot = entry != null ? AnchorFor(entry.location ?? def.homeLocation) : null;
+
+            var npc = new GameObject("NPC_" + (def != null ? def.displayName : npcId));
+            npc.transform.SetParent(parent, false);
+            if (spot != null)
+            {
+                var right = Vector3.Cross(Vector3.up, spot.facing).normalized;
+                float slot = SharedAnchors.Contains(spot.id) ? (npcId == "rowan" ? -0.65f : npcId == "mabel" ? 0.65f : 0f) : 0f;
+                npc.transform.SetPositionAndRotation(spot.position + right * slot, Quaternion.LookRotation(spot.facing));
+            }
+            return SetUpResident(npc, npcId, visualId, entry != null ? entry.activity : null, 1f);
+        }
+
+        static NpcAgent SetUpResident(GameObject npc, string npcId, string visualId, string activity, float scale)
+        {
+            var interactable = npc.AddComponent<Interactable>();
+            interactable.kind = InteractionKind.Talk;
+            interactable.targetId = npcId;
+            interactable.radius = 2.2f;
+            var agent = npc.AddComponent<NpcAgent>();
+            agent.npcId = npcId;
+            var capsule = npc.AddComponent<CapsuleCollider>();
+            capsule.center = new Vector3(0f, 0.7f * scale, 0f);
+            capsule.height = 1.4f * scale;
+            capsule.radius = 0.3f;
+
+            var visual = Kit.Prefab(TownAssets.CharacterPrefab(visualId), npc.transform, "Visual", Vector3.zero, Vector3.zero);
+            if (visual != null) visual.transform.localScale = Vector3.one * scale;
+            agent.visualRoot = visual != null ? visual.transform : null;
+            EnsureHeldProps(agent, activity);
+            return agent;
+        }
+
+        /// <summary>
+        /// "ResidentDirector" with one inactive template resident per stage of life (child, teenager, grown-up).
+        /// People born in the game are copies of these, recoloured with AppearanceTint (see ResidentDirector).
+        /// Replaces an existing director (its templates are generated).
+        /// </summary>
+        internal static ResidentDirector BuildResidentDirector(Transform residentsRoot)
+        {
+            var old = residentsRoot.Find("ResidentDirector");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var go = new GameObject("ResidentDirector");
+            go.transform.SetParent(residentsRoot, false);
+            var director = go.AddComponent<ResidentDirector>();
+            foreach (var spec in LifeStageTemplates)
+            {
+                var template = new GameObject("Template_" + spec.field);
+                template.transform.SetParent(go.transform, false);
+                var agent = SetUpResident(template, string.Empty, spec.visual, null, spec.scale);
+                template.GetComponent<Interactable>().targetId = string.Empty;
+                if (agent.visualRoot != null) agent.visualRoot.gameObject.AddComponent<AppearanceTint>();
+                template.SetActive(false);
+                switch (spec.field)
+                {
+                    case "child": director.childTemplate = template; break;
+                    case "teen": director.teenTemplate = template; break;
+                    default: director.adultTemplate = template; break;
+                }
+            }
+            return director;
+        }
 
         /// <summary>
         /// Makes sure a resident has HeldProps (right hand) and HeldPropsL (left hand) with one instance of every prop

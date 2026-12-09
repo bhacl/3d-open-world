@@ -29,10 +29,69 @@ namespace TownPrototype
     {
         public string id;
         public string displayName;
+        /// <summary>Role at the start of the game. LifeSimulation.RoleOf gives the current one (Rowan becomes the smith).</summary>
         public string role;
         public string homeLocation;
         public string jobLocation;
+        /// <summary>Handcrafted story schedule. Used up to and including this day; afterwards Routines take over.</summary>
+        public int handcraftedUntilDay = GameClock.PrototypeDays;
         public List<ScheduleEntry> schedule = new List<ScheduleEntry>();
+        /// <summary>Born during the game (registered from WorldState.residents).</summary>
+        public bool dynamic;
+    }
+
+    /// <summary>Who a static resident is at the start: age, life expectancy, temperament, household and work.</summary>
+    public sealed class LifeProfile
+    {
+        public string npcId;
+        public int ageAtStart;
+        /// <summary>Days into the life-year at Day 1 (spreads birthdays out).</summary>
+        public int birthdayOffset;
+        public int lifespan;
+        public float openness;
+        public bool wantsChildren;
+        public int maxChildren;
+        public string[] interests;
+        public string hairColor;
+        public string outfitColor;
+        public string home;
+        public string business;
+        public string apprenticeAt;
+        public int awayUntilDay;
+        /// <summary>Takes lunch at the inn (Wren, Bram).</summary>
+        public bool lunchAtInn;
+        /// <summary>Takes supper at the inn (Wren, Otto).</summary>
+        public bool supperAtInn;
+    }
+
+    /// <summary>A household's home. Its id is the location the residents sleep at (home_inside).</summary>
+    public sealed class HomeDefinition
+    {
+        public string id;
+        public string displayName;
+        public int capacity;
+        /// <summary>Living quarters that belong to a business (the rooms above the inn).</summary>
+        public string businessId;
+        public HomeDefinition(string id, string displayName, int capacity, string businessId = null)
+        { this.id = id; this.displayName = displayName; this.capacity = capacity; this.businessId = businessId; }
+    }
+
+    /// <summary>A trade that can be learned and passed on. workLocation is where the owner works (it has a WorkTarget).</summary>
+    public sealed class BusinessDefinition
+    {
+        public string id;
+        public string displayName;
+        public string skill;
+        public string workLocation;
+        public string frontLocation;
+        public string workActivity;
+        /// <summary>Where and how an apprentice works while the owner is there.</summary>
+        public string apprenticeLocation;
+        public string apprenticeActivity;
+        public string ownerTitle;
+        public string apprenticeTitle;
+        /// <summary>Passed to an apprentice or heir. The ranger's post isn't: the town appoints a new ranger.</summary>
+        public bool inheritable = true;
     }
 
     public sealed class GoalDefinition
@@ -47,13 +106,19 @@ namespace TownPrototype
         public string substituteFlag;
         public string questTitle;
         public string questDescription;
+        /// <summary>Starts Dormant: a life event wakes it up (LifeSimulation).</summary>
+        public bool dormant;
+        /// <summary>Extra days the player has to help (0 = until tonight).</summary>
+        public int deadlineDays;
     }
 
     public sealed class LocationDefinition
     {
         public string id;
         public string displayName;
-        public LocationDefinition(string id, string displayName) { this.id = id; this.displayName = displayName; }
+        /// <summary>People in the same area at the same hour spend time together (LifeSimulation.OnHour).</summary>
+        public string area;
+        public LocationDefinition(string id, string displayName, string area = null) { this.id = id; this.displayName = displayName; this.area = area ?? id; }
     }
 
     public sealed class ItemDefinition
@@ -71,6 +136,8 @@ namespace TownPrototype
         public string locationId;
         public string takenFlag;
         public string promptText;
+        /// <summary>Only there while this holds (empty = always).</summary>
+        public string availableWhen;
     }
 
     /// <summary>
@@ -125,12 +192,17 @@ namespace TownPrototype
         public static readonly List<OvernightRule> OvernightRules = new List<OvernightRule>();
         public static readonly HashSet<string> Skills = new HashSet<string>();
         public static readonly HashSet<string> Counters = new HashSet<string>();
+        public static readonly List<LifeProfile> Profiles = new List<LifeProfile>();
+        public static readonly List<HomeDefinition> Homes = new List<HomeDefinition>();
+        public static readonly List<BusinessDefinition> Businesses = new List<BusinessDefinition>();
 
         /// <summary>Flags only the game's own rules may set. Suggestions (AI or templates) can never set these.</summary>
         public static readonly HashSet<string> GameOwnedFlags = new HashSet<string>
         {
             "hoe_repaired", "hoe_with_mabel", "grafting_learned", "smithy_has_slats", "ash_taken",
-            "grafts_partial", "roses_gifted", "raffia_taken"
+            "grafts_partial", "roses_gifted", "raffia_taken",
+            "roof_leaking", "roof_fixed", "roof_patched", "bram_hammer_lost", "bram_hammer_on_wall",
+            "shingles_taken", "wildflowers_taken", "baby_supplies_taken", "bram_hammer_taken", "baby_supplies_ready"
         };
 
         static readonly Regex FlagKeyPattern = new Regex("^[a-z0-9_]{2,40}$");
@@ -141,6 +213,7 @@ namespace TownPrototype
             BuildItems();
             BuildNpcs();
             BuildRules();
+            BuildLife();
         }
 
         static ScheduleEntry E(int from, int to, string location, string activity, string condition = null, params string[] effects)
@@ -148,32 +221,45 @@ namespace TownPrototype
 
         static void BuildLocations()
         {
-            void L(string id, string name) => Locations.Add(new LocationDefinition(id, name));
+            void L(string id, string name, string area = null) => Locations.Add(new LocationDefinition(id, name, area));
             L("player_home", "your cottage");
             L("rowan_home", "Rowan's cottage");
             L("mabel_home", "Mabel's cottage");
             L("otto_home", "Otto's house");
-            L("smithy", "the smithy");
-            L("smithy_front", "the smithy yard");
-            L("smithy_anvil", "the anvil");
-            L("smithy_bench", "the smithy workbench");
-            L("smithy_woodpile", "the smithy woodpile");
-            L("shop", "Otto's General Goods");
-            L("shop_front", "the shop front");
-            L("shop_counter", "the shop counter");
-            L("garden", "Mabel's garden");
-            L("garden_beds", "the vegetable beds");
-            L("garden_roses", "the rose bed");
-            L("garden_gate", "the garden gate");
-            L("garden_bench", "the garden bench");
-            L("square", "the town square");
-            L("square_bench", "the square benches");
-            L("square_bench2", "the bench under the lanterns");
-            L("square_well", "the well");
-            L("square_noticeboard", "the notice board");
-            L("square_stage", "the festival stage");
-            L("east_bridge", "the east bridge");
+            L("smithy", "the smithy", "smithy");
+            L("smithy_front", "the smithy yard", "smithy");
+            L("smithy_anvil", "the anvil", "smithy");
+            L("smithy_bench", "the smithy workbench", "smithy");
+            L("smithy_woodpile", "the smithy woodpile", "smithy");
+            L("shop", "Otto's General Goods", "shop");
+            L("shop_front", "the shop front", "shop");
+            L("shop_counter", "the shop counter", "shop");
+            L("garden", "Mabel's garden", "garden");
+            L("garden_beds", "the vegetable beds", "garden");
+            L("garden_roses", "the rose bed", "garden");
+            L("garden_gate", "the garden gate", "garden");
+            L("garden_bench", "the garden bench", "garden");
+            L("square", "the town square", "square");
+            L("square_bench", "the square benches", "square");
+            L("square_bench2", "the bench under the lanterns", "lantern_bench");
+            L("square_well", "the well", "square");
+            L("square_noticeboard", "the notice board", "square");
+            L("square_stage", "the festival stage", "square");
+            L("square_market", "the market stalls", "square");
+            L("memorial", "the memorial garden", "square");
+            L("east_bridge", "the east bridge", "bridge");
             L("hay_cart", "the hay cart by Rowan's cottage");
+            // The inn, the ranger and the old smith (the family story).
+            L("inn_front", "the Antler & Hearth", "inn");
+            L("inn_counter", "the inn's serving hatch", "inn");
+            L("inn_table", "the inn tables", "inn");
+            L("inn_ladder", "the inn roof", "inn");
+            L("inn_woodshed", "the inn woodshed", "inn");
+            L("inn_rooms", "the rooms above the inn");
+            L("wren_cabin", "Wren's cabin by the west woods");
+            L("ranger_post", "the west trail", "west_trail");
+            L("west_woods", "the west woods", "west_woods");
+            L("bram_home", "Master Bram's house");
         }
 
         static void BuildItems()
@@ -183,6 +269,13 @@ namespace TownPrototype
             Items.Add(new ItemDefinition("hoe", "Mabel's hoe", "tool"));
             Items.Add(new ItemDefinition("raffia", "raffia twine", "binding"));
             Items.Add(new ItemDefinition("wool", "knitting wool", "substitute_binding"));
+            Items.Add(new ItemDefinition("shingles", "cedar shingles", "shingles"));
+            Items.Add(new ItemDefinition("spare_planks", "spare planks", "substitute_shingles"));
+            Items.Add(new ItemDefinition("wildflowers", "wildflowers", "flowers"));
+            Items.Add(new ItemDefinition("garden_flowers", "garden flowers", "substitute_flowers"));
+            Items.Add(new ItemDefinition("baby_supplies", "a crate of baby things", "baby_things"));
+            Items.Add(new ItemDefinition("shop_stock", "nappies and a rattle from the shop", "substitute_baby_things"));
+            Items.Add(new ItemDefinition("bram_hammer", "Master Bram's old hammer", "keepsake"));
 
             Pickups.Add(new PickupDefinition
             {
@@ -191,6 +284,42 @@ namespace TownPrototype
                 locationId = "square_stage",
                 takenFlag = "ash_taken",
                 promptText = "Pick up seasoned ash offcuts"
+            });
+            Pickups.Add(new PickupDefinition
+            {
+                id = "pickup_shingles",
+                itemId = "shingles",
+                locationId = "square_stage",
+                takenFlag = "shingles_taken",
+                promptText = "Take the bundle of cedar shingles",
+                availableWhen = "flag:roof_leaking"
+            });
+            Pickups.Add(new PickupDefinition
+            {
+                id = "pickup_wildflowers",
+                itemId = "wildflowers",
+                locationId = "ranger_post",
+                takenFlag = "wildflowers_taken",
+                promptText = "Pick an armful of wildflowers",
+                availableWhen = "goal:hugo.wedding_flowers==Blocked"
+            });
+            Pickups.Add(new PickupDefinition
+            {
+                id = "pickup_baby_supplies",
+                itemId = "baby_supplies",
+                locationId = "shop_front",
+                takenFlag = "baby_supplies_taken",
+                promptText = "Pick up the crate of baby things Otto set aside",
+                availableWhen = "flag:baby_supplies_ready"
+            });
+            Pickups.Add(new PickupDefinition
+            {
+                id = "pickup_bram_hammer",
+                itemId = "bram_hammer",
+                locationId = "inn_woodshed",
+                takenFlag = "bram_hammer_taken",
+                promptText = "Pick up the old hammer by the woodshed",
+                availableWhen = "flag:bram_hammer_lost"
             });
             Pickups.Add(new PickupDefinition
             {
@@ -230,8 +359,51 @@ namespace TownPrototype
                 questNote = "{giver} bound her grafts with {item} instead. Wool stretches when it's damp."
             });
 
-            foreach (var c in new[] { "smithy_wood", "smithy_slats", "otto_crates", "garden_roses", "mabel_twine", "mabel_wool" }) Counters.Add(c);
-            foreach (var s in new[] { "tool_repair", "smithing", "gardening", "grafting", "bookkeeping", "gossip" }) Skills.Add(s);
+            // Wren's spare planks: how the inn roof gets patched if nobody brings shingles (and how she and Hugo get talking).
+            SubstituteSources.Add(new SubstituteSource
+            {
+                needTag = "shingles",
+                ownerNpcId = "wren",
+                counterKey = "wren_planks",
+                itemId = "spare_planks",
+                minRelationship = 10,
+                giverMemory = "{helper} brought her {item} and helped me patch the roof. Not {need}, but it's dry inside.",
+                helperMemory = "Helped {giver} patch the inn roof with my {item}.",
+                news = "{helper} and {giver} patched the inn roof together with {helper}'s {item}.",
+                diary = "Patched the roof with {helper}'s {item}.",
+                questNote = "{helper} brought her {item} and helped {giver} patch the roof. It's dry, if not pretty."
+            });
+            SubstituteSources.Add(new SubstituteSource
+            {
+                needTag = "flowers",
+                ownerNpcId = "mabel",
+                counterKey = "mabel_flowers",
+                itemId = "garden_flowers",
+                minRelationship = 10,
+                giverMemory = "{helper} cut {item} for the wedding. Lovely, if a little tidy.",
+                helperMemory = "Cut {item} for {giver}'s wedding.",
+                news = "{helper} is giving {item} for the wedding.",
+                diary = "Arranged {helper}'s {item} for the wedding.",
+                questNote = "{helper} gave {item} for the wedding instead."
+            });
+            SubstituteSources.Add(new SubstituteSource
+            {
+                needTag = "baby_things",
+                ownerNpcId = "otto",
+                counterKey = "otto_stock",
+                itemId = "shop_stock",
+                minRelationship = 10,
+                giverMemory = "{helper} sent round {item}. Bless the old goat.",
+                helperMemory = "Sent {giver} {item} for the baby.",
+                news = "{helper} has sent {item} to the inn for the new baby.",
+                diary = "Got {item} from {helper}.",
+                questNote = "{helper} sent {item} round himself."
+            });
+
+            foreach (var c in new[] { "smithy_wood", "smithy_slats", "otto_crates", "garden_roses", "mabel_twine", "mabel_wool",
+                                      "wren_planks", "mabel_flowers", "otto_stock" }) Counters.Add(c);
+            foreach (var s in new[] { "tool_repair", "smithing", "gardening", "grafting", "bookkeeping", "gossip",
+                                      "cooking", "tracking", "letters" }) Skills.Add(s);
         }
 
         static void BuildNpcs()
@@ -385,6 +557,24 @@ namespace TownPrototype
             });
             Npcs.Add(otto);
 
+            // ---------------------------------------------------------------- The family story: these three live by
+            // their routines from Day 1 (Routines.cs); what happens to them comes from LifeSimulation.
+            Npcs.Add(new NpcDefinition
+            {
+                id = "wren", displayName = "Wren", role = "Forest ranger",
+                homeLocation = "wren_cabin", jobLocation = "ranger_post", handcraftedUntilDay = 0,
+            });
+            Npcs.Add(new NpcDefinition
+            {
+                id = "hugo", displayName = "Hugo", role = "Innkeeper",
+                homeLocation = "inn_rooms", jobLocation = "inn_counter", handcraftedUntilDay = 0,
+            });
+            Npcs.Add(new NpcDefinition
+            {
+                id = "bram", displayName = "Master Bram", role = "Blacksmith",
+                homeLocation = "bram_home", jobLocation = "smithy_anvil", handcraftedUntilDay = 0,
+            });
+
             Goals.Add(new GoalDefinition
             {
                 npcId = "rowan", id = "repair_hoe", description = "Repair Mabel's broken hoe", needTag = "wood",
@@ -402,6 +592,37 @@ namespace TownPrototype
             });
             Goals.Add(new GoalDefinition { npcId = "mabel", id = "get_hoe_back", description = "Get her hoe mended" });
             Goals.Add(new GoalDefinition { npcId = "otto", id = "bridge_trade", description = "Get the city carts running again once the east bridge is fixed" });
+
+            // Life goals: dormant until something happens in town (LifeSimulation wakes them up and the local rules
+            // turn the blocked goal into a request, exactly like Rowan's wood).
+            Goals.Add(new GoalDefinition
+            {
+                npcId = "hugo", id = "fix_roof", description = "Fix the inn roof after the storm", needTag = "shingles", dormant = true,
+                suppliedFlag = "shingles_delivered", substituteFlag = "roof_planks", deadlineDays = 0,
+                questTitle = "Shingles for the Inn",
+                questDescription = "Last night's storm tore a hole in the inn roof and rain is coming through into the rooms. Hugo needs cedar shingles to mend it properly."
+            });
+            Goals.Add(new GoalDefinition
+            {
+                npcId = "hugo", id = "wedding_flowers", description = "Find flowers for the wedding", needTag = "flowers", dormant = true,
+                suppliedFlag = "flowers_delivered", substituteFlag = "flowers_substitute", deadlineDays = 3,
+                questTitle = "Flowers for the Wedding",
+                questDescription = "Hugo wants wildflowers for the wedding, the kind Wren walks past on the west trail every morning."
+            });
+            Goals.Add(new GoalDefinition
+            {
+                npcId = "hugo", id = "baby_supplies", description = "Get things for the new baby", needTag = "baby_things", dormant = true,
+                suppliedFlag = "baby_supplies_delivered", substituteFlag = "baby_supplies_substitute", deadlineDays = 1,
+                questTitle = "Things for the Baby",
+                questDescription = "The baby has arrived and the inn is short of everything. Otto has set a crate of baby things aside at the shop; Hugo can't leave the counter."
+            });
+            Goals.Add(new GoalDefinition
+            {
+                npcId = "bram", id = "hand_down_hammer", description = "Hand his old hammer down to Rowan", needTag = "keepsake", dormant = true,
+                suppliedFlag = "hammer_delivered", deadlineDays = 1,
+                questTitle = "The Old Smith's Hammer",
+                questDescription = "Master Bram is retiring and wants to hand his favourite hammer down to Rowan, but he left it somewhere after mending the inn's door. He thinks it was by the woodshed."
+            });
         }
 
         static void BuildRules()
@@ -486,10 +707,62 @@ namespace TownPrototype
             otto.memories.Add(new MemoryEntry { day = 1, minute = 0, tag = "bridge_out", text = "No carts from the city since the bridge washed out." });
             w.npcs.Add(otto);
 
+            // The family story: Wren the ranger, Hugo the innkeeper and Master Bram (away at the fair until Day 5).
+            var wren = new NpcState { id = "wren" };
+            wren.AddSkill("tracking", 4f);
+            wren.AddSkill("cooking", 1f);
+            wren.AddRelationship("hugo", 12);
+            wren.AddRelationship("otto", 18);
+            wren.AddRelationship("mabel", 22);
+            wren.AddRelationship("rowan", 12);
+            wren.AddRelationship("bram", 8);
+            wren.AddRelationship(PlayerId, 0);
+            wren.memories.Add(new MemoryEntry { day = 1, minute = 0, tag = "inn_regular", text = "Hugo keeps a bowl of stew back for me when I come in off the trail." });
+            w.npcs.Add(wren);
+
+            var hugo = new NpcState { id = "hugo" };
+            hugo.AddSkill("cooking", 4f);
+            hugo.AddSkill("bookkeeping", 1f);
+            hugo.AddRelationship("wren", 15);
+            hugo.AddRelationship("otto", 35);
+            hugo.AddRelationship("mabel", 18);
+            hugo.AddRelationship("rowan", 15);
+            hugo.AddRelationship("bram", 20);
+            hugo.AddRelationship(PlayerId, 0);
+            hugo.memories.Add(new MemoryEntry { day = 1, minute = 0, tag = "quiet_ranger", text = "The ranger eats here twice a day and says about six words. I'd like to hear more of them." });
+            w.npcs.Add(hugo);
+
+            var bram = new NpcState { id = "bram" };
+            bram.AddSkill("smithing", 9f);
+            bram.AddSkill("tool_repair", 8f);
+            bram.AddRelationship("rowan", 40);
+            bram.AddRelationship("otto", 30);
+            bram.AddRelationship("mabel", 25);
+            bram.AddRelationship("hugo", 20);
+            bram.AddRelationship(PlayerId, 0);
+            bram.memories.Add(new MemoryEntry { day = 1, minute = 0, tag = "at_fair", text = "Off to the city fair. Rowan can mind the forge for a week." });
+            w.npcs.Add(bram);
+
+            // Everyone already knows Hugo (they buy his pies) and Bram.
+            rowan.AddRelationship("hugo", 15);
+            rowan.AddRelationship("bram", 45);
+            rowan.AddRelationship("wren", 10);
+            mabel.AddRelationship("hugo", 18);
+            mabel.AddRelationship("wren", 20);
+            mabel.AddRelationship("bram", 25);
+            otto.AddRelationship("hugo", 32);
+            otto.AddRelationship("wren", 15);
+            otto.AddRelationship("bram", 30);
+
             foreach (var g in Goals)
             {
                 var npc = w.GetNpc(g.npcId);
-                npc?.goals.Add(new GoalState { id = g.id, description = g.description, status = GoalStatus.Active, needTag = g.needTag });
+                npc?.goals.Add(new GoalState
+                {
+                    id = g.id, description = g.description, needTag = g.needTag,
+                    status = g.dormant ? GoalStatus.Dormant : GoalStatus.Active,
+                    deadlineDays = g.deadlineDays,
+                });
             }
 
             w.SetCounter("smithy_wood", 8);
@@ -498,8 +771,118 @@ namespace TownPrototype
             w.SetCounter("garden_roses", 0);
             w.SetCounter("mabel_twine", 4);
             w.SetCounter("mabel_wool", 2);
+            w.SetCounter("wren_planks", 6);
+            w.SetCounter("mabel_flowers", 8);
+            w.SetCounter("otto_stock", 5);
+            LifeSimulation.InitializeNewWorld(w);
             w.Log("New game started.");
             return w;
+        }
+
+        // ------------------------------------------------------------------ life data
+
+        static void BuildLife()
+        {
+            LifeProfile P(string id, int age, int offset, int lifespan, float openness, bool kids, int maxKids, string home, string business,
+                          string hair, string outfit, params string[] interests)
+            {
+                var p = new LifeProfile
+                {
+                    npcId = id, ageAtStart = age, birthdayOffset = offset, lifespan = lifespan, openness = openness,
+                    wantsChildren = kids, maxChildren = maxKids, home = home, business = business,
+                    hairColor = hair, outfitColor = outfit, interests = interests,
+                };
+                Profiles.Add(p);
+                return p;
+            }
+            P("rowan", 19, 12, 86, 0.5f, true, 2, "rowan_home", null, "#9A4E2A", "#2C3E66", "metalwork", "fishing").apprenticeAt = "forge";
+            P("mabel", 62, 5, 91, 0.1f, false, 0, "mabel_home", "garden", "#A8988A", "#D3938A", "gardening", "books", "tea");
+            P("otto", 66, 18, 88, 0.05f, false, 0, "otto_home", "shop", "#B8B3AB", "#A63D2C", "trade", "gossip", "tea", "books").supperAtInn = true;
+            var wrenProfile = P("wren", 27, 20, 87, 0.6f, true, 2, "wren_cabin", "ranger", "#3B2A22", "#5E7A3A", "forest", "cooking", "stargazing");
+            wrenProfile.lunchAtInn = true;
+            wrenProfile.supperAtInn = true;
+            P("hugo", 30, 9, 85, 0.8f, true, 2, "inn_rooms", "inn", "#6B4226", "#C77D3A", "cooking", "music", "forest");
+            var bramProfile = P("bram", 69, 3, 84, 0f, false, 0, "bram_home", "forge", "#D8D4CC", "#3B4A5C", "metalwork", "fishing", "stories");
+            bramProfile.awayUntilDay = 5;
+            bramProfile.lunchAtInn = true;
+
+            Homes.Add(new HomeDefinition("player_home", "your cottage", 1));
+            Homes.Add(new HomeDefinition("rowan_home", "Rowan's cottage", 3));
+            Homes.Add(new HomeDefinition("mabel_home", "Mabel's cottage", 3));
+            Homes.Add(new HomeDefinition("otto_home", "Otto's house", 3));
+            Homes.Add(new HomeDefinition("bram_home", "Master Bram's house", 2));
+            Homes.Add(new HomeDefinition("inn_rooms", "the rooms above the inn", 6, "inn"));
+            Homes.Add(new HomeDefinition("wren_cabin", "Wren's cabin", 2));
+
+            Businesses.Add(new BusinessDefinition
+            {
+                id = "forge", displayName = "the forge", skill = "smithing", workLocation = "smithy_anvil", frontLocation = "smithy_front",
+                workActivity = "practice_repair", apprenticeLocation = "smithy_bench", apprenticeActivity = "work_bench",
+                ownerTitle = "Blacksmith", apprenticeTitle = "Blacksmith's apprentice"
+            });
+            Businesses.Add(new BusinessDefinition
+            {
+                id = "shop", displayName = "the general store", skill = "bookkeeping", workLocation = "shop_counter", frontLocation = "shop_front",
+                workActivity = "ledger", apprenticeLocation = "shop_front", apprenticeActivity = "stock_shelves",
+                ownerTitle = "Shopkeeper", apprenticeTitle = "Shop apprentice"
+            });
+            Businesses.Add(new BusinessDefinition
+            {
+                id = "inn", displayName = "the Antler & Hearth", skill = "cooking", workLocation = "inn_counter", frontLocation = "inn_front",
+                workActivity = "serve", apprenticeLocation = "inn_table", apprenticeActivity = "wait_tables",
+                ownerTitle = "Innkeeper", apprenticeTitle = "Kitchen apprentice"
+            });
+            Businesses.Add(new BusinessDefinition
+            {
+                id = "garden", displayName = "the market garden", skill = "gardening", workLocation = "garden_beds", frontLocation = "garden_gate",
+                workActivity = "garden_work", apprenticeLocation = "garden_roses", apprenticeActivity = "tend_roses",
+                ownerTitle = "Gardener", apprenticeTitle = "Gardener's apprentice"
+            });
+            Businesses.Add(new BusinessDefinition
+            {
+                id = "ranger", displayName = "the ranger's post", skill = "tracking", workLocation = "ranger_post", frontLocation = "ranger_post",
+                workActivity = "patrol", apprenticeLocation = "west_woods", apprenticeActivity = "patrol",
+                ownerTitle = "Forest ranger", apprenticeTitle = "Ranger's apprentice", inheritable = false
+            });
+        }
+
+        public static LifeProfile GetProfile(string npcId)
+        {
+            foreach (var p in Profiles) if (p.npcId == npcId) return p;
+            return null;
+        }
+
+        public static HomeDefinition GetHomeDefinition(string id)
+        {
+            foreach (var h in Homes) if (h.id == id) return h;
+            return null;
+        }
+
+        public static BusinessDefinition GetBusinessDefinition(string id)
+        {
+            foreach (var b in Businesses) if (b.id == id) return b;
+            return null;
+        }
+
+        public static bool IsHome(string id) => GetHomeDefinition(id) != null;
+        public static bool IsBusiness(string id) => GetBusinessDefinition(id) != null;
+
+        /// <summary>
+        /// People born during the game are saved in WorldState.residents. This makes them known to conditions, effects,
+        /// text tokens and schedules (call after creating or loading a world, and after a birth).
+        /// </summary>
+        public static void SyncResidents(WorldState w)
+        {
+            Npcs.RemoveAll(n => n.dynamic);
+            if (w == null) return;
+            foreach (var r in w.residents)
+            {
+                Npcs.Add(new NpcDefinition
+                {
+                    id = r.id, displayName = r.displayName, role = r.role, dynamic = true, handcraftedUntilDay = 0,
+                    homeLocation = w.GetNpc(r.id)?.homeId ?? "inn_rooms",
+                });
+            }
         }
 
         // ------------------------------------------------------------------ lookups

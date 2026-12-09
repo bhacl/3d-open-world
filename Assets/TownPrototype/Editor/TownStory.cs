@@ -52,8 +52,8 @@ namespace TownPrototype.EditorTools
             Kit.Box(anvil, "Heel", Pal.MetalDark, new Vector3(0.34f, 0.47f, 0f), new Vector3(0.1f, 0.05f, 0.2f));
             Kit.Blocker(anvil, "AnvilCollider", new Vector3(0f, 0.3f, 0f), new Vector3(0.6f, 0.6f, 0.5f));
 
-            // The piece Rowan is working: glows while he's at the anvil. The hammer lands on its left end.
-            var hot = Vis(anvil, "HotWorkpiece", "doing:rowan.practice_repair | doing:rowan.fit_handle", AnvilPosition);
+            // The piece Rowan (or Master Bram) is working: glows while they're at the anvil. The hammer lands on its left end.
+            var hot = Vis(anvil, "HotWorkpiece", "doing:rowan.practice_repair | doing:rowan.fit_handle | doing:bram.practice_repair", AnvilPosition);
             Kit.Box(hot.transform, "Bar", Pal.HotIron, new Vector3(0.1f, AnvilFaceTop + 0.0125f, 0f), new Vector3(0.26f, 0.025f, 0.05f));
             Kit.Box(hot.transform, "BarTip", Pal.Coal, new Vector3(-0.02f, AnvilFaceTop + 0.0125f, 0f), new Vector3(0.04f, 0.027f, 0.055f));
 
@@ -65,7 +65,7 @@ namespace TownPrototype.EditorTools
 
             var fx = anvil.GetComponent<ActivityEffect>();
             if (fx == null) fx = anvil.gameObject.AddComponent<ActivityEffect>();
-            fx.npcId = "rowan";
+            fx.npcId = "rowan,bram";
             fx.activities = "practice_repair,fit_handle";
             fx.effectRoot = sparks;
             fx.flickerLight = light;

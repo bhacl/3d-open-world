@@ -26,7 +26,7 @@ namespace TownPrototype.EditorTools
         public static readonly string[] HeldPropIds = { "hammer", "broom", "hoe", "watering_can", "book", "trowel", "paper", "file", "shears", "quill", "roses", "wool" };
         /// <summary>Left-hand props (children of HeldPropsL). Names match ActivityCatalog.LeftPropFor.</summary>
         public static readonly string[] LeftPropIds = { "tongs", "raffia", "wool" };
-        public static readonly string[] CharacterIds = { "apprentice", "gardener", "shopkeeper", "player" };
+        public static readonly string[] CharacterIds = { "apprentice", "gardener", "shopkeeper", "player", "ranger", "innkeeper", "smith", "child", "teen", "youngadult" };
 
         /// <summary>Bump when the generated character/prop look changes, so the scene updater rebuilds them.</summary>
         public const int VisualVersion = 2;

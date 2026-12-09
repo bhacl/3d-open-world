@@ -80,6 +80,16 @@ namespace TownPrototype
         public static bool ToggleViewPressed() => K != null && K.vKey.wasPressedThisFrame;
         public static bool NameTagsPressed() => K != null && K.hKey.wasPressedThisFrame;
         public static bool YesterdayPressed() => K != null && K.yKey.wasPressedThisFrame;
+        public static bool TownBookPressed() => K != null && K.bKey.wasPressedThisFrame;
+
+        /// <summary>F6 lets a week pass, Shift+F6 a season (one life-year), Ctrl+F6 a whole year. 0 if not pressed.</summary>
+        public static int FastForwardDaysPressed()
+        {
+            if (K == null || !K.f6Key.wasPressedThisFrame) return 0;
+            if (K.leftCtrlKey.isPressed || K.rightCtrlKey.isPressed) return GameCalendar.DaysPerYear;
+            if (K.leftShiftKey.isPressed || K.rightShiftKey.isPressed) return GameCalendar.DaysPerSeason;
+            return GameCalendar.DaysPerWeek;
+        }
         public static bool CapturePressed() => K != null && K.f12Key.wasPressedThisFrame;
         public static bool DismissPressed() => K != null && (K.enterKey.wasPressedThisFrame || K.spaceKey.wasPressedThisFrame ||
                                                              K.escapeKey.wasPressedThisFrame);

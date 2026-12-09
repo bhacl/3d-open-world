@@ -21,17 +21,44 @@ namespace TownPrototype
         public float autoHideSeconds = 16f;
         public float fadeSeconds = 0.4f;
 
+        [Tooltip("The window grows to fit long lists (the town book, \"While you were away\") up to this many extra pixels.")]
+        public float maxExtraHeight = 560f;
+
         public bool IsOpen { get; private set; }
         float shownAt;
         Coroutine fading;
+        RectTransform rootRect, bodyRect;
+        float baseRootHeight, baseBodyHeight;
+        int baseFontSize;
+        bool stayOpen;
 
         void Awake()
         {
             if (group != null) group.alpha = 0f;
+            rootRect = transform as RectTransform;
+            if (rootRect != null) baseRootHeight = rootRect.sizeDelta.y;
+            if (bodyText != null)
+            {
+                bodyRect = bodyText.rectTransform;
+                baseBodyHeight = bodyRect.sizeDelta.y;
+                baseFontSize = bodyText.fontSize;
+            }
         }
 
-        public void Show(string title, IList<string> lines)
+        /// <summary>Smaller type for long lists, and a taller window so nothing is cut off.</summary>
+        void FitToText(int lineCount)
         {
+            if (bodyText == null || bodyRect == null || rootRect == null || baseFontSize <= 0) return;
+            bodyText.fontSize = lineCount > 8 ? Mathf.Max(16, baseFontSize - 5) : baseFontSize;
+            float extra = Mathf.Clamp(bodyText.preferredHeight - baseBodyHeight + 8f, 0f, maxExtraHeight);
+            bodyRect.sizeDelta = new Vector2(bodyRect.sizeDelta.x, baseBodyHeight + extra);
+            rootRect.sizeDelta = new Vector2(rootRect.sizeDelta.x, baseRootHeight + extra);
+        }
+
+        /// <summary>Shows a list. With stayOpen it waits for Enter / Space / Esc instead of fading out on its own.</summary>
+        public void Show(string title, IList<string> lines, bool stayOpen = false)
+        {
+            this.stayOpen = stayOpen;
             if (titleText != null) titleText.text = title;
             if (bodyText != null)
             {
@@ -42,6 +69,7 @@ namespace TownPrototype
                     sb.Append("• ").Append(lines[i]);
                 }
                 bodyText.text = sb.ToString();
+                FitToText(lines.Count);
             }
             IsOpen = true;
             shownAt = Time.unscaledTime;
@@ -58,7 +86,7 @@ namespace TownPrototype
         void Update()
         {
             if (!IsOpen) return;
-            if (InputReader.DismissPressed() || Time.unscaledTime - shownAt > autoHideSeconds) Hide();
+            if (InputReader.DismissPressed() || (!stayOpen && Time.unscaledTime - shownAt > autoHideSeconds)) Hide();
         }
 
         void StartFade(float to)

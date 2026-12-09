@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace TownPrototype
 {
@@ -11,16 +12,24 @@ namespace TownPrototype
     {
         static readonly ScheduleEntry HomeFallback = new ScheduleEntry(0, 24, null, "home_inside");
 
+        /// <summary>
+        /// What a resident is doing at a given minute: their handcrafted story schedule during the prototype days
+        /// (first matching entry wins), otherwise their life routine (Routines.cs).
+        /// </summary>
         public static ScheduleEntry Resolve(NpcDefinition npc, WorldState w, int minute)
         {
-            int hour = minute / 60;
-            foreach (var e in npc.schedule)
+            if (w.day <= npc.handcraftedUntilDay && npc.schedule.Count > 0)
             {
-                if (hour < e.fromHour || hour >= e.toHour) continue;
-                if (!Conditions.Evaluate(e.condition, w, npc.id)) continue;
-                return e;
+                int hour = minute / 60;
+                foreach (var e in npc.schedule)
+                {
+                    if (hour < e.fromHour || hour >= e.toHour) continue;
+                    if (!Conditions.Evaluate(e.condition, w, npc.id)) continue;
+                    return e;
+                }
+                return HomeFallback;
             }
-            return HomeFallback;
+            return Routines.Resolve(npc, w, minute);
         }
 
         public static string ResolveLocation(NpcDefinition npc, WorldState w, int minute)
@@ -52,14 +61,20 @@ namespace TownPrototype
             return ticks;
         }
 
+        static readonly List<KeyValuePair<NpcDefinition, ScheduleEntry>> Doing = new List<KeyValuePair<NpcDefinition, ScheduleEntry>>();
+
         static void TickHour(WorldState w, int hour)
         {
-            foreach (var def in TownDatabase.Npcs)
+            Doing.Clear();
+            foreach (var def in TownDatabase.Npcs.ToArray())
             {
+                if (w.GetNpc(def.id) == null) continue;
+                // Resolve and apply in turn, as before: a resident can react to what another did this hour.
                 var entry = Resolve(def, w, hour * 60);
-                if (entry.hourEffects.Length == 0) continue;
-                Effects.ApplyAll(w, entry.hourEffects);
+                if (entry.hourEffects.Length > 0) Effects.ApplyAll(w, entry.hourEffects);
+                Doing.Add(new KeyValuePair<NpcDefinition, ScheduleEntry>(def, entry));
             }
+            LifeSimulation.OnHour(w, hour, Doing);
         }
 
         public static void FinishDay(WorldState w) => Advance(w, GameClock.DayEndMinute - w.minute);
@@ -84,6 +99,7 @@ namespace TownPrototype
             FinishDay(w);
             QuestSystem.ExpireOverdue(w, w.day + 1);
             RunOvernight(w);
+            LifeSimulation.RunNight(w);
             w.day += 1;
             w.minute = GameClock.DayStartMinute;
             w.Log("A new day begins.");

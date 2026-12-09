@@ -117,6 +117,7 @@ namespace TownPrototype
                     string text = rest.Substring(c + 1).Trim();
                     foreach (var n in w.news) if (n.text == text) return true;
                     w.news.Add(new NewsEntry { day = w.day, sourceNpcId = npcId, text = text });
+                    w.TrimNews();
                     return true;
                 }
                 case "diary":
@@ -152,6 +153,9 @@ namespace TownPrototype
         public static bool Validate(string effect, EffectPermission permission, List<string> errors)
         {
             if (string.IsNullOrWhiteSpace(effect)) { errors.Add("Empty effect."); return false; }
+            // Shared templates say "@self" etc.; they are filled in for the speaker before the effect is applied.
+            if (effect.IndexOf('@') >= 0)
+                foreach (var name in Relations.Names) effect = effect.Replace(name, "rowan");
             int colon = effect.IndexOf(':');
             if (colon < 0) { errors.Add($"Malformed effect '{effect}'."); return false; }
             string kind = effect.Substring(0, colon).Trim();

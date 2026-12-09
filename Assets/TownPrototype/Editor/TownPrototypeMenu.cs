@@ -48,6 +48,54 @@ namespace TownPrototype.EditorTools
             EditorUtility.DisplayDialog("Town Prototype", $"{errors.Count} problem(s) found. See the Console.", "OK");
         }
 
+        [MenuItem(Menu + "Life Simulation Report (two years, no scene)", false, 41)]
+        static void LifeReport()
+        {
+            const int days = 760;
+            var session = GameSession.CreateDefault();
+            var lines = new List<string>();
+            try
+            {
+                session.StartNewGameAsync().GetAwaiter().GetResult();
+                for (int done = 0; done < days; done += 20)
+                {
+                    if (EditorUtility.DisplayCancelableProgressBar("Town Prototype", $"Living through Day {session.World.day}...", (float)done / days)) break;
+                    session.FastForwardDays(System.Math.Min(20, days - done));
+                }
+                var w = session.World;
+                lines.Add($"Life simulation report: Day 1 to Day {w.day} ({GameCalendar.LongLabel(w.day)}), seed {w.seed}.");
+                lines.Add(string.Empty);
+                lines.Add("WHO'S WHO");
+                foreach (var l in QuestLogFormatter.BuildTownBook(w, 0)) lines.Add("  " + StripTags(l));
+                lines.Add(string.Empty);
+                lines.Add("MILESTONES");
+                foreach (var l in LifeSimulation.Chronicle(w, 1, true)) lines.Add("  " + StripTags(l));
+                lines.Add(string.Empty);
+                lines.Add("REQUESTS THE TOWN RAISED");
+                foreach (var q in w.quests) lines.Add($"  Day {q.createdDay}: {StripTags(TextTokens.Render(q.title, w))} -> {q.state} {q.outcome}");
+                if (session.RejectionLog.Count > 0)
+                {
+                    lines.Add(string.Empty);
+                    lines.Add("REJECTED SUGGESTIONS");
+                    foreach (var r in session.RejectionLog) lines.Add("  " + r);
+                }
+            }
+            finally
+            {
+                EditorUtility.ClearProgressBar();
+                // The report world's children were registered as residents; put the registry back to a fresh world.
+                TownDatabase.CreateNewWorld();
+            }
+            string path = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Logs", "TownPrototype_LifeReport.txt"));
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            File.WriteAllLines(path, lines);
+            Debug.Log("[TownPrototype] " + string.Join("\n", lines));
+            if (EditorUtility.DisplayDialog("Town Prototype", $"Simulated {days} days without a scene. The report (who's who, every milestone, every request) is in the Console and at\n{path}", "Show file", "OK"))
+                EditorUtility.RevealInFinder(path);
+        }
+
+        static string StripTags(string s) => System.Text.RegularExpressions.Regex.Replace(s ?? string.Empty, "<.*?>", string.Empty);
+
         [MenuItem(Menu + "Rebuild UI Prefabs (overwrites layout edits)", false, 60)]
         static void RebuildUi()
         {

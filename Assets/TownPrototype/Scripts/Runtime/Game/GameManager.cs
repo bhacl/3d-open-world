@@ -118,7 +118,7 @@ namespace TownPrototype
 
             IsReady = true;
             SnapWorld();
-            ShowToast("Day 1, morning. Rowan is outside the smithy.  (F1: controls, H: name tags)");
+            ShowToast("Day 1, morning. Rowan is outside the smithy.  (F1: controls, H: name tags, B: town book, F6: let a week pass)");
         }
 
         void Update()
@@ -147,7 +147,7 @@ namespace TownPrototype
                 if (!endOfDayWarned)
                 {
                     endOfDayWarned = true;
-                    ShowToast(Session.CanSleep ? "It's late. Head home to sleep (or press N)." : "The last prototype day is over. F9 loads your save.");
+                    ShowToast("It's late. Head home to sleep (or press N).");
                 }
             }
 
@@ -192,6 +192,7 @@ namespace TownPrototype
         void ApplyWorld(bool snap)
         {
             var w = Session.World;
+            if (ResidentDirector.Instance != null) ResidentDirector.Instance.Sync(w);
             foreach (var a in NpcAgent.All) if (a != null) a.RefreshSchedule(w, snap);
             WorldStateVisibility.RefreshAll(w);
             if (dateDisplay != null)
@@ -224,6 +225,11 @@ namespace TownPrototype
                 else if (Session.World.day > 1) ShowMorningReport();
                 else ShowToast("Nothing to report yet: it's your first day.");
             }
+            if (InputReader.TownBookPressed() && morningReport != null)
+            {
+                if (morningReport.IsOpen) morningReport.Hide();
+                else morningReport.Show($"Town book  ·  {GameClock.DateLabel(Session.World.day)}", QuestLogFormatter.BuildTownBook(Session.World), stayOpen: true);
+            }
             if (InputReader.NameTagsPressed() && nameTags != null)
             {
                 nameTags.visible = !nameTags.visible;
@@ -238,6 +244,8 @@ namespace TownPrototype
             if (InputReader.SavePressed()) SaveGame();
             if (InputReader.LoadPressed()) LoadGame();
             if (InputReader.SleepPressed()) RequestSleep();
+            int fastForward = InputReader.FastForwardDaysPressed();
+            if (fastForward > 0) StartCoroutine(FastForwardRoutine(fastForward));
             if (InputReader.RestartPressed()) StartCoroutine(RestartRoutine());
             if (InputReader.SkipHourPressed() && !Session.IsEndOfDay)
             {
@@ -278,6 +286,15 @@ namespace TownPrototype
             }
         }
 
+        /// <summary>A resident's role today ("Blacksmith" once Rowan takes over, "Hugo and Wren's child").</summary>
+        public static string RoleOf(string npcId)
+        {
+            var w = Instance != null && Instance.Session != null ? Instance.Session.World : null;
+            if (w != null) return LifeSimulation.RoleOf(w, npcId);
+            var def = TownDatabase.GetNpc(npcId);
+            return def != null ? def.role : string.Empty;
+        }
+
         public void ShowToast(string message)
         {
             if (toast != null) toast.Show(message);
@@ -289,11 +306,6 @@ namespace TownPrototype
         public void RequestSleep()
         {
             if (!IsReady || IsBusy || (dialogue != null && dialogue.IsOpen)) return;
-            if (!Session.CanSleep)
-            {
-                ShowToast("That was the last of the three prototype days. F9 loads your save.");
-                return;
-            }
             StartCoroutine(SleepRoutine());
         }
 
@@ -318,12 +330,44 @@ namespace TownPrototype
             if (dayTransition != null)
             {
                 var w = Session.World;
-                dayTransition.SetText($"Day {w.day}", $"Spring {11 + w.day}  ·  Morning");
+                dayTransition.SetText($"Day {w.day}", $"{GameCalendar.LongLabel(w.day)}  ·  Morning");
                 yield return new WaitForSecondsRealtime(1.3f);
                 yield return StartCoroutine(dayTransition.Fade(0f, 0.8f));
             }
             IsBusy = false;
             ShowMorningReport();
+        }
+
+        /// <summary>
+        /// Lets days pass without playing them (F6: a week, Shift+F6: a season, Ctrl+F6: a year). The town lives every
+        /// hour of them exactly as if you'd slept through: courtships, weddings, babies, birthdays, retirements, and
+        /// the requests nobody helped with are settled by the town. Then "While you were away" lists what happened.
+        /// </summary>
+        IEnumerator FastForwardRoutine(int days)
+        {
+            if (!IsReady || IsBusy) yield break;
+            IsBusy = true;
+            if (questLog != null) questLog.SetOpen(false);
+            if (morningReport != null && morningReport.IsOpen) morningReport.Hide();
+            int fromDay = Session.World.day;
+            if (dayTransition != null)
+            {
+                dayTransition.SetText($"{days} days pass...", GameCalendar.LongLabel(fromDay + days));
+                yield return StartCoroutine(dayTransition.Fade(1f, 0.5f));
+            }
+            yield return null;
+            Session.FastForwardDays(days);
+            minuteAccumulator = 0f;
+            endOfDayWarned = false;
+            SnapWorld();
+            if (dayTransition != null)
+            {
+                yield return new WaitForSecondsRealtime(0.6f);
+                yield return StartCoroutine(dayTransition.Fade(0f, 0.6f));
+            }
+            IsBusy = false;
+            if (morningReport != null)
+                morningReport.Show($"While you were away  ·  Days {fromDay}-{Session.World.day - 1}", QuestLogFormatter.BuildAwayLines(Session.World, fromDay), stayOpen: true);
         }
 
         /// <summary>"Yesterday in town": what each resident did yesterday and what changed (see QuestLogFormatter).</summary>

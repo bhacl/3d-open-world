@@ -123,6 +123,58 @@ namespace TownPrototype
             return lines;
         }
 
+        /// <summary>The town book (B): everyone in town today, then the people remembered, then recent milestones.</summary>
+        public static List<string> BuildTownBook(WorldState w, int maxMilestones = 5)
+        {
+            var lines = new List<string>();
+            var gone = new List<string>();
+            foreach (var p in w.npcs)
+            {
+                if (!p.lifeTracked) continue;
+                string name = TownDatabase.NpcName(p.id);
+                if (p.deceased) { gone.Add($"{name} (Day {p.diedOnDay})"); continue; }
+                var stage = LifeSimulation.StageOf(w, p);
+                var sb = new System.Text.StringBuilder();
+                sb.Append("<b>").Append(name).Append("</b>, ").Append(stage == LifeStage.Baby ? "baby" : LifeSimulation.Age(w, p).ToString());
+                sb.Append("  ·  ").Append(LifeSimulation.RoleOf(w, p.id));
+                var bond = w.PartnerBond(p.id);
+                if (bond != null)
+                {
+                    string other = TownDatabase.NpcName(bond.Other(p.id));
+                    switch (bond.stage)
+                    {
+                        case BondStage.Dating: sb.Append("  ·  walking out with ").Append(other); break;
+                        case BondStage.Engaged: sb.Append("  ·  engaged to ").Append(other); break;
+                        case BondStage.Married: sb.Append("  ·  married to ").Append(other); break;
+                    }
+                }
+                if (p.children.Count > 0) sb.Append("  ·  ").Append(p.children.Count).Append(p.children.Count == 1 ? " child" : " children");
+                if (p.awayUntilDay > w.day) sb.Append("  ·  away until Day ").Append(p.awayUntilDay);
+                lines.Add(sb.ToString());
+            }
+            if (gone.Count > 0) lines.Add("<i>Remembered: " + string.Join(", ", gone) + "</i>");
+            var recent = LifeSimulation.Chronicle(w, 1, milestonesOnly: true);
+            for (int i = Mathf.Max(0, recent.Count - maxMilestones); i < recent.Count; i++) lines.Add(recent[i]);
+            return lines;
+        }
+
+        /// <summary>"While you were away": the milestones since a day, then how much else happened.</summary>
+        public static List<string> BuildAwayLines(WorldState w, int sinceDay, int max = 12)
+        {
+            var milestones = LifeSimulation.Chronicle(w, sinceDay, milestonesOnly: true);
+            var everything = LifeSimulation.Chronicle(w, sinceDay);
+            var lines = new List<string>();
+            int start = Mathf.Max(0, milestones.Count - max);
+            if (start > 0) lines.Add($"...and {start} earlier milestones (B: town book).");
+            for (int i = start; i < milestones.Count; i++) lines.Add(milestones[i]);
+            if (milestones.Count == 0)
+                for (int i = Mathf.Max(0, everything.Count - max); i < everything.Count; i++) lines.Add(everything[i]);
+            int others = everything.Count - milestones.Count;
+            if (milestones.Count > 0 && others > 0) lines.Add($"(and {others} smaller happenings: ask around town)");
+            if (lines.Count == 0) lines.Add("A quiet stretch. Nothing much changed.");
+            return lines;
+        }
+
         static string OutcomeText(WorldState w, QuestInstance q)
         {
             if (q.state == QuestState.Expired && !string.IsNullOrEmpty(q.expireNote))

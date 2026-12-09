@@ -4,7 +4,8 @@ using UnityEngine;
 
 namespace TownPrototype
 {
-    public enum GoalStatus { Active, Blocked, InProgress, Completed, Abandoned }
+    /// <summary>Dormant goals exist but aren't being pursued yet (life events wake them up). Keep the order: saves store the number.</summary>
+    public enum GoalStatus { Active, Blocked, InProgress, Completed, Abandoned, Dormant }
 
     public enum QuestState { Available, Offered, Accepted, Declined, Completed, Expired }
 
@@ -40,9 +41,17 @@ namespace TownPrototype
         public string description;
         public GoalStatus status;
         public string needTag;
+        // Optional: goals created by life events carry their own request text (static goals use TownDatabase.Goals).
+        public string questTitle;
+        public string questDescription;
+        public string suppliedFlag;
+        public string substituteFlag;
+        /// <summary>Extra days the player has to help (0 = until tonight).</summary>
+        public int deadlineDays;
+        public int raisedDay;
     }
 
-    /// <summary>Dynamic, saved state of one resident. Static data (name, schedule) lives in TownDatabase.</summary>
+    /// <summary>Dynamic, saved state of one resident. Static data (name, handcrafted schedule) lives in TownDatabase.</summary>
     [Serializable]
     public class NpcState
     {
@@ -51,6 +60,29 @@ namespace TownPrototype
         public List<RelationshipValue> relationships = new List<RelationshipValue>();
         public List<MemoryEntry> memories = new List<MemoryEntry>();
         public List<GoalState> goals = new List<GoalState>();
+
+        // ---- life (see LifeSimulation). Ages are counted in life-years: GameCalendar.LifeDaysPerYear days each.
+        public bool lifeTracked;
+        public int birthDay;
+        public int lifespan = 85;
+        public bool deceased;
+        public int diedOnDay;
+        /// <summary>Out of town until this day (e.g. Master Bram at the city fair).</summary>
+        public int awayUntilDay;
+        public string homeId;
+        public string partnerId;
+        public List<string> parents = new List<string>();
+        public List<string> children = new List<string>();
+        public string godparentId;
+        public bool retired;
+        public int retiredOnDay;
+        /// <summary>0 = not looking for romance, 1 = very open. Both people's openness matters.</summary>
+        public float openness;
+        public bool wantsChildren;
+        public int maxChildren;
+        public List<string> interests = new List<string>();
+        public string hairColor;
+        public string outfitColor;
 
         public float GetSkill(string skillId)
         {
@@ -181,9 +213,10 @@ namespace TownPrototype
     /// so a save file is just this object serialized with JsonUtility.
     /// </summary>
     [Serializable]
-    public class WorldState
+    public partial class WorldState
     {
-        public int version = 1;
+        public const int CurrentVersion = 2;
+        public int version = CurrentVersion;
         public int day = 1;
         public int minute = GameClock.DayStartMinute;
         public int coins;
@@ -196,6 +229,20 @@ namespace TownPrototype
         public List<DialogueSeen> dialogueSeen = new List<DialogueSeen>();
         public List<DiaryEntry> diary = new List<DiaryEntry>();
         public List<string> eventLog = new List<string>();
+
+        // ---- life simulation (LifeState.cs, LifeSimulation.cs)
+        public int seed = 20261209;
+        /// <summary>Days per life-year (how fast people age). Default: one season.</summary>
+        public int lifeDaysPerYear = GameCalendar.LifeDaysPerYear;
+        public uint rngState;
+        /// <summary>Changes whenever someone's life changes (home, job, partner, stage); routines cache on it.</summary>
+        public int lifeVersion;
+        public List<ResidentRecord> residents = new List<ResidentRecord>();
+        public List<Bond> bonds = new List<Bond>();
+        public List<HomeState> homes = new List<HomeState>();
+        public List<BusinessState> businesses = new List<BusinessState>();
+        public List<LifeEvent> lifeEvents = new List<LifeEvent>();
+        public List<MarkEntry> marks = new List<MarkEntry>();
 
         public NpcState GetNpc(string id)
         {
@@ -278,6 +325,14 @@ namespace TownPrototype
             return false;
         }
 
+        /// <summary>Whether this person has said this (shared) template before, optionally today.</summary>
+        public bool WasSeenBy(string templateId, string speakerId, bool todayOnly)
+        {
+            foreach (var s in dialogueSeen)
+                if (s.templateId == templateId && s.speakerId == speakerId && (!todayOnly || s.day == day)) return true;
+            return false;
+        }
+
         public bool TalkedToday(string speakerId)
         {
             foreach (var s in dialogueSeen) if (s.speakerId == speakerId && s.day == day) return true;
@@ -306,7 +361,8 @@ namespace TownPrototype
     {
         public const int DayStartMinute = 7 * 60;
         public const int DayEndMinute = 23 * 60;
-        public const int MaxDay = 3;
+        /// <summary>The handcrafted prototype days (the two side quests). From Day 4 everyone follows their life routine.</summary>
+        public const int PrototypeDays = 3;
 
         public static string FormatTime(int minute)
         {
@@ -323,6 +379,6 @@ namespace TownPrototype
             return "Night";
         }
 
-        public static string DateLabel(int day) => $"Day {day}  ·  Spring {11 + day}";
+        public static string DateLabel(int day) => $"Day {day}  ·  {GameCalendar.ShortLabel(day)}";
     }
 }

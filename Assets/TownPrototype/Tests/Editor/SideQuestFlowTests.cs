@@ -345,13 +345,15 @@ namespace TownPrototype.Tests
         }
 
         [Test]
-        public void CannotSleepPastTheLastPrototypeDay()
+        public void TheCalendarKeepsGoingAfterTheFirstThreeDays()
         {
             var s = NewSession();
             Sleep(s);
             Sleep(s);
-            Assert.IsFalse(s.SleepAsync().GetAwaiter().GetResult());
-            Assert.AreEqual(GameClock.MaxDay, s.World.day);
+            Assert.IsTrue(s.CanSleep);
+            Assert.IsTrue(s.SleepAsync().GetAwaiter().GetResult());
+            Assert.AreEqual(GameClock.PrototypeDays + 1, s.World.day);
+            Assert.AreEqual("Thu, Spring 15", GameCalendar.ShortLabel(s.World.day));
         }
     }
 }

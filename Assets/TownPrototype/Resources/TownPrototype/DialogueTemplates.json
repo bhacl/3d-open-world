@@ -601,6 +601,929 @@
       "lines": [
         "Anything else? No? Mind the step on your way out."
       ]
+    },
+    {
+      "id": "wren_intro",
+      "speaker": "wren",
+      "priority": 90,
+      "topic": "update",
+      "conditions": "true",
+      "once": true,
+      "lines": [
+        "Wren. I keep the west trail clear and the wolves honest.",
+        "If you head into the woods, tell someone first. Usually me."
+      ],
+      "effects": [
+        "memory:wren:met_player:Met the new neighbour. Told them to stay out of the woods without telling me.",
+        "rel:wren:player:+2"
+      ]
+    },
+    {
+      "id": "wren_stew",
+      "speaker": "wren",
+      "priority": 50,
+      "topic": "smalltalk",
+      "conditions": "bond:wren.hugo<=Friends & seen:wren_intro",
+      "lines": [
+        "Hugo's stew is the only reason I come down off the trail twice a day.",
+        "Don't tell him that. He'd be unbearable."
+      ]
+    },
+    {
+      "id": "wren_storm",
+      "speaker": "wren",
+      "priority": 88,
+      "topic": "update",
+      "conditions": "flag:roof_leaking",
+      "lines": [
+        "The storm took a chunk of the inn roof. Hugo was up all night with buckets.",
+        "I've got spare planks at the cabin. Somebody ought to help him. I suppose that's me."
+      ]
+    },
+    {
+      "id": "wren_after_roof",
+      "speaker": "wren",
+      "priority": 86,
+      "topic": "progress",
+      "conditions": "mark:roof_supper_hugo_wren & ago:roof_supper_hugo_wren<=3 & bond:wren.hugo<=Close",
+      "lines": [
+        "Spent a morning on the inn roof with Hugo. He talks the whole time you're working.",
+        "Then he cooked me supper. I talked more than I have all year. ...I didn't mind."
+      ]
+    },
+    {
+      "id": "wren_not_yet",
+      "speaker": "wren",
+      "priority": 87,
+      "topic": "progress",
+      "conditions": "ago:not_yet_hugo_wren<=4 & bond:wren.hugo==Close",
+      "lines": [
+        "Hugo asked me to walk out with him. I said \"not yet\".",
+        "I've lived alone by the woods a long time. I need to get used to being asked."
+      ]
+    },
+    {
+      "id": "wren_close",
+      "speaker": "wren",
+      "priority": 84,
+      "topic": "progress",
+      "conditions": "bond:wren.hugo==Close",
+      "lines": [
+        "I eat at the inn twice a day. It's the stew.",
+        "...Mostly the stew. Saturdays I find myself at the market at the exact moment Hugo buys his onions. Strange."
+      ]
+    },
+    {
+      "id": "wren_dating",
+      "speaker": "wren",
+      "priority": 85,
+      "topic": "progress",
+      "conditions": "bond:wren.hugo==Dating",
+      "lines": [
+        "Hugo and I are walking out. Supper at the corner table, Sundays under the lanterns.",
+        "Don't look at me like that. I can see you looking like that."
+      ]
+    },
+    {
+      "id": "wren_engaged",
+      "speaker": "wren",
+      "priority": 89,
+      "topic": "progress",
+      "conditions": "bond:wren.hugo==Engaged",
+      "lines": [
+        "We're getting married. In the square, on a Sunday, with the whole town watching.",
+        "I've tracked wolves through a blizzard. This is worse."
+      ]
+    },
+    {
+      "id": "wren_new_home",
+      "speaker": "wren",
+      "priority": 89,
+      "topic": "update",
+      "conditions": "married:wren & ago:wedding_hugo_wren<=6",
+      "lines": [
+        "I've moved into the rooms above the inn. My cabin's shut up for now.",
+        "I still wake before dawn and listen for the trail. Then Hugo snores and I remember where I am."
+      ]
+    },
+    {
+      "id": "wren_married",
+      "speaker": "wren",
+      "priority": 70,
+      "topic": "progress",
+      "conditions": "married:wren & children:wren==0 & !expecting:wren",
+      "lines": [
+        "Evenings I help Hugo wait tables. I'm terrible at it. Everyone tips more."
+      ]
+    },
+    {
+      "id": "wren_expecting",
+      "speaker": "wren",
+      "priority": 88,
+      "topic": "update",
+      "conditions": "expecting:wren & children:wren==0",
+      "lines": [
+        "We're expecting a baby before the season's out.",
+        "Hugo has built a cradle. Then he built a better one. Then he apologised to the first one."
+      ]
+    },
+    {
+      "id": "wren_parent",
+      "speaker": "wren",
+      "priority": 80,
+      "topic": "progress",
+      "conditions": "children:wren>=1",
+      "lines": [
+        "Odd afternoons I'm home with the little one, even afternoons Hugo is. The trail can spare me.",
+        "The woods are quieter than a baby. Not by much."
+      ]
+    },
+    {
+      "id": "wren_repeat",
+      "speaker": "wren",
+      "priority": 0,
+      "topic": "smalltalk",
+      "conditions": "talked_today",
+      "repeatable": true,
+      "lines": [
+        "Back to the trail. Mind the ditch by the stile."
+      ]
+    },
+    {
+      "id": "hugo_intro",
+      "speaker": "hugo",
+      "priority": 90,
+      "topic": "update",
+      "conditions": "true",
+      "once": true,
+      "lines": [
+        "Welcome to the Antler & Hearth! I'm Hugo. Pies, stew, and a bed if the bridge strands you.",
+        "The ranger? That's Wren. Eats here twice a day and says about six words. I count them."
+      ],
+      "effects": [
+        "memory:hugo:met_player:Met the new neighbour. Gave them a pie on the house.",
+        "rel:hugo:player:+2"
+      ]
+    },
+    {
+      "id": "hugo_offer_fix_roof",
+      "speaker": "hugo",
+      "priority": 100,
+      "topic": "quest_offer",
+      "conditions": "flag:roof_leaking & !item:shingles & quest:side_hugo_fix_roof!=Declined & quest:side_hugo_fix_roof!=Accepted",
+      "repeatable": true,
+      "offerQuest": "side_hugo_fix_roof",
+      "lines": [
+        "The storm took half my roof. It rained in the guest rooms all night.",
+        "I need cedar shingles to mend it properly. Otto says there's a bundle left over behind the festival stage."
+      ],
+      "choices": [
+        {
+          "label": "I'll find you some shingles.",
+          "action": "accept_quest:side_hugo_fix_roof",
+          "response": [
+            "You're a saint. I'll get the ladder out. Wren said she might come by too, which, well. Good."
+          ]
+        },
+        {
+          "label": "Sorry, I can't today.",
+          "action": "decline_quest:side_hugo_fix_roof",
+          "response": [
+            "No harm. I'll make do. I always make do."
+          ]
+        },
+        {
+          "label": "Walk away",
+          "action": "close"
+        }
+      ],
+      "effects": [
+        "flag:+clue_shingles"
+      ]
+    },
+    {
+      "id": "hugo_roof_waiting",
+      "speaker": "hugo",
+      "priority": 90,
+      "topic": "progress",
+      "conditions": "flag:roof_leaking & quest:side_hugo_fix_roof==Accepted & !item:shingles",
+      "repeatable": true,
+      "lines": [
+        "Shingles: behind the festival stage, under the old canvas. Wren's up the ladder already. Don't tell her I'm nervous."
+      ]
+    },
+    {
+      "id": "hugo_has_shingles",
+      "speaker": "hugo",
+      "priority": 110,
+      "topic": "quest_offer",
+      "conditions": "item:shingles & !flag:shingles_delivered & quest:side_hugo_fix_roof",
+      "repeatable": true,
+      "lines": [
+        "Cedar! Proper shingles!"
+      ],
+      "choices": [
+        {
+          "label": "Here, for the roof.",
+          "action": "deliver_quest:side_hugo_fix_roof",
+          "response": [
+            "Wren and I will have them on by lunch. Come for supper. On the house."
+          ]
+        },
+        {
+          "label": "Not yet.",
+          "action": "close"
+        }
+      ]
+    },
+    {
+      "id": "hugo_after_roof",
+      "speaker": "hugo",
+      "priority": 86,
+      "topic": "progress",
+      "conditions": "mark:roof_supper_hugo_wren & ago:roof_supper_hugo_wren<=3 & bond:hugo.wren<=Close",
+      "lines": [
+        "Wren came down off the trail with planks under her arm and fixed my roof with me.",
+        "Then she stayed for supper. She has opinions about pepper. Strong ones."
+      ]
+    },
+    {
+      "id": "hugo_not_yet",
+      "speaker": "hugo",
+      "priority": 87,
+      "topic": "progress",
+      "conditions": "ago:not_yet_hugo_wren<=4 & bond:hugo.wren==Close",
+      "lines": [
+        "I asked Wren to walk out with me. She said \"not yet\".",
+        "Not \"no\". I'll take \"not yet\". I've waited for bread to rise longer."
+      ]
+    },
+    {
+      "id": "hugo_close",
+      "speaker": "hugo",
+      "priority": 84,
+      "topic": "progress",
+      "conditions": "bond:hugo.wren==Close",
+      "lines": [
+        "I've started keeping the corner table for Wren. Nobody else sits there. Well, now nobody does.",
+        "Saturdays I buy my onions at the market at ten sharp. For no reason."
+      ]
+    },
+    {
+      "id": "hugo_dating",
+      "speaker": "hugo",
+      "priority": 85,
+      "topic": "progress",
+      "conditions": "bond:hugo.wren==Dating",
+      "lines": [
+        "Wren and I are walking out! I sit down to supper with her every evening. I've never left the counter in my life.",
+        "The regulars pour their own ale now. They seem to like it."
+      ]
+    },
+    {
+      "id": "hugo_offer_wedding_flowers",
+      "speaker": "hugo",
+      "priority": 100,
+      "topic": "quest_offer",
+      "conditions": "engaged:hugo & !item:wildflowers & quest:side_hugo_wedding_flowers!=Declined & quest:side_hugo_wedding_flowers!=Accepted",
+      "repeatable": true,
+      "offerQuest": "side_hugo_wedding_flowers",
+      "lines": [
+        "We're getting married! On Sunday, in the square!",
+        "I want wildflowers for it, the ones that grow by the west trail. Wren walks past them every morning. Would you pick some?"
+      ],
+      "choices": [
+        {
+          "label": "I'll pick you an armful.",
+          "action": "accept_quest:side_hugo_wedding_flowers",
+          "response": [
+            "Thank you! By the trail sign, past the last lamp. She'll know them."
+          ]
+        },
+        {
+          "label": "Sorry, I'm busy.",
+          "action": "decline_quest:side_hugo_wedding_flowers",
+          "response": [
+            "Mabel's offered her garden flowers. They'll be lovely. Just... tidy."
+          ]
+        },
+        {
+          "label": "Walk away",
+          "action": "close"
+        }
+      ],
+      "effects": [
+        "flag:+clue_wildflowers"
+      ]
+    },
+    {
+      "id": "hugo_flowers_waiting",
+      "speaker": "hugo",
+      "priority": 90,
+      "topic": "progress",
+      "conditions": "engaged:hugo & quest:side_hugo_wedding_flowers==Accepted & !item:wildflowers",
+      "repeatable": true,
+      "lines": [
+        "Wildflowers from the west trail, by the sign. Don't let Wren see you picking them."
+      ]
+    },
+    {
+      "id": "hugo_has_wildflowers",
+      "speaker": "hugo",
+      "priority": 110,
+      "topic": "quest_offer",
+      "conditions": "item:wildflowers & !flag:flowers_delivered & quest:side_hugo_wedding_flowers",
+      "repeatable": true,
+      "lines": [
+        "Oh, those are exactly right."
+      ],
+      "choices": [
+        {
+          "label": "Here, for the wedding.",
+          "action": "deliver_quest:side_hugo_wedding_flowers",
+          "response": [
+            "I'll weave them into the arch myself. You're coming on Sunday. That's not a question."
+          ]
+        },
+        {
+          "label": "Not yet.",
+          "action": "close"
+        }
+      ]
+    },
+    {
+      "id": "hugo_engaged",
+      "speaker": "hugo",
+      "priority": 86,
+      "topic": "progress",
+      "conditions": "engaged:hugo",
+      "lines": [
+        "The wedding's on Sunday. I'm baking for the whole town.",
+        "I may never sleep again. I've never been happier about it."
+      ]
+    },
+    {
+      "id": "hugo_new_home",
+      "speaker": "hugo",
+      "priority": 89,
+      "topic": "update",
+      "conditions": "married:hugo & ago:wedding_hugo_wren<=6",
+      "lines": [
+        "Wren's moved in upstairs. Her boots are by my door and her bow hangs over my hearth.",
+        "Best thing that ever happened to this inn. Don't tell the pies."
+      ]
+    },
+    {
+      "id": "hugo_married",
+      "speaker": "hugo",
+      "priority": 70,
+      "topic": "progress",
+      "conditions": "married:hugo & children:hugo==0 & !expecting:wren",
+      "lines": [
+        "Wren helps wait tables in the evening. She's terrible at it. Takings are up a third."
+      ]
+    },
+    {
+      "id": "hugo_expecting",
+      "speaker": "hugo",
+      "priority": 88,
+      "topic": "update",
+      "conditions": "expecting:hugo & children:hugo==0",
+      "lines": [
+        "We're expecting! I've built a cradle.",
+        "Then I built a better one. The first one is now a log basket. It knows what it did."
+      ]
+    },
+    {
+      "id": "hugo_offer_baby_supplies",
+      "speaker": "hugo",
+      "priority": 100,
+      "topic": "quest_offer",
+      "conditions": "flag:baby_supplies_ready & !item:baby_supplies & quest:side_hugo_baby_supplies!=Declined & quest:side_hugo_baby_supplies!=Accepted",
+      "repeatable": true,
+      "offerQuest": "side_hugo_baby_supplies",
+      "lines": [
+        "The baby's here! And we have... nothing. Not a nappy in the house.",
+        "Otto's set a crate of baby things aside at the shop, and I can't leave the counter. Would you fetch it?"
+      ],
+      "choices": [
+        {
+          "label": "I'll fetch it now.",
+          "action": "accept_quest:side_hugo_baby_supplies",
+          "response": [
+            "Bless you. It's on the step at the shop front."
+          ]
+        },
+        {
+          "label": "Sorry, I can't.",
+          "action": "decline_quest:side_hugo_baby_supplies",
+          "response": [
+            "Otto will send it round. He's sent everything else round today."
+          ]
+        },
+        {
+          "label": "Walk away",
+          "action": "close"
+        }
+      ],
+      "effects": [
+        "flag:+clue_baby_supplies"
+      ]
+    },
+    {
+      "id": "hugo_has_baby_supplies",
+      "speaker": "hugo",
+      "priority": 110,
+      "topic": "quest_offer",
+      "conditions": "item:baby_supplies & !flag:baby_supplies_delivered & quest:side_hugo_baby_supplies",
+      "repeatable": true,
+      "lines": [
+        "The crate! Otto even put in a rattle."
+      ],
+      "choices": [
+        {
+          "label": "Here, for the baby.",
+          "action": "deliver_quest:side_hugo_baby_supplies",
+          "response": [
+            "Come and meet the little one when they're awake. Which is always."
+          ]
+        },
+        {
+          "label": "Not yet.",
+          "action": "close"
+        }
+      ]
+    },
+    {
+      "id": "hugo_parent",
+      "speaker": "hugo",
+      "priority": 80,
+      "topic": "progress",
+      "conditions": "children:hugo>=1",
+      "lines": [
+        "Wren takes the baby on odd afternoons and I take the even ones. The regulars have learned to pour their own ale.",
+        "I hum while I cook now. Wren says the baby only sleeps to my humming. I've never been so proud."
+      ]
+    },
+    {
+      "id": "hugo_repeat",
+      "speaker": "hugo",
+      "priority": 0,
+      "topic": "smalltalk",
+      "conditions": "talked_today",
+      "repeatable": true,
+      "lines": [
+        "Anything else? There's stew. There's always stew."
+      ]
+    },
+    {
+      "id": "bram_back",
+      "speaker": "bram",
+      "priority": 90,
+      "topic": "update",
+      "conditions": "true",
+      "once": true,
+      "lines": [
+        "So you're the new neighbour. Rowan tells me you're useful. We'll see.",
+        "Forty years at that anvil. The lad's not bad. Don't you tell him I said so."
+      ],
+      "effects": [
+        "memory:bram:met_player:Met the new neighbour. Seems handy.",
+        "rel:bram:player:+2"
+      ]
+    },
+    {
+      "id": "bram_offer_hand_down_hammer",
+      "speaker": "bram",
+      "priority": 100,
+      "topic": "quest_offer",
+      "conditions": "flag:bram_hammer_lost & !item:bram_hammer & quest:side_bram_hand_down_hammer!=Declined & quest:side_bram_hand_down_hammer!=Accepted",
+      "repeatable": true,
+      "offerQuest": "side_bram_hand_down_hammer",
+      "lines": [
+        "It's time I handed the forge to Rowan. Proper, with my old hammer, the way my master did for me.",
+        "Only I can't find the blessed thing. I had it mending the inn door after the storm. Have a look by the woodshed, would you?"
+      ],
+      "choices": [
+        {
+          "label": "I'll look for it.",
+          "action": "accept_quest:side_bram_hand_down_hammer",
+          "response": [
+            "Good. Ash handle, black with forty years of sweat. You'll know it."
+          ]
+        },
+        {
+          "label": "Sorry, not today.",
+          "action": "decline_quest:side_bram_hand_down_hammer",
+          "response": [
+            "I'll turn the woodshed over myself, then. My back will thank neither of us."
+          ]
+        },
+        {
+          "label": "Walk away",
+          "action": "close"
+        }
+      ],
+      "effects": [
+        "flag:+clue_bram_hammer"
+      ]
+    },
+    {
+      "id": "bram_has_bram_hammer",
+      "speaker": "bram",
+      "priority": 110,
+      "topic": "quest_offer",
+      "conditions": "item:bram_hammer & !flag:hammer_delivered & quest:side_bram_hand_down_hammer",
+      "repeatable": true,
+      "lines": [
+        "That's her. Forty years on that handle."
+      ],
+      "choices": [
+        {
+          "label": "Here's your hammer.",
+          "action": "deliver_quest:side_bram_hand_down_hammer",
+          "response": [
+            "Tomorrow I'll put it in Rowan's hands in front of the whole street. Then I'm going fishing. For the rest of my life."
+          ]
+        },
+        {
+          "label": "Not yet.",
+          "action": "close"
+        }
+      ]
+    },
+    {
+      "id": "bram_retired",
+      "speaker": "bram",
+      "priority": 85,
+      "topic": "progress",
+      "conditions": "retired:bram",
+      "lines": [
+        "Retired. I sit outside the forge and tell Rowan he's holding it wrong.",
+        "It's very satisfying. He's holding it right, mostly."
+      ]
+    },
+    {
+      "id": "bram_working",
+      "speaker": "bram",
+      "priority": 60,
+      "topic": "progress",
+      "conditions": "alive:bram & !retired:bram & !away:bram",
+      "lines": [
+        "Rowan's coming on. He still hits like he's apologising to the iron."
+      ]
+    },
+    {
+      "id": "bram_repeat",
+      "speaker": "bram",
+      "priority": 0,
+      "topic": "smalltalk",
+      "conditions": "talked_today",
+      "repeatable": true,
+      "lines": [
+        "Off with you. Iron's getting cold."
+      ]
+    },
+    {
+      "id": "rowan_bram_back",
+      "speaker": "rowan",
+      "priority": 80,
+      "topic": "update",
+      "conditions": "day>=5 & day<=12 & alive:bram & !retired:bram",
+      "lines": [
+        "Master Bram's back. He watched me work for an hour and said \"hm\".",
+        "I think \"hm\" is good. I'm almost sure \"hm\" is good."
+      ]
+    },
+    {
+      "id": "rowan_smith",
+      "speaker": "rowan",
+      "priority": 82,
+      "topic": "progress",
+      "conditions": "owns:rowan==forge & flag:bram_hammer_on_wall",
+      "lines": [
+        "The forge is mine now. See the hammer on the wall above the anvil? Master Bram's.",
+        "I don't use it. It just watches me. Keeps me honest."
+      ]
+    },
+    {
+      "id": "rowan_bram_gone",
+      "speaker": "rowan",
+      "priority": 88,
+      "topic": "update",
+      "conditions": "mark:died_bram & ago:died_bram<=14",
+      "lines": [
+        "Master Bram passed in his sleep. I opened the forge anyway.",
+        "He'd have shouted at me if I hadn't. I keep listening for it."
+      ]
+    },
+    {
+      "id": "rowan_couple",
+      "speaker": "rowan",
+      "priority": 60,
+      "topic": "rumor",
+      "conditions": "day>=4 & bond:hugo.wren==Close",
+      "lines": [
+        "Have you noticed Wren's at the inn at all hours? Hugo's burned three pies this week."
+      ]
+    },
+    {
+      "id": "rowan_wedding",
+      "speaker": "rowan",
+      "priority": 65,
+      "topic": "rumor",
+      "conditions": "engaged:hugo",
+      "lines": [
+        "Hugo asked me to forge the rings. Two rings. Small ones. No pressure at all."
+      ]
+    },
+    {
+      "id": "otto_storm",
+      "speaker": "otto",
+      "priority": 70,
+      "topic": "clue",
+      "conditions": "flag:roof_leaking",
+      "lines": [
+        "Storm took the inn roof, poor Hugo. Rain in the guest rooms!",
+        "There's a bundle of cedar shingles behind the festival stage, left over from the stage roof. Nobody's used them in years."
+      ],
+      "effects": [
+        "flag:+clue_shingles"
+      ]
+    },
+    {
+      "id": "otto_couple_close",
+      "speaker": "otto",
+      "priority": 62,
+      "topic": "rumor",
+      "conditions": "day>=4 & bond:hugo.wren==Close",
+      "lines": [
+        "The ranger has started buying her onions on Saturdays at exactly the time Hugo buys his. I notice these things. It's my job."
+      ]
+    },
+    {
+      "id": "otto_couple_dating",
+      "speaker": "otto",
+      "priority": 62,
+      "topic": "rumor",
+      "conditions": "bond:hugo.wren==Dating",
+      "lines": [
+        "Hugo and the ranger, walking out! I said so in Spring. I say most things in Spring."
+      ]
+    },
+    {
+      "id": "otto_wedding",
+      "speaker": "otto",
+      "priority": 66,
+      "topic": "news",
+      "conditions": "engaged:hugo",
+      "lines": [
+        "A wedding on Sunday! I'm selling ribbon by the yard. By the furlong."
+      ]
+    },
+    {
+      "id": "otto_married",
+      "speaker": "otto",
+      "priority": 60,
+      "topic": "news",
+      "conditions": "married:hugo & ago:wedding_hugo_wren<=10",
+      "lines": [
+        "Wren's cabin is shut up. First time in years there's no smoke over the west woods.",
+        "She lives above the inn now. Hugo hums. Constantly."
+      ]
+    },
+    {
+      "id": "otto_godparent",
+      "speaker": "otto",
+      "priority": 70,
+      "topic": "news",
+      "conditions": "children:hugo>=1 & !retired:otto",
+      "lines": [
+        "Have you met the baby? I'm godparent, if you please. At my age!",
+        "Afternoons, once they're older, they can come and help with the ledger. Somebody ought to learn it."
+      ]
+    },
+    {
+      "id": "otto_bram_retired",
+      "speaker": "otto",
+      "priority": 64,
+      "topic": "rumor",
+      "conditions": "retired:bram & alive:bram",
+      "lines": [
+        "Bram's retired. Sits outside the forge heckling young Rowan. Best entertainment on the street."
+      ]
+    },
+    {
+      "id": "otto_retired",
+      "speaker": "otto",
+      "priority": 85,
+      "topic": "news",
+      "conditions": "retired:otto",
+      "lines": [
+        "I've handed the shop on. I still come in every morning and they let me straighten the jars.",
+        "It's a strange thing, a counter you're on the wrong side of."
+      ]
+    },
+    {
+      "id": "mabel_couple",
+      "speaker": "mabel",
+      "priority": 60,
+      "topic": "rumor",
+      "conditions": "day>=5 & bond:hugo.wren>=Close & bond:hugo.wren<=Engaged",
+      "lines": [
+        "Young Wren asked me what flowers mean. I said it depends who gives them.",
+        "She went very red and bought a pot of thyme. For the inn, she said."
+      ]
+    },
+    {
+      "id": "mabel_wedding",
+      "speaker": "mabel",
+      "priority": 66,
+      "topic": "rumor",
+      "conditions": "engaged:hugo",
+      "lines": [
+        "Flowers for the wedding? Ask on the west trail first, dear.",
+        "Mine are lovely, but a ranger ought to be married under wildflowers."
+      ]
+    },
+    {
+      "id": "mabel_retired",
+      "speaker": "mabel",
+      "priority": 85,
+      "topic": "progress",
+      "conditions": "retired:mabel",
+      "lines": [
+        "I've handed the garden on. I still tell everyone where to plant things. Nobody's stopped me yet."
+      ]
+    },
+    {
+      "id": "child_hello",
+      "speaker": "@child",
+      "priority": 55,
+      "topic": "smalltalk",
+      "conditions": "true",
+      "lines": [
+        "I'm {npc:@self}! I live with {npc:@parent} and {npc:@parent2}.",
+        "Do you want to see a beetle? It's in my pocket. It's fine."
+      ]
+    },
+    {
+      "id": "child_godparent",
+      "speaker": "@child",
+      "priority": 60,
+      "topic": "progress",
+      "conditions": "true",
+      "lines": [
+        "Afternoons I go to {npc:@godparent}'s. I'm learning EVERYTHING.",
+        "Mostly where things go. Things go in very particular places."
+      ]
+    },
+    {
+      "id": "child_lessons",
+      "speaker": "@child",
+      "priority": 50,
+      "topic": "smalltalk",
+      "conditions": "hour<12",
+      "lines": [
+        "We do letters on the festival stage. I can write my name backwards. Forwards is harder."
+      ]
+    },
+    {
+      "id": "child_repeat",
+      "speaker": "@child",
+      "priority": 0,
+      "topic": "smalltalk",
+      "conditions": "talked_today",
+      "repeatable": true,
+      "lines": [
+        "I have to go. A beetle is waiting."
+      ]
+    },
+    {
+      "id": "teen_apprentice",
+      "speaker": "@teen",
+      "priority": 60,
+      "topic": "progress",
+      "conditions": "true",
+      "lines": [
+        "I'm apprenticed to {npc:@mentor}. My hands are always tired.",
+        "I love it. Don't tell my parents I said that. They'll be unbearable."
+      ]
+    },
+    {
+      "id": "teen_general",
+      "speaker": "@teen",
+      "priority": 40,
+      "topic": "smalltalk",
+      "conditions": "true",
+      "lines": [
+        "Everyone keeps asking what I want to be. I want to be left alone for one afternoon.",
+        "...And then I want to run my own place. Obviously."
+      ]
+    },
+    {
+      "id": "teen_repeat",
+      "speaker": "@teen",
+      "priority": 0,
+      "topic": "smalltalk",
+      "conditions": "talked_today",
+      "repeatable": true,
+      "lines": [
+        "Can't talk. Working."
+      ]
+    },
+    {
+      "id": "townsfolk_grown",
+      "speaker": "@townsfolk",
+      "priority": 50,
+      "topic": "smalltalk",
+      "conditions": "true",
+      "lines": [
+        "I grew up on this street. {npc:@parent} still tells people I was born in a thunderstorm.",
+        "I wasn't. It was drizzle."
+      ]
+    },
+    {
+      "id": "townsfolk_repeat",
+      "speaker": "@townsfolk",
+      "priority": 0,
+      "topic": "smalltalk",
+      "conditions": "talked_today",
+      "repeatable": true,
+      "lines": [
+        "Good to see you. Mind how you go."
+      ]
+    },
+    {
+      "id": "otto_market",
+      "speaker": "otto",
+      "priority": 30,
+      "topic": "smalltalk",
+      "conditions": "day>=4 & weekday==Sat & !retired:otto",
+      "lines": [
+        "Market day! I've a stall out in the square till noon. Same nails, louder prices."
+      ]
+    },
+    {
+      "id": "otto_everyday",
+      "speaker": "otto",
+      "priority": 10,
+      "topic": "smalltalk",
+      "conditions": "day>=4",
+      "lines": [
+        "String, nails, lamp oil and opinions. The opinions are free.",
+        "Come back tomorrow. Something will have happened. Something always does."
+      ]
+    },
+    {
+      "id": "mabel_everyday",
+      "speaker": "mabel",
+      "priority": 10,
+      "topic": "smalltalk",
+      "conditions": "day>=4",
+      "lines": [
+        "The beds want weeding again. They always do, dear. That's gardening."
+      ]
+    },
+    {
+      "id": "rowan_everyday",
+      "speaker": "rowan",
+      "priority": 10,
+      "topic": "smalltalk",
+      "conditions": "day>=4",
+      "lines": [
+        "Hot iron, cold tea. Same as every day. I'd not swap it."
+      ]
+    },
+    {
+      "id": "wren_everyday",
+      "speaker": "wren",
+      "priority": 10,
+      "topic": "smalltalk",
+      "conditions": "true",
+      "lines": [
+        "The trail's quiet today. Quiet is good."
+      ]
+    },
+    {
+      "id": "hugo_everyday",
+      "speaker": "hugo",
+      "priority": 10,
+      "topic": "smalltalk",
+      "conditions": "true",
+      "lines": [
+        "Stew's on. It's always on. That's the whole secret of innkeeping."
+      ]
+    },
+    {
+      "id": "bram_everyday",
+      "speaker": "bram",
+      "priority": 10,
+      "topic": "smalltalk",
+      "conditions": "alive:bram",
+      "lines": [
+        "Forty years at an anvil and the iron still surprises me. Mostly it's rude."
+      ]
     }
   ],
   "news": [
@@ -633,6 +1556,12 @@
       "source": "mabel",
       "conditions": "day>=3 & flag:grafting_learned",
       "text": "Grafted roses, pink on white, now growing in {loc:garden}. Cuttings by arrangement. (Signed, {npc:mabel})"
+    },
+    {
+      "id": "news_market_day",
+      "source": "otto",
+      "conditions": "weekday==Sat",
+      "text": "Saturday market in {loc:square} from ten. Fresh bread, honest scales, and Hugo's pies."
     }
   ]
 }

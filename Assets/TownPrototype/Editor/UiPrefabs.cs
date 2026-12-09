@@ -296,7 +296,7 @@ namespace TownPrototype.EditorTools
         static GameObject BuildControlsHelp()
         {
             var root = Node(ControlsHelp, null);
-            Place(root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(40f, 36f), new Vector2(580f, 570f));
+            Place(root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(40f, 36f), new Vector2(620f, 630f));
 
             var hint = Label(root.transform, "Hint", "F1  Controls", 20, Cream, TextAnchor.LowerLeft, FontStyle.Bold);
             Place(hint.gameObject, new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(300f, 28f));
@@ -313,11 +313,11 @@ namespace TownPrototype.EditorTools
             var title = TopLabel(panel.transform, "Title", "CONTROLS", 24, new Color(0.95f, 0.8f, 0.55f, 1f), FontStyle.Bold, -14f, 32f);
             title.alignment = TextAnchor.UpperLeft;
             var keys = Label(panel.transform, "Keys",
-                "WASD / Arrows\nShift\nMouse\nWheel  /  Z, C\nV\nLeft Alt (hold)\nE  or  F\nSpace / Enter\n1 - 4  or click\nEsc\nJ  or  Tab\nH\nY\nF5  /  F9\nN\nT\nF8\nF3\nF12", 20, Cream, TextAnchor.UpperLeft, FontStyle.Bold);
-            Place(keys.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -54f), new Vector2(250f, 480f));
+                "WASD / Arrows\nShift\nMouse\nWheel  /  Z, C\nV\nLeft Alt (hold)\nE  or  F\nSpace / Enter\n1 - 4  or click\nEsc\nJ  or  Tab\nH\nY\nB\nF5  /  F9\nN\nT\nF6 (+Shift / Ctrl)\nF8\nF3\nF12", 20, Cream, TextAnchor.UpperLeft, FontStyle.Bold);
+            Place(keys.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -54f), new Vector2(250f, 540f));
             var actions = Label(panel.transform, "Actions",
-                "Move\nRun\nLook around\nZoom / turn camera\n3D view / top-down view\nShow the mouse cursor\nTalk, pick up, use\nContinue dialogue\nChoose an answer\nWalk away / close\nQuest log\nName tags on / off\nYesterday in town\nSave / Load\nSleep until morning\nSkip one hour\nRestart from Day 1\nDebug readout\nSave review pictures", 20, Cream, TextAnchor.UpperLeft);
-            Place(actions.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(280f, -54f), new Vector2(280f, 480f));
+                "Move\nRun\nLook around\nZoom / turn camera\n3D view / top-down view\nShow the mouse cursor\nTalk, pick up, use\nContinue dialogue\nChoose an answer\nWalk away / close\nQuest log\nName tags on / off\nYesterday in town\nTown book (who's who)\nSave / Load\nSleep until morning\nSkip one hour\nLet a week / season / year pass\nRestart from Day 1\nDebug readout\nSave review pictures", 20, Cream, TextAnchor.UpperLeft);
+            Place(actions.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(280f, -54f), new Vector2(320f, 540f));
 
             var view = root.AddComponent<ControlsHelpView>();
             view.panel = panel;

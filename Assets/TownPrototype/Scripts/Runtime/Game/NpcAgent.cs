@@ -48,7 +48,7 @@ namespace TownPrototype
         public bool CanTalk => !hidden;
 
         void OnEnable() { if (!All.Contains(this)) All.Add(this); }
-        void OnDisable() { All.Remove(this); }
+        void OnDisable() { All.Remove(this); ReleaseSlot(); }
 
         void Awake()
         {
@@ -61,16 +61,36 @@ namespace TownPrototype
             if (interactable != null && string.IsNullOrEmpty(interactable.targetId)) interactable.targetId = npcId;
         }
 
-        /// <summary>Side-by-side slot (metres along the anchor's right axis) at shared places.</summary>
-        float SlotOffset()
+        // Side-by-side slots (metres along the anchor's right axis) at shared places. Whoever arrives takes the first
+        // free one, so a couple at the inn table, the wedding pair on the stage and a crowd at the well don't overlap.
+        static readonly float[] SlotOffsets = { -0.65f, 0.65f, -1.3f, 1.3f, 0f, -1.95f, 1.95f, -2.6f, 2.6f };
+        static readonly Dictionary<LocationAnchor, string[]> Slots = new Dictionary<LocationAnchor, string[]>();
+        LocationAnchor slotAnchor;
+        int slot = -1;
+
+        void ClaimSlot(LocationAnchor anchor)
         {
-            switch (npcId)
-            {
-                case "rowan": return -0.65f;
-                case "mabel": return 0.65f;
-                default: return 0f;
-            }
+            if (anchor == slotAnchor && slot >= 0) return;
+            ReleaseSlot();
+            if (anchor == null || !anchor.shared) return;
+            if (!Slots.TryGetValue(anchor, out var taken)) Slots[anchor] = taken = new string[SlotOffsets.Length];
+            int preferred = npcId == "rowan" ? 0 : npcId == "mabel" ? 1 : -1;
+            if (preferred >= 0 && taken[preferred] == null) slot = preferred;
+            else slot = System.Array.IndexOf(taken, null);
+            if (slot < 0) return;
+            taken[slot] = npcId;
+            slotAnchor = anchor;
         }
+
+        void ReleaseSlot()
+        {
+            if (slotAnchor != null && slot >= 0 && Slots.TryGetValue(slotAnchor, out var taken) && taken[slot] == npcId)
+                taken[slot] = null;
+            slotAnchor = null;
+            slot = -1;
+        }
+
+        float SlotOffset() => slot >= 0 ? SlotOffsets[slot] : 0f;
 
         Vector3 StandPoint(LocationAnchor anchor)
         {
@@ -107,19 +127,23 @@ namespace TownPrototype
                 return;
             }
 
-            if (snap)
+            // Away travelling, or passed away: not in town at all, so no walk home first.
+            bool absent = ActivityCatalog.IsAbsent(entry.activity);
+            if (snap || absent)
             {
                 path.Clear();
+                if (absent) ReleaseSlot(); else ClaimSlot(anchor);
                 transform.SetPositionAndRotation(StandPoint(anchor), Quaternion.LookRotation(Flat(ArrivalFacing(anchor))));
                 lastAnchor = anchor;
                 targetAnchor = anchor;
-                SetHidden(entry.activity == ActivityCatalog.HomeInside);
+                SetHidden(absent || entry.activity == ActivityCatalog.HomeInside);
                 return;
             }
 
             if (anchor != targetAnchor)
             {
                 if (hidden) SetHidden(false);
+                ClaimSlot(anchor);
                 BuildPath(anchor);
                 lastAnchor = targetAnchor;
                 targetAnchor = anchor;

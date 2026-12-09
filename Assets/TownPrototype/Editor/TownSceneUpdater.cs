@@ -58,6 +58,7 @@ namespace TownPrototype.EditorTools
                 UpdateSystems(scene, report);
                 UpdateEnvironment(scene, day1, report);
                 UpdateStory(scene, day1, report);
+                UpdateLife(scene, day1, report);
                 UpdateLocations(scene, report);
                 UpdateResidents(scene, day1, report);
                 UpdateHud(scene, report);
@@ -149,16 +150,51 @@ namespace TownPrototype.EditorTools
             var counter = shop != null ? shop.Find("Counter") : null;
             if (counter != null) TownStory.BuildCounter(counter);
 
-            if (env.generatorVersion < 2)
+            int from = env.generatorVersion;
+            if (from < 2)
             {
                 // One-off changes from the first build.
                 if (smithy != null) TownStory.LowerBenchProps(smithy);
                 var oldStems = CharacterVisual.FindDeep(env.transform, "GraftedStems_InProgress");
                 if (oldStems != null) Object.DestroyImmediate(oldStems.gameObject);
-                env.generatorVersion = TownSceneBuilder.GeneratorVersion;
                 report.AppendLine("[Environment] anvil, workbench and counter resized for the residents; bench props lowered; old graft stems replaced by [Story].");
             }
-            else report.AppendLine("[Environment] anvil, workbench and counter rebuilt.");
+            if (from < 3)
+            {
+                // The inn stands where two trees were.
+                int removed = 0;
+                foreach (var tree in env.GetComponentsInChildren<Transform>(true))
+                {
+                    if (tree == null || tree.name != "Tree") continue;
+                    foreach (var p in TownLife.RemovedTrees)
+                    {
+                        var d = tree.position - p;
+                        d.y = 0f;
+                        if (d.magnitude < 0.6f) { Object.DestroyImmediate(tree.gameObject); removed++; break; }
+                    }
+                }
+                report.AppendLine($"[Environment] {removed} trees cleared for the inn.");
+            }
+            if (from >= 2) report.AppendLine("[Environment] anvil, workbench and counter rebuilt.");
+            env.generatorVersion = TownSceneBuilder.GeneratorVersion;
+        }
+
+        static void UpdateLife(Scene scene, WorldState day1, StringBuilder report)
+        {
+            var life = Section(scene, "Life");
+            if (life == null)
+            {
+                AddSection("Life");
+                report.AppendLine("[Life] added: the Antler & Hearth inn, Wren's cabin and the west trail, market stalls, the memorial garden, and the props that change as lives move on.");
+                return;
+            }
+            // Everything under [Life] is generated: replace its contents, keep the root.
+            TownStory.ClearChildren(life.transform);
+            var fresh = TownLife.Build(day1);
+            while (fresh.transform.childCount > 0) fresh.transform.GetChild(0).SetParent(life.transform, true);
+            Object.DestroyImmediate(fresh);
+            life.generatorVersion = TownSceneBuilder.GeneratorVersion;
+            report.AppendLine("[Life] rebuilt.");
         }
 
         static void UpdateStory(Scene scene, WorldState day1, StringBuilder report)
@@ -189,6 +225,12 @@ namespace TownPrototype.EditorTools
             int added = 0, moved = 0, targets = 0;
             foreach (var spec in TownSceneBuilder.Anchors)
             {
+                if (byId.TryGetValue(spec.id, out var existing))
+                {
+                    // More places are shared now that more people live in town.
+                    existing.shared = TownSceneBuilder.SharedAnchors.Contains(spec.id);
+                    EditorUtility.SetDirty(existing);
+                }
                 if (!byId.TryGetValue(spec.id, out var anchor))
                 {
                     TownSceneBuilder.CreateAnchor(spec, locations.transform);
@@ -219,7 +261,13 @@ namespace TownPrototype.EditorTools
             {
                 NpcAgent agent = null;
                 foreach (var a in residents.GetComponentsInChildren<NpcAgent>(true)) if (a.npcId == pair.Key) agent = a;
-                if (agent == null) { lines.Add($"{pair.Key}: not found (left alone)"); continue; }
+                if (agent == null)
+                {
+                    // New residents (Wren, Hugo, Master Bram).
+                    TownSceneBuilder.CreateResident(residents.transform, pair.Key, pair.Value, day1);
+                    lines.Add($"{TownDatabase.NpcName(pair.Key)}: added");
+                    continue;
+                }
 
                 if (agent.visualRoot == null) agent.visualRoot = agent.transform.Find("Visual");
                 string expected = TownAssets.CharacterPrefabPath(pair.Value);
@@ -245,6 +293,8 @@ namespace TownPrototype.EditorTools
                 EditorUtility.SetDirty(agent);
                 lines.Add($"{def?.displayName ?? pair.Key}: {status}, hand props checked");
             }
+            TownSceneBuilder.BuildResidentDirector(residents.transform);
+            lines.Add("ResidentDirector (child, teen and grown-up templates for people born in the game) rebuilt");
             residents.generatorVersion = TownSceneBuilder.GeneratorVersion;
             report.AppendLine("[Residents] " + string.Join("; ", lines));
         }

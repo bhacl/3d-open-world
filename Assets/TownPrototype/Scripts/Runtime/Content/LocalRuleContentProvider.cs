@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -32,14 +33,44 @@ namespace TownPrototype
             DialogueTemplate best = null;
             foreach (var t in set.templates)
             {
-                if (t.speaker != npcId) continue;
-                if (t.once && w.WasSeen(t.id)) continue;
-                if (!t.repeatable && w.WasSeenToday(t.id)) continue;
+                bool shared = IsRoleSpeaker(t.speaker);
+                if (shared ? !RoleMatches(t.speaker, npcId, w) : t.speaker != npcId) continue;
+                if (t.once && (shared ? w.WasSeenBy(t.id, npcId, false) : w.WasSeen(t.id))) continue;
+                if (!t.repeatable && (shared ? w.WasSeenBy(t.id, npcId, true) : w.WasSeenToday(t.id))) continue;
                 if (!Conditions.Evaluate(t.conditions, w, npcId)) continue;
                 if (!string.IsNullOrEmpty(t.offerQuest) && !QuestSystem.IsOpen(w.GetQuest(t.offerQuest))) continue;
+                if (shared && !Relations.CanResolve(t, npcId, w)) continue;
                 if (best == null || t.priority > best.priority) best = t;
             }
-            return best != null ? FromTemplate(best) : Generic(npcId);
+            if (best == null) return Generic(npcId);
+            var suggestion = FromTemplate(best);
+            if (IsRoleSpeaker(best.speaker))
+            {
+                suggestion.speakerId = npcId;
+                Relations.Resolve(suggestion, npcId, w);
+            }
+            return suggestion;
+        }
+
+        /// <summary>
+        /// Templates can be written for everyone of a kind instead of one person: "@child" (4-12), "@teen" (13-17),
+        /// "@townsfolk" (anyone born in the game). They refer to people with {npc:@self}, {npc:@parent}, {npc:@parent2},
+        /// {npc:@partner}, {npc:@godparent}, {npc:@mentor}, which are filled in for whoever is speaking.
+        /// </summary>
+        public static bool IsRoleSpeaker(string speaker) => !string.IsNullOrEmpty(speaker) && speaker[0] == '@';
+
+        public static bool RoleMatches(string speaker, string npcId, WorldState w)
+        {
+            var def = TownDatabase.GetNpc(npcId);
+            if (def == null) return false;
+            var stage = LifeSimulation.StageOf(w, npcId);
+            switch (speaker)
+            {
+                case "@child": return stage == LifeStage.Child;
+                case "@teen": return stage == LifeStage.Teen;
+                case "@townsfolk": return def.dynamic && (stage == LifeStage.Adult || stage == LifeStage.Elder);
+                default: return false;
+            }
         }
 
         static DialogueSuggestion FromTemplate(DialogueTemplate t)
@@ -90,11 +121,19 @@ namespace TownPrototype
                 foreach (var goal in npc.goals)
                 {
                     if (goal.status != GoalStatus.Blocked || string.IsNullOrEmpty(goal.needTag)) continue;
+                    // Requests only come from people who are alive and in town.
+                    if (npc.deceased || !LifeSimulation.IsPresent(w, npc.id)) continue;
                     string sourceGoal = npc.id + "." + goal.id;
                     if (QuestSystem.FindBySourceGoal(w, sourceGoal) != null) continue;
-                    var def = TownDatabase.GetGoal(npc.id, goal.id);
+                    // Static goals are described in TownDatabase; goals created by life events carry their own text.
+                    var def = TownDatabase.GetGoal(npc.id, goal.id) ?? new GoalDefinition
+                    {
+                        npcId = npc.id, id = goal.id, description = goal.description, needTag = goal.needTag,
+                        suppliedFlag = goal.suppliedFlag, substituteFlag = goal.substituteFlag,
+                        questTitle = goal.questTitle, questDescription = goal.questDescription, deadlineDays = goal.deadlineDays,
+                    };
                     var item = TownDatabase.FindItemWithTag(goal.needTag);
-                    if (def == null || item == null) continue;
+                    if (item == null) continue;
                     list.Add(BuildFetchQuest(w, npc, goal, def, item, sourceGoal));
                 }
             }
@@ -116,7 +155,7 @@ namespace TownPrototype
                 sourceGoal = sourceGoal,
                 sourceEvent = LatestMemory(npc),
                 availabilityCondition = $"goal:{sourceGoal}==Blocked",
-                deadlineDay = w.day,
+                deadlineDay = w.day + Math.Max(0, Math.Max(def.deadlineDays, goal.deadlineDays)),
                 rewardTier = 1,
                 completeOutcome = "Helped",
             };
