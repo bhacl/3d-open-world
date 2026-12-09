@@ -83,6 +83,7 @@ namespace TownPrototype
             TextTokens.Validate(q.title, errors);
             TextTokens.Validate(q.description, errors);
             if (!string.IsNullOrEmpty(q.hint)) TextTokens.Validate(q.hint, errors);
+            if (!string.IsNullOrEmpty(q.expireNote)) TextTokens.Validate(q.expireNote, errors);
             if (!string.IsNullOrEmpty(q.hintFlag) && !TownDatabase.IsValidFlagKey(q.hintFlag)) errors.Add($"Bad hint flag '{q.hintFlag}'.");
 
             // The quest must be motivated by something real: an existing goal of an existing character.

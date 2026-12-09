@@ -88,6 +88,8 @@ namespace TownPrototype
         public List<string> onExpireEffects = new List<string>();
         public string completeOutcome;
         public string expireOutcome;
+        /// <summary>Quest-log line shown if the town resolves the request without the player.</summary>
+        public string expireNote;
     }
 
     [Serializable]

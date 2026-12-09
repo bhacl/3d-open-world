@@ -116,6 +116,72 @@ namespace TownPrototype.EditorTools
             return Convex("LP_Prism", verts, tris);
         }
 
+        /// <summary>Flat ring in the XZ plane (outer diameter 1, height 0.1): glasses frames, hat-brim edges.</summary>
+        public static Mesh Torus(int segments, int tubeSides, string name)
+        {
+            const float major = 0.45f, minor = 0.05f;
+            var builder = new FlatMeshBuilder();
+            Vector3 P(int i, int j)
+            {
+                float a = i * Mathf.PI * 2f / segments;
+                float b = j * Mathf.PI * 2f / tubeSides;
+                float r = major + Mathf.Cos(b) * minor;
+                return new Vector3(Mathf.Cos(a) * r, Mathf.Sin(b) * minor, Mathf.Sin(a) * r);
+            }
+            for (int i = 0; i < segments; i++)
+            {
+                float am = (i + 0.5f) * Mathf.PI * 2f / segments;
+                var center = new Vector3(Mathf.Cos(am) * major, 0f, Mathf.Sin(am) * major);
+                for (int j = 0; j < tubeSides; j++)
+                {
+                    var a = P(i, j); var b = P(i + 1, j); var c = P(i + 1, j + 1); var d = P(i, j + 1);
+                    builder.AddConvexTriangle(a, b, c, center);
+                    builder.AddConvexTriangle(a, c, d, center);
+                }
+            }
+            return builder.ToMesh(name);
+        }
+
+        /// <summary>Dome (half ellipsoid): flat base at y=-0.5, top at y=+0.5, diameter 1. Hair caps, hat crowns.</summary>
+        public static Mesh Dome(int segments, int rings, string name)
+        {
+            var points = new List<Vector3>();
+            var tris = new List<int>();
+            for (int r = 0; r <= rings; r++)
+            {
+                float lat = r * Mathf.PI * 0.5f / (rings + 1);
+                for (int i = 0; i < segments; i++)
+                {
+                    float a = i * Mathf.PI * 2f / segments + (r % 2) * Mathf.PI / segments;
+                    points.Add(new Vector3(Mathf.Cos(a) * Mathf.Cos(lat) * 0.5f, -0.5f + Mathf.Sin(lat), Mathf.Sin(a) * Mathf.Cos(lat) * 0.5f));
+                }
+            }
+            int top = points.Count; points.Add(new Vector3(0f, 0.5f, 0f));
+            int bottom = points.Count; points.Add(new Vector3(0f, -0.5f, 0f));
+            for (int r = 0; r < rings; r++)
+            {
+                for (int i = 0; i < segments; i++)
+                {
+                    int j = (i + 1) % segments;
+                    int a = r * segments + i, b = r * segments + j, c = (r + 1) * segments + i, d = (r + 1) * segments + j;
+                    if (r % 2 == 0) tris.AddRange(new[] { a, b, c, b, d, c });
+                    else tris.AddRange(new[] { a, b, d, a, d, c });
+                }
+            }
+            for (int i = 0; i < segments; i++)
+            {
+                int j = (i + 1) % segments;
+                tris.AddRange(new[] { rings * segments + i, rings * segments + j, top });
+                tris.AddRange(new[] { i, j, bottom });
+            }
+            // The centre used to orient triangles must be inside the dome, not at the base.
+            var builder = new FlatMeshBuilder();
+            var inside = new Vector3(0f, -0.25f, 0f);
+            for (int k = 0; k < tris.Count; k += 3)
+                builder.AddConvexTriangle(points[tris[k]], points[tris[k + 1]], points[tris[k + 2]], inside);
+            return builder.ToMesh(name);
+        }
+
         static List<Vector3> BoxPoints() => new List<Vector3>
         {
             new Vector3(-0.5f, -0.5f, -0.5f), new Vector3(0.5f, -0.5f, -0.5f), new Vector3(0.5f, 0.5f, -0.5f), new Vector3(-0.5f, 0.5f, -0.5f),

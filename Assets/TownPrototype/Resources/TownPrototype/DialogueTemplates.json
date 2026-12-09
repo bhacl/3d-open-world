@@ -58,12 +58,16 @@
         {
           "label": "I'll find you some wood.",
           "action": "accept_quest:side_rowan_repair_hoe",
-          "response": [ "You're a lifesaver! {npc:otto} hears everything. Ask at the shop if you don't know where to look." ]
+          "response": [
+            "You're a lifesaver! {npc:otto} hears everything. Ask at the shop if you don't know where to look."
+          ]
         },
         {
           "label": "Sorry, I can't right now.",
           "action": "decline_quest:side_rowan_repair_hoe",
-          "response": [ "No worries. I'll scrape something together." ]
+          "response": [
+            "No worries. I'll scrape something together."
+          ]
         },
         {
           "label": "Walk away",
@@ -86,7 +90,9 @@
         {
           "label": "All right, I'll look for some.",
           "action": "accept_quest:side_rowan_repair_hoe",
-          "response": [ "Thank you! Try asking {npc:otto}." ]
+          "response": [
+            "Thank you! Try asking {npc:otto}."
+          ]
         },
         {
           "label": "Not today.",
@@ -119,12 +125,16 @@
         {
           "label": "Here, it's for the hoe.",
           "action": "deliver_quest:side_rowan_repair_hoe",
-          "response": [ "Perfect. I'll have the handle fitted by morning. Come and see it!" ]
+          "response": [
+            "Perfect. I'll have the handle fitted by morning. Come and see it!"
+          ]
         },
         {
           "label": "Not yet.",
           "action": "close",
-          "response": [ "Fair enough. It's not going anywhere... is it?" ]
+          "response": [
+            "Fair enough. It's not going anywhere... is it?"
+          ]
         }
       ]
     },
@@ -197,7 +207,6 @@
         "Back to work for me. That steel won't straighten itself."
       ]
     },
-
     {
       "id": "mabel_d1_intro",
       "speaker": "mabel",
@@ -208,7 +217,7 @@
       "lines": [
         "Mind the cabbages, dear. I'm Mabel. I keep the gardens on this street.",
         "My old hoe snapped last week. Young {npc:rowan} promised to mend it, bless him. I'm managing with a trowel and a lot of patience.",
-        "And in the evenings I'm learning to graft roses. The book makes it sound easy. The book is a liar."
+        "And in the afternoons I practise grafting roses. The book makes it sound easy. The book is a liar."
       ],
       "effects": [
         "memory:mabel:met_player:Met the new neighbor. Told them about my grafting.",
@@ -222,7 +231,22 @@
       "topic": "smalltalk",
       "conditions": "day==1 & seen:mabel_d1_intro",
       "lines": [
-        "If you see me muttering at a rosebush tonight, that's grafting. Perfectly normal."
+        "These are only practice cuts. Tomorrow the real grafts go in: my pink rose onto the old white.",
+        "Each one has to be bound tight with raffia, and I'm getting through it faster than I'd like."
+      ]
+    },
+    {
+      "id": "mabel_d1_low",
+      "speaker": "mabel",
+      "priority": 70,
+      "topic": "update",
+      "conditions": "day==1 & counter:mabel_twine<=0",
+      "lines": [
+        "That's my last bit of raffia gone on practice cuts. Silly old me.",
+        "The real grafts go in tomorrow, and they'll need binding the moment they're cut."
+      ],
+      "effects": [
+        "memory:mabel:told_player_twine_low:Told the neighbor I'd used up my raffia."
       ]
     },
     {
@@ -247,6 +271,113 @@
       ]
     },
     {
+      "id": "mabel_d2_offer",
+      "speaker": "mabel",
+      "priority": 100,
+      "topic": "quest_offer",
+      "conditions": "day==2 & !item:raffia & quest:side_mabel_graft_roses!=Declined & quest:side_mabel_graft_roses!=Accepted",
+      "repeatable": true,
+      "offerQuest": "side_mabel_graft_roses",
+      "lines": [
+        "I cut my grafts at first light and I've nothing to bind them with. I used the last of my raffia on practice.",
+        "If the cuts dry out before they're bound, they'll never take. Could you find me some raffia twine? Today, if you can."
+      ],
+      "choices": [
+        {
+          "label": "I'll find you some twine.",
+          "action": "accept_quest:side_mabel_graft_roses",
+          "response": [
+            "Bless you. {npc:otto} knows every bit of string in town, even the bits that aren't his."
+          ]
+        },
+        {
+          "label": "Sorry, I can't today.",
+          "action": "decline_quest:side_mabel_graft_roses",
+          "response": [
+            "Never mind, dear. I've some knitting wool. It'll have to do."
+          ]
+        },
+        {
+          "label": "Walk away",
+          "action": "close"
+        }
+      ]
+    },
+    {
+      "id": "mabel_d2_reoffer",
+      "speaker": "mabel",
+      "priority": 95,
+      "topic": "quest_offer",
+      "conditions": "day==2 & !item:raffia & quest:side_mabel_graft_roses==Declined",
+      "repeatable": true,
+      "offerQuest": "side_mabel_graft_roses",
+      "lines": [
+        "Still no twine. The cuts are wrapped in a damp cloth for now. Unless you've had a change of heart?"
+      ],
+      "choices": [
+        {
+          "label": "All right, I'll look for some.",
+          "action": "accept_quest:side_mabel_graft_roses",
+          "response": [
+            "Thank you, dear. Ask {npc:otto}."
+          ]
+        },
+        {
+          "label": "Not today.",
+          "action": "close"
+        }
+      ]
+    },
+    {
+      "id": "mabel_d2_waiting",
+      "speaker": "mabel",
+      "priority": 90,
+      "topic": "progress",
+      "conditions": "day==2 & !item:raffia & quest:side_mabel_graft_roses==Accepted",
+      "repeatable": true,
+      "lines": [
+        "Any luck with the twine? Raffia's best. It holds tight and lets go when the graft has knitted."
+      ]
+    },
+    {
+      "id": "mabel_d2_has_twine",
+      "speaker": "mabel",
+      "priority": 110,
+      "topic": "quest_offer",
+      "conditions": "day==2 & item:raffia & !flag:twine_delivered & quest:side_mabel_graft_roses",
+      "repeatable": true,
+      "lines": [
+        "Is that raffia? Oh, you angel."
+      ],
+      "choices": [
+        {
+          "label": "Here, for the grafts.",
+          "action": "deliver_quest:side_mabel_graft_roses",
+          "response": [
+            "I'll bind them this minute. Come and see the bed tomorrow morning."
+          ]
+        },
+        {
+          "label": "Not yet.",
+          "action": "close",
+          "response": [
+            "Don't dawdle, dear. Those cuts won't wait."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mabel_d2_after",
+      "speaker": "mabel",
+      "priority": 80,
+      "topic": "progress",
+      "conditions": "day==2 & flag:twine_delivered",
+      "repeatable": true,
+      "lines": [
+        "Every graft bound, snug as a babe. Now it's up to the roses. Come and look in the morning."
+      ]
+    },
+    {
       "id": "mabel_d3_hoe_coming",
       "speaker": "mabel",
       "priority": 90,
@@ -254,7 +385,7 @@
       "conditions": "day==3 & flag:hoe_repaired & !flag:hoe_with_mabel",
       "lines": [
         "{npc:rowan} says my hoe is finished! He's bringing it round before lunch.",
-        "And look at my rose bed. The grafts took! Pink on white, on one stem."
+        "I'll believe it when I'm holding it, mind."
       ]
     },
     {
@@ -265,7 +396,7 @@
       "conditions": "day==3 & flag:hoe_with_mabel",
       "lines": [
         "My hoe's back, with a handle as smooth as butter. {npc:rowan} says you found the wood. Thank you, dear.",
-        "Between that and my grafted roses, it's a very good day in this garden."
+        "Now I can turn those beds before the beans go in."
       ],
       "effects": [
         "rel:mabel:player:+5"
@@ -279,7 +410,32 @@
       "conditions": "day==3 & flag:substitute_planned",
       "lines": [
         "{npc:rowan}'s still working on my hoe, patching it with {npc:otto}'s crate slats, poor lad. I'll keep using the trowel a while longer.",
-        "At least the roses cheered me up. The grafts took! Two colours on one stem."
+        "I've a trowel and plenty of patience. Mostly the trowel."
+      ]
+    },
+    {
+      "id": "mabel_d3_roses",
+      "speaker": "mabel",
+      "priority": 88,
+      "topic": "progress",
+      "conditions": "day==3 & flag:grafting_learned",
+      "lines": [
+        "Look at my rose bed! All three grafts took. Pink on white, on one stem.",
+        "That raffia of yours held like a promise. The first blooms are going on {npc:otto}'s counter."
+      ],
+      "effects": [
+        "rel:mabel:player:+3"
+      ]
+    },
+    {
+      "id": "mabel_d3_partial",
+      "speaker": "mabel",
+      "priority": 88,
+      "topic": "progress",
+      "conditions": "day==3 & flag:grafts_partial",
+      "lines": [
+        "Only one of my grafts took. The wool stretched in the night dew and the other two slipped.",
+        "I've cut them again and bound them as best I can. I'll ask {npc:otto} to order proper twine, for whenever the carts run."
       ]
     },
     {
@@ -293,7 +449,6 @@
         "Off you go, dear. I've weeds to argue with."
       ]
     },
-
     {
       "id": "otto_d1_intro",
       "speaker": "otto",
@@ -338,6 +493,21 @@
       ]
     },
     {
+      "id": "otto_d2_twine_clue",
+      "speaker": "otto",
+      "priority": 84,
+      "topic": "clue",
+      "conditions": "day==2 & !flag:raffia_taken & !flag:twine_delivered & goal:mabel.graft_roses==Blocked",
+      "lines": [
+        "{npc:mabel} needs grafting twine? I'm clean out. Nothing comes in until the bridge reopens.",
+        "Mind you, {loc:hay_cart} is tied down with raffia, and there's a spare bundle hanging off the back. {npc:rowan} won't miss it."
+      ],
+      "effects": [
+        "flag:+clue_raffia",
+        "memory:otto:gave_twine_clue:Told the neighbor about the raffia on the hay cart."
+      ]
+    },
+    {
       "id": "otto_d2_rumor",
       "speaker": "otto",
       "priority": 60,
@@ -365,7 +535,7 @@
       "conditions": "day==3 & flag:hoe_repaired",
       "lines": [
         "Heard you found those ash offcuts. {npc:rowan}'s been grinning since sunrise.",
-        "And {npc:mabel}'s roses! Two colours on one bush. Witchcraft, I say."
+        "Best thing to come out of that forge since Master Bram left."
       ]
     },
     {
@@ -376,7 +546,39 @@
       "conditions": "day==3 & flag:substitute_planned",
       "lines": [
         "I gave {npc:rowan} my {item:crate_slats}. Wasn't using them. Not ash, but the lad will make it work. Eventually.",
-        "And {npc:mabel}'s roses! Two colours on one bush. Witchcraft, I say."
+        "Slow going, he says. Mind you, everything's slow with the bridge out."
+      ]
+    },
+    {
+      "id": "otto_d3_roses",
+      "speaker": "otto",
+      "priority": 84,
+      "topic": "news",
+      "conditions": "day==3 & flag:roses_gifted",
+      "lines": [
+        "See these on my counter? {npc:mabel} brought them this morning. Pink on white, on one stem. Witchcraft, I say.",
+        "She tells me you found her the raffia. Don't let it go to your head."
+      ]
+    },
+    {
+      "id": "otto_d3_roses_coming",
+      "speaker": "otto",
+      "priority": 83,
+      "topic": "news",
+      "conditions": "day==3 & flag:grafting_learned & !flag:roses_gifted",
+      "lines": [
+        "{npc:mabel}'s grafts took, I hear. Pink on white! She's promised me the first blooms."
+      ]
+    },
+    {
+      "id": "otto_d3_twine",
+      "speaker": "otto",
+      "priority": 84,
+      "topic": "news",
+      "conditions": "day==3 & flag:grafts_partial",
+      "lines": [
+        "{npc:mabel}'s wool-bound grafts mostly slipped, poor thing. One took out of three.",
+        "She's asked me to order proper grafting twine from the city. It's in the order book, for when the bridge is mended."
       ]
     },
     {
@@ -402,9 +604,35 @@
     }
   ],
   "news": [
-    { "id": "news_market", "source": "otto", "conditions": "day>=1", "text": "Market prices: turnips cheap, nails dear, lamp oil scandalous." },
-    { "id": "news_bridge", "source": "otto", "conditions": "day>=1", "text": "Council notice: the east bridge is closed until further notice. Volunteers wanted." },
-    { "id": "news_festival", "source": "otto", "conditions": "day>=2", "text": "The festival committee meets in {loc:square} on Day 5. Bring ideas, not complaints." },
-    { "id": "news_weather", "source": "mabel", "conditions": "day>=3", "text": "Fine weather ahead. Plant your beans now. (Signed, {npc:mabel})" }
+    {
+      "id": "news_market",
+      "source": "otto",
+      "conditions": "day>=1",
+      "text": "Market prices: turnips cheap, nails dear, lamp oil scandalous."
+    },
+    {
+      "id": "news_bridge",
+      "source": "otto",
+      "conditions": "day>=1",
+      "text": "Council notice: the east bridge is closed until further notice. Volunteers wanted."
+    },
+    {
+      "id": "news_festival",
+      "source": "otto",
+      "conditions": "day>=2",
+      "text": "The festival committee meets in {loc:square} on Day 5. Bring ideas, not complaints."
+    },
+    {
+      "id": "news_weather",
+      "source": "mabel",
+      "conditions": "day>=3",
+      "text": "Fine weather ahead. Plant your beans now. (Signed, {npc:mabel})"
+    },
+    {
+      "id": "news_roses",
+      "source": "mabel",
+      "conditions": "day>=3 & flag:grafting_learned",
+      "text": "Grafted roses, pink on white, now growing in {loc:garden}. Cuttings by arrangement. (Signed, {npc:mabel})"
+    }
   ]
 }

@@ -78,6 +78,11 @@ namespace TownPrototype
 
         public static bool OrbitHeld() => M != null && M.rightButton.isPressed;
         public static bool ToggleViewPressed() => K != null && K.vKey.wasPressedThisFrame;
+        public static bool NameTagsPressed() => K != null && K.hKey.wasPressedThisFrame;
+        public static bool YesterdayPressed() => K != null && K.yKey.wasPressedThisFrame;
+        public static bool CapturePressed() => K != null && K.f12Key.wasPressedThisFrame;
+        public static bool DismissPressed() => K != null && (K.enterKey.wasPressedThisFrame || K.spaceKey.wasPressedThisFrame ||
+                                                             K.escapeKey.wasPressedThisFrame);
         /// <summary>Hold Left Alt to get the mouse cursor back in the third-person view.</summary>
         public static bool FreeCursorHeld() => K != null && K.leftAltKey.isPressed;
         public static bool LeftClickPressed() => M != null && M.leftButton.wasPressedThisFrame;

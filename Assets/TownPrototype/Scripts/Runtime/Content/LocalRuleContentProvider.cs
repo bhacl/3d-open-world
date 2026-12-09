@@ -125,47 +125,76 @@ namespace TownPrototype
             var pickup = TownDatabase.FindPickupForItem(item.id);
             if (pickup != null)
             {
-                q.hint = $"There are {{item:{item.id}}} near {{loc:{pickup.locationId}}}.";
+                q.hint = $"Look for {{item:{item.id}}} near {{loc:{pickup.locationId}}}.";
                 q.hintFlag = $"clue_{item.id}";
             }
 
             if (!string.IsNullOrEmpty(def.suppliedFlag)) q.onCompleteEffects.Add($"flag:+{def.suppliedFlag}");
             q.onCompleteEffects.Add($"goal:{sourceGoal}=InProgress");
             q.onCompleteEffects.Add($"memory:{npc.id}:helped_{goal.id}:The neighbor brought me {{item:{item.id}}}. Back to work!");
+            q.onCompleteEffects.Add($"diary:{npc.id}:Got {{item:{item.id}}} from the new neighbour.");
             q.onCompleteEffects.Add($"rel:{npc.id}:{TownDatabase.PlayerId}:+10");
 
-            var helper = FindSubstituteHelper(w, npc.id, goal.needTag);
-            if (helper != null)
+            var sub = FindSubstitute(w, npc.id, goal.needTag);
+            if (sub != null)
             {
+                string Fill(string text) => FillSubstituteText(text, npc.id, sub, item);
                 if (!string.IsNullOrEmpty(def.substituteFlag)) q.onExpireEffects.Add($"flag:+{def.substituteFlag}");
                 q.onExpireEffects.Add($"goal:{sourceGoal}=InProgress");
-                q.onExpireEffects.Add($"memory:{npc.id}:substitute_{goal.id}:{{npc:{helper.ownerNpcId}}} is letting me have his {{item:{helper.itemId}}}. Not {{item:{item.id}}}, but it will have to do.");
-                q.onExpireEffects.Add($"memory:{helper.ownerNpcId}:gave_substitute_{goal.id}:Promised {{npc:{npc.id}}} my {{item:{helper.itemId}}}.");
-                q.onExpireEffects.Add($"rel:{helper.ownerNpcId}:{npc.id}:+5");
-                q.onExpireEffects.Add($"rel:{npc.id}:{helper.ownerNpcId}:+5");
-                q.onExpireEffects.Add($"news:{helper.ownerNpcId}:{{npc:{helper.ownerNpcId}}} is giving {{npc:{npc.id}}} his {{item:{helper.itemId}}}. The work goes on, slowly.");
+                if (!string.IsNullOrEmpty(sub.giverMemory))
+                    q.onExpireEffects.Add($"memory:{npc.id}:substitute_{goal.id}:{Fill(sub.giverMemory)}");
+                if (!string.IsNullOrEmpty(sub.diary))
+                    q.onExpireEffects.Add($"diary:{npc.id}:{Fill(sub.diary)}");
+                if (!string.IsNullOrEmpty(sub.news))
+                    q.onExpireEffects.Add($"news:{(sub.selfSubstitute ? npc.id : sub.ownerNpcId)}:{Fill(sub.news)}");
+                if (sub.selfSubstitute)
+                {
+                    // Uses up some of their own stock.
+                    q.onExpireEffects.Add($"counter:{sub.counterKey}-=1");
+                }
+                else
+                {
+                    if (!string.IsNullOrEmpty(sub.helperMemory))
+                        q.onExpireEffects.Add($"memory:{sub.ownerNpcId}:gave_substitute_{goal.id}:{Fill(sub.helperMemory)}");
+                    q.onExpireEffects.Add($"rel:{sub.ownerNpcId}:{npc.id}:+5");
+                    q.onExpireEffects.Add($"rel:{npc.id}:{sub.ownerNpcId}:+5");
+                }
                 q.expireOutcome = "SubstituteMaterials";
+                q.expireNote = string.IsNullOrEmpty(sub.questNote) ? null : Fill(sub.questNote);
             }
             else
             {
                 q.onExpireEffects.Add($"memory:{npc.id}:delayed_{goal.id}:Still nothing to work with. It will have to wait.");
+                q.onExpireEffects.Add($"diary:{npc.id}:Still waiting for {{item:{item.id}}}. The work is on hold.");
                 q.expireOutcome = "Delayed";
+                q.expireNote = $"Nobody found {{item:{item.id}}} for {{npc:{npc.id}}} in time. The work is on hold.";
             }
             return q;
         }
 
-        static SubstituteSource FindSubstituteHelper(WorldState w, string giverId, string needTag)
+        /// <summary>
+        /// Who can stand in when the player doesn't help: a neighbour who owns a substitute and likes the giver,
+        /// or the giver's own (worse) material.
+        /// </summary>
+        public static SubstituteSource FindSubstitute(WorldState w, string giverId, string needTag)
         {
             foreach (var s in TownDatabase.SubstituteSources)
             {
-                if (s.needTag != needTag || s.ownerNpcId == giverId) continue;
+                if (s.needTag != needTag) continue;
+                if (s.selfSubstitute != (s.ownerNpcId == giverId)) continue;
                 var owner = w.GetNpc(s.ownerNpcId);
                 if (owner == null || w.GetCounter(s.counterKey) <= 0) continue;
-                if (owner.GetRelationship(giverId) < s.minRelationship) continue;
+                if (!s.selfSubstitute && owner.GetRelationship(giverId) < s.minRelationship) continue;
                 return s;
             }
             return null;
         }
+
+        static string FillSubstituteText(string text, string giverId, SubstituteSource s, ItemDefinition need) => text
+            .Replace("{giver}", $"{{npc:{giverId}}}")
+            .Replace("{helper}", $"{{npc:{s.ownerNpcId}}}")
+            .Replace("{item}", $"{{item:{s.itemId}}}")
+            .Replace("{need}", $"{{item:{need.id}}}");
 
         static string LatestMemory(NpcState npc) =>
             npc.memories.Count == 0 ? string.Empty : npc.memories[npc.memories.Count - 1].text;

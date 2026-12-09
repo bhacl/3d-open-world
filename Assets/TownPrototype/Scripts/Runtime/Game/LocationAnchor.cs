@@ -19,6 +19,17 @@ namespace TownPrototype
         public Transform approach;
         [Tooltip("Several residents may be here at once; each stands in their own slot beside the anchor.")]
         public bool shared;
+        [Tooltip("What work animations reach for here (anvil face, rose stem, ledger page). Defaults to a child named WorkTarget.")]
+        public Transform workTarget;
+
+        public Transform WorkTarget
+        {
+            get
+            {
+                if (workTarget == null) workTarget = transform.Find("WorkTarget");
+                return workTarget;
+            }
+        }
 
         void OnEnable()
         {
@@ -57,6 +68,12 @@ namespace TownPrototype
             Gizmos.color = new Color(1f, 0.6f, 0.1f, 0.8f);
             Gizmos.DrawWireSphere(transform.position + Vector3.up * 0.05f, 0.3f);
             Gizmos.DrawLine(transform.position + Vector3.up * 0.1f, transform.position + Vector3.up * 0.1f + transform.forward * 0.6f);
+            if (WorkTarget != null)
+            {
+                Gizmos.color = new Color(1f, 0.25f, 0.25f, 0.9f);
+                Gizmos.DrawWireSphere(WorkTarget.position, 0.04f);
+                Gizmos.DrawLine(transform.position + Vector3.up * 0.1f, WorkTarget.position);
+            }
             if (approach != null)
             {
                 Gizmos.color = new Color(0.2f, 0.7f, 1f, 0.6f);

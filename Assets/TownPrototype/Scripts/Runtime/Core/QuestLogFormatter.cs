@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Text;
+using UnityEngine;
 
 namespace TownPrototype
 {
@@ -16,7 +18,7 @@ namespace TownPrototype
             }
             if (accepted != null) return $"<b>{accepted.title}</b>\n{ObjectiveText(w, accepted)}";
             if (offered != null) return $"<b>{offered.title}</b>\n{TownDatabase.NpcName(offered.giverNpcId)} is waiting for your answer.";
-            if (resolvedToday != null) return $"<b>{resolvedToday.title}</b>\n{OutcomeText(resolvedToday)}";
+            if (resolvedToday != null) return $"<b>{resolvedToday.title}</b>\n{OutcomeText(w, resolvedToday)}";
             return "No active requests.\nTalk to people around town.";
         }
 
@@ -50,8 +52,9 @@ namespace TownPrototype
                     if (!string.IsNullOrEmpty(q.hint) && w.HasFlag(q.hintFlag))
                         sb.AppendLine($"   <i>Clue: {TextTokens.Render(q.hint, w)}</i>");
                 }
-                else sb.AppendLine($"   {OutcomeText(q)}");
+                else sb.AppendLine($"   {OutcomeText(w, q)}");
             }
+
 
             sb.AppendLine();
             sb.AppendLine("<b>BAG</b>");
@@ -92,8 +95,38 @@ namespace TownPrototype
             return sb.ToString();
         }
 
-        static string OutcomeText(QuestInstance q)
+        /// <summary>
+        /// One line per resident about what they did yesterday ("Rowan: Fitted a seasoned ash handle..."):
+        /// their latest notable diary entries, or their routine if nothing else happened. Empty on Day 1.
+        /// </summary>
+        public static List<string> BuildYesterdayLines(WorldState w, int maxPerResident = 2)
         {
+            var lines = new List<string>();
+            int day = w.day - 1;
+            if (day < 1) return lines;
+            foreach (var npc in TownDatabase.Npcs)
+            {
+                var notable = new List<string>();
+                string routine = null;
+                foreach (var d in w.diary)
+                {
+                    if (d.day != day || d.npcId != npc.id) continue;
+                    if (d.routine) routine = d.text;
+                    else if (!notable.Contains(d.text)) notable.Add(d.text);
+                }
+                if (notable.Count == 0 && routine != null) notable.Add(routine);
+                if (notable.Count == 0) continue;
+                int start = Mathf.Max(0, notable.Count - maxPerResident);
+                var picked = notable.GetRange(start, notable.Count - start);
+                lines.Add($"<b>{npc.displayName}</b>: {TextTokens.Render(string.Join(" ", picked), w)}");
+            }
+            return lines;
+        }
+
+        static string OutcomeText(WorldState w, QuestInstance q)
+        {
+            if (q.state == QuestState.Expired && !string.IsNullOrEmpty(q.expireNote))
+                return TextTokens.Render(q.expireNote, w);
             switch (q.outcome)
             {
                 case "Helped": return $"You helped. (+{q.rewardCoins} coins)";

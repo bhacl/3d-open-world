@@ -17,6 +17,8 @@ namespace TownPrototype
     ///   counter:smithy_wood&gt;=1   skill:rowan.tool_repair&gt;=1.5
     ///   goal:rowan.repair_hoe==Blocked   quest:side_rowan_repair_hoe==Accepted   quest:id==None
     ///   memory:otto.saw_rowan_short
+    ///   doing:mabel.ask_otto              what a resident's schedule has them doing right now
+    ///                                     (don't use in schedule conditions: it reads the schedule)
     /// </summary>
     public static class Conditions
     {
@@ -106,7 +108,7 @@ namespace TownPrototype
                 atom.kind = left.Substring(0, colon).Trim().ToLowerInvariant();
                 atom.key = left.Substring(colon + 1).Trim();
                 int dot = atom.key.IndexOf('.');
-                if (dot >= 0 && (atom.kind == "skill" || atom.kind == "goal" || atom.kind == "memory"))
+                if (dot >= 0 && (atom.kind == "skill" || atom.kind == "goal" || atom.kind == "memory" || atom.kind == "doing"))
                 {
                     atom.sub = atom.key.Substring(dot + 1);
                     atom.key = atom.key.Substring(0, dot);
@@ -138,6 +140,7 @@ namespace TownPrototype
                 case "item":
                 case "seen":
                 case "memory":
+                case "doing":
                 case "talked_today":
                 case "true":
                 case "false":
@@ -147,7 +150,7 @@ namespace TownPrototype
                     error = $"Unknown condition term '{raw}'.";
                     return false;
             }
-            if ((atom.kind == "skill" || atom.kind == "goal" || atom.kind == "memory") && string.IsNullOrEmpty(atom.sub))
+            if ((atom.kind == "skill" || atom.kind == "goal" || atom.kind == "memory" || atom.kind == "doing") && string.IsNullOrEmpty(atom.sub))
             {
                 error = $"'{raw}' must be written as {atom.kind}:npc.name.";
                 return false;
@@ -180,6 +183,7 @@ namespace TownPrototype
                     if (a.op != null && a.value != "None" && !Enum.TryParse(a.value, out QuestState _)) { errors.Add($"Unknown quest state '{a.value}'."); return false; }
                     return true;
                 case "memory":
+                case "doing":
                     if (!TownDatabase.IsNpc(a.key)) { errors.Add($"Unknown character '{a.key}'."); return false; }
                     return true;
                 case "phase":
@@ -219,6 +223,11 @@ namespace TownPrototype
                 {
                     var npc = w.GetNpc(a.key);
                     return npc != null && npc.HasMemory(a.sub);
+                }
+                case "doing":
+                {
+                    var def = TownDatabase.GetNpc(a.key);
+                    return def != null && WorldSimulation.Resolve(def, w, w.minute).activity == a.sub;
                 }
                 case "goal":
                 {

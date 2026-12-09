@@ -18,8 +18,10 @@ namespace TownPrototype
         public float turnSpeed = 540f;
         [Tooltip("Child that holds the replaceable visual prefab instance.")]
         public Transform visualRoot;
-        [Tooltip("Child whose children are held props named hammer, broom, hoe, watering_can, book, trowel, paper.")]
+        [Tooltip("Child whose children are right-hand props (hammer, broom, hoe, shears, quill, ...). Names match ActivityCatalog.")]
         public Transform heldPropsRoot;
+        [Tooltip("Child whose children are left-hand props (tongs, raffia, wool).")]
+        public Transform heldPropsRootL;
 
         CharacterVisual visual;
         ScheduleEntry entry;
@@ -29,8 +31,17 @@ namespace TownPrototype
         bool hidden;
         Transform talkTarget;
         string shownProp;
+        string shownPropL;
+        bool propsDirty = true;
 
         public string CurrentActivity => entry != null ? entry.activity : null;
+        public string DisplayName => TownDatabase.NpcName(npcId);
+        public CharacterVisual Visual => visual;
+        public bool IsHidden => hidden;
+
+        /// <summary>Review capture: stand still in an idle pose, hands empty, looking at the given point.</summary>
+        public bool HoldForPhoto { get; set; }
+        public Vector3 PhotoLookPoint { get; set; }
         public string CurrentLocation => targetAnchor != null ? targetAnchor.locationId : null;
         public bool IsMoving => path.Count > 0 && talkTarget == null;
         public bool IsAtTarget => path.Count == 0;
@@ -43,7 +54,9 @@ namespace TownPrototype
         {
             if (visualRoot == null) visualRoot = transform.Find("Visual");
             if (heldPropsRoot == null) heldPropsRoot = transform.Find("HeldProps");
+            if (heldPropsRootL == null) heldPropsRootL = transform.Find("HeldPropsL");
             visual = visualRoot != null ? visualRoot.GetComponentInChildren<CharacterVisual>() : GetComponentInChildren<CharacterVisual>();
+            if (visual != null) visual.AttachProps(heldPropsRoot, heldPropsRootL);
             var interactable = GetComponent<Interactable>();
             if (interactable != null && string.IsNullOrEmpty(interactable.targetId)) interactable.targetId = npcId;
         }
@@ -139,12 +152,30 @@ namespace TownPrototype
             hidden = value;
             if (visualRoot != null) visualRoot.gameObject.SetActive(!value);
             if (heldPropsRoot != null) heldPropsRoot.gameObject.SetActive(!value);
+            if (heldPropsRootL != null) heldPropsRootL.gameObject.SetActive(!value);
         }
 
         void Update()
         {
             float dt = Time.deltaTime;
             bool moving = false;
+
+            if (HoldForPhoto)
+            {
+                // Visible even if the schedule has them indoors; GameManager.SnapWorld restores that afterwards.
+                if (visualRoot != null && !visualRoot.gameObject.activeSelf) visualRoot.gameObject.SetActive(true);
+                if (visual != null)
+                {
+                    visual.SetMode(AnimMode.Idle);
+                    visual.SetWorkTarget(null);
+                    visual.SetLookPoint(PhotoLookPoint);
+                }
+                ShowOnly(heldPropsRoot, null);
+                ShowOnly(heldPropsRootL, null);
+                shownProp = shownPropL = null;
+                propsDirty = true;
+                return;
+            }
 
             if (talkTarget != null)
             {
@@ -178,29 +209,82 @@ namespace TownPrototype
             {
                 AnimMode mode = talkTarget != null ? AnimMode.Talk : moving ? AnimMode.Walk : ActivityCatalog.ModeFor(CurrentActivity);
                 visual.SetMode(mode);
+                bool working = !moving && talkTarget == null && targetAnchor != null;
+                visual.SetWorkTarget(working ? targetAnchor.WorkTarget : null);
+                visual.SetLookPoint(LookPoint(moving));
             }
-            UpdateHeldProp(moving);
+            UpdateHeldProps(moving);
         }
 
         void LateUpdate()
         {
-            if (heldPropsRoot == null || visual == null || visual.HandSocket == null) return;
-            heldPropsRoot.SetPositionAndRotation(visual.HandSocket.position, visual.HandSocket.rotation);
+            // CharacterVisual keeps the props in the hands. This is only a fallback for a replacement model
+            // without CharacterVisual: put the props at a Socket_HandR / Socket_HandL if the model has them.
+            if (visual != null) return;
+            var socketR = visualRoot != null ? CharacterVisual.FindDeep(visualRoot, "Socket_HandR") : null;
+            var socketL = visualRoot != null ? CharacterVisual.FindDeep(visualRoot, "Socket_HandL") : null;
+            if (heldPropsRoot != null && socketR != null) heldPropsRoot.SetPositionAndRotation(socketR.position, socketR.rotation);
+            if (heldPropsRootL != null && socketL != null) heldPropsRootL.SetPositionAndRotation(socketL.position, socketL.rotation);
         }
 
-        void UpdateHeldProp(bool moving)
+        /// <summary>Who to look at: the player while talking, a neighbour at the same spot while chatting.</summary>
+        Vector3? LookPoint(bool moving)
         {
-            if (heldPropsRoot == null) return;
-            string wanted = ActivityCatalog.HeldPropFor(CurrentActivity);
-            if (moving && !ActivityCatalog.CarryWhileWalking(CurrentActivity)) wanted = null;
-            if (talkTarget != null && !ActivityCatalog.CarryWhileWalking(CurrentActivity)) wanted = null;
-            if (wanted == shownProp) return;
-            shownProp = wanted;
-            for (int i = 0; i < heldPropsRoot.childCount; i++)
+            if (talkTarget != null) return talkTarget.position + Vector3.up * 1.15f;
+            if (moving || targetAnchor == null || !targetAnchor.shared) return null;
+            NpcAgent closest = null;
+            float best = 3f;
+            foreach (var other in All)
             {
-                var child = heldPropsRoot.GetChild(i);
-                child.gameObject.SetActive(child.name == wanted);
+                if (other == this || other.hidden || other.targetAnchor != targetAnchor || other.IsMoving) continue;
+                float d = Vector3.Distance(other.transform.position, transform.position);
+                if (d < best) { best = d; closest = other; }
             }
+            return closest != null ? closest.transform.position + Vector3.up * 1.05f : (Vector3?)null;
+        }
+
+        void UpdateHeldProps(bool moving)
+        {
+            bool carry = ActivityCatalog.CarryWhileWalking(CurrentActivity);
+            bool handsFree = (moving || talkTarget != null) && !carry;
+            string wanted = handsFree ? null : ActivityCatalog.HeldPropFor(CurrentActivity);
+            string wantedL = handsFree ? null : ActivityCatalog.LeftPropFor(CurrentActivity);
+            if (!propsDirty && wanted == shownProp && wantedL == shownPropL) return;
+            propsDirty = false;
+            shownProp = wanted;
+            shownPropL = wantedL;
+            var right = ShowOnly(heldPropsRoot, wanted);
+            var left = ShowOnly(heldPropsRootL, wantedL);
+            if (visual != null)
+            {
+                visual.SetPropContacts(
+                    ContactIn(heldPropsRoot, right),
+                    ContactIn(heldPropsRootL, left),
+                    right != null ? CharacterVisual.FindDeep(right, "Snip") : null,
+                    carry && wanted != null);
+            }
+        }
+
+        static Transform ShowOnly(Transform root, string name)
+        {
+            if (root == null) return null;
+            Transform shown = null;
+            for (int i = 0; i < root.childCount; i++)
+            {
+                var child = root.GetChild(i);
+                bool on = child.name == name;
+                child.gameObject.SetActive(on);
+                if (on) shown = child;
+            }
+            return shown;
+        }
+
+        /// <summary>The prop's "Contact" child (hammer face, shear tips, quill nib) in hand-socket space.</summary>
+        static Vector3 ContactIn(Transform root, Transform prop)
+        {
+            if (root == null || prop == null) return Vector3.zero;
+            var contact = CharacterVisual.FindDeep(prop, "Contact");
+            return contact != null ? root.InverseTransformPoint(contact.position) : Vector3.zero;
         }
 
         void FaceDirection(Vector3 dir, float dt)

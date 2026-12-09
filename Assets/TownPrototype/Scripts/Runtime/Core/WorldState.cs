@@ -128,6 +128,7 @@ namespace TownPrototype
         public List<string> onExpireEffects = new List<string>();
         public string completeOutcome;
         public string expireOutcome;
+        public string expireNote;
         public QuestState state;
         public string outcome;
         public int resolvedDay;
@@ -156,6 +157,17 @@ namespace TownPrototype
         public string text;
     }
 
+    /// <summary>What a resident did on a given day, in one line. Feeds "Yesterday in town".</summary>
+    [Serializable]
+    public class DiaryEntry
+    {
+        public int day;
+        public string npcId;
+        public string text;
+        /// <summary>Everyday routine; only shown when nothing more interesting happened.</summary>
+        public bool routine;
+    }
+
     [Serializable]
     public class DialogueSeen
     {
@@ -182,6 +194,7 @@ namespace TownPrototype
         public List<QuestInstance> quests = new List<QuestInstance>();
         public List<NewsEntry> news = new List<NewsEntry>();
         public List<DialogueSeen> dialogueSeen = new List<DialogueSeen>();
+        public List<DiaryEntry> diary = new List<DiaryEntry>();
         public List<string> eventLog = new List<string>();
 
         public NpcState GetNpc(string id)
@@ -269,6 +282,15 @@ namespace TownPrototype
         {
             foreach (var s in dialogueSeen) if (s.speakerId == speakerId && s.day == day) return true;
             return false;
+        }
+
+        /// <summary>Adds a diary line for today (once per resident, day and text).</summary>
+        public void AddDiary(string npcId, string text, bool routine = false)
+        {
+            foreach (var d in diary)
+                if (d.day == day && d.npcId == npcId && d.text == text) return;
+            diary.Add(new DiaryEntry { day = day, npcId = npcId, text = text, routine = routine });
+            if (diary.Count > 120) diary.RemoveAt(0);
         }
 
         public void Log(string message)
