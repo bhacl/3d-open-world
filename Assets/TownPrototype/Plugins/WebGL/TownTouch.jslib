@@ -1,8 +1,13 @@
 mergeInto(LibraryManager.library, {
     TownPrototype_EnableTouchCanvas: function () {
-        var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-        var mobileUa = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
-        var touch = !!(coarse || mobileUa || ('ontouchstart' in window && navigator.maxTouchPoints > 0));
+        var coarse = window.matchMedia && (
+            window.matchMedia('(pointer: coarse)').matches ||
+            window.matchMedia('(any-pointer: coarse)').matches
+        );
+        var ua = navigator.userAgent || '';
+        var mobileUa = /iPhone|iPad|iPod|Android|HarmonyOS|Mobile|Tablet/i.test(ua);
+        var ipadDesktop = /Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1;
+        var touch = !!(coarse || mobileUa || ipadDesktop || ('ontouchstart' in window && (navigator.maxTouchPoints || 0) > 0));
         if (touch && Module.canvas) {
             Module.canvas.style.touchAction = 'none';
             Module.canvas.style.userSelect = 'none';

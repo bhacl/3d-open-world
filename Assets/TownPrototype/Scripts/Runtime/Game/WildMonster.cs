@@ -343,7 +343,12 @@ namespace TownPrototype
 
         static Material MakeMat(Color color, float smoothness = 0.25f, Color? emission = null)
         {
-            var shader = Shader.Find("TownPrototype/ChibiToon") ?? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var shader = Shader.Find("TownPrototype/ChibiToon")
+                         ?? Shader.Find("Universal Render Pipeline/Lit")
+                         ?? Shader.Find("Sprites/Default")
+                         ?? Shader.Find("UI/Default")
+                         ?? Shader.Find("Standard");
+            if (shader == null) return null;
             var m = new Material(shader) { color = color };
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);

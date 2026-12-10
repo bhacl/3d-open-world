@@ -57,8 +57,10 @@
         var btnKeepPortrait = document.querySelector("#btn-keep-portrait");
         var rotateTip = document.querySelector("#rotate-tip");
 
-        var isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || "") ||
-          (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+        var ua = navigator.userAgent || "";
+        var isMobile = /iPhone|iPad|iPod|Android|HarmonyOS|Mobile|Tablet/i.test(ua) ||
+          (/Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1) ||
+          (window.matchMedia && (window.matchMedia("(pointer: coarse)").matches || window.matchMedia("(any-pointer: coarse)").matches));
 
         if (isMobile) {
           container.className = "unity-mobile";

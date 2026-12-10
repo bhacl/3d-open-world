@@ -198,7 +198,7 @@ namespace TownPrototype
             beamGo.transform.localPosition = new Vector3(0f, 3.8f, 0f);
             beamGo.transform.localScale = new Vector3(0.18f, 3.8f, 0.18f);
             var beamRend = beamGo.GetComponent<MeshRenderer>();
-            beamRend.sharedMaterial = beamMat;
+            if (beamMat != null) beamRend.sharedMaterial = beamMat;
             beamRend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             beamRend.receiveShadows = false;
             beaconBeam = beamGo.transform;
@@ -212,14 +212,15 @@ namespace TownPrototype
             dCrystal.transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
             dCrystal.transform.localScale = new Vector3(0.19f, 0.28f, 0.19f);
             var dRend = dCrystal.GetComponent<MeshRenderer>();
-            dRend.sharedMaterial = beaconMat;
+            if (beaconMat != null) dRend.sharedMaterial = beaconMat;
             dRend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             var innerStar = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             Destroy(innerStar.GetComponent<Collider>());
             innerStar.transform.SetParent(beaconDiamond, false);
             innerStar.transform.localScale = Vector3.one * 0.16f;
-            innerStar.GetComponent<MeshRenderer>().sharedMaterial = MakeEmissiveMat(BeaconCore, 2.2f, false);
+            var starMat = MakeEmissiveMat(BeaconCore, 2.2f, false);
+            if (starMat != null) innerStar.GetComponent<MeshRenderer>().sharedMaterial = starMat;
 
             // Ground pulsing ring (12 neat glowing dots)
             beaconRing = new GameObject("GroundRing").transform;
@@ -233,7 +234,7 @@ namespace TownPrototype
                 dot.transform.localPosition = new Vector3(Mathf.Cos(a) * 0.72f, 0.08f, Mathf.Sin(a) * 0.72f);
                 dot.transform.localScale = new Vector3(0.13f, 0.045f, 0.13f);
                 var r = dot.GetComponent<MeshRenderer>();
-                r.sharedMaterial = beaconMat;
+                if (beaconMat != null) r.sharedMaterial = beaconMat;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
@@ -266,14 +267,20 @@ namespace TownPrototype
             go.transform.localRotation = Quaternion.Euler(euler);
             go.transform.localScale = scale;
             var r = go.GetComponent<MeshRenderer>();
-            r.sharedMaterial = mat;
+            if (mat != null) r.sharedMaterial = mat;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
         }
 
         static Material MakeEmissiveMat(Color color, float emissionIntensity, bool transparent)
         {
-            var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Standard");
+            var shader = Shader.Find("Universal Render Pipeline/Unlit")
+                         ?? Shader.Find("TownPrototype/ChibiToon")
+                         ?? Shader.Find("Sprites/Default")
+                         ?? Shader.Find("UI/Default")
+                         ?? Shader.Find("Unlit/Color")
+                         ?? Shader.Find("Standard");
+            if (shader == null) return null;
             var m = new Material(shader);
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
             if (m.HasProperty("_Color")) m.SetColor("_Color", color);
@@ -284,10 +291,10 @@ namespace TownPrototype
             }
             if (transparent)
             {
-                m.SetFloat("_Surface", 1f);
-                m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                m.SetInt("_ZWrite", 0);
+                if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 1f);
+                if (m.HasProperty("_SrcBlend")) m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                if (m.HasProperty("_DstBlend")) m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                if (m.HasProperty("_ZWrite")) m.SetInt("_ZWrite", 0);
                 m.renderQueue = 3000;
             }
             return m;

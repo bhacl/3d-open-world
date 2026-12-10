@@ -48,7 +48,8 @@ namespace TownPrototype
         public static bool IsTouchDevice()
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
-            return TownPrototype_EnableTouchCanvas() != 0;
+            try { return TownPrototype_EnableTouchCanvas() != 0; }
+            catch (Exception) { return Application.isMobilePlatform; }
 #else
             return Application.isMobilePlatform;
 #endif

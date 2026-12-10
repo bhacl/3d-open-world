@@ -755,5 +755,22 @@ namespace TownPrototype.Tests
                 GraphicsQualityManager.SetTargetFrameRate(prevFps, save: false);
             }
         }
+
+        [Test]
+        public void GraphicsSettings_AlwaysIncludesRuntimeShaders_ForWebGLBuildSafety()
+        {
+            var gsAsset = UnityEditor.AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0];
+            var so = new UnityEditor.SerializedObject(gsAsset);
+            var arr = so.FindProperty("m_AlwaysIncludedShaders");
+            var included = new HashSet<string>();
+            for (int i = 0; i < arr.arraySize; i++)
+            {
+                var sh = arr.GetArrayElementAtIndex(i).objectReferenceValue as Shader;
+                if (sh != null) included.Add(sh.name);
+            }
+            Assert.IsTrue(included.Contains("TownPrototype/ChibiToon"), "ChibiToon must be in AlwaysIncludedShaders so WebGL never strips it");
+            Assert.IsTrue(included.Contains("Universal Render Pipeline/Unlit"), "URP Unlit must be in AlwaysIncludedShaders so QuestWaypointView never fails on WebGL");
+            Assert.IsTrue(included.Contains("Universal Render Pipeline/Lit"), "URP Lit must be in AlwaysIncludedShaders for runtime fallback");
+        }
     }
 }

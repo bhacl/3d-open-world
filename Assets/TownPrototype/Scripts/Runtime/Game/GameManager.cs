@@ -106,7 +106,7 @@ namespace TownPrototype
             FindReferences();
             EnsureUiInputActions();
             EnsureRuntimeOverlays();
-            BatchStaticEnvironment();
+            try { BatchStaticEnvironment(); } catch (Exception ex) { Debug.LogWarning("[TownPrototype] Static batching skipped: " + ex.Message); }
             if (dialogue == null) dialogue = gameObject.AddComponent<DialogueController>();
             dialogue.Bind(this, dialogueWindow);
             if (player != null && player.GetComponent<PlayerCombat>() == null)
@@ -148,8 +148,8 @@ namespace TownPrototype
             GameLocalization.ApplyFontToHierarchy(hudCanvas.transform);
 
             vitalsView = PlayerVitalsView.Create(hudCanvas.transform);
-            fpsCounterView = FpsCounterView.Create(hudCanvas.transform);
-            waypointView = QuestWaypointView.Create(hudCanvas.transform);
+            try { fpsCounterView = FpsCounterView.Create(hudCanvas.transform); } catch (Exception ex) { Debug.LogException(ex); }
+            try { waypointView = QuestWaypointView.Create(hudCanvas.transform); } catch (Exception ex) { Debug.LogException(ex); }
             inventoryView = InventoryView.Create(hudCanvas.transform);
             inventoryView.Bind(() => { Session.RaiseChanged(); ApplyWorld(false); });
             shopView = ShopView.Create(hudCanvas.transform);
@@ -180,14 +180,22 @@ namespace TownPrototype
                 () => aiSettingsView.Show(AiConfig),
                 OnHomeQuit);
             if (TouchControlsView.IsTouchDevice())
-            {
-                TouchControls = TouchControlsView.Create(hudCanvas.transform);
-                touchInteractor = player != null ? player.GetComponent<PlayerInteractor>() : null;
-                if (dialogueWindow != null) dialogueWindow.FitTouchWidth();
-                if (questLog != null) questLog.RefreshLabels();
-            }
+                ActivateTouchControls();
             viewportAdapter = ResponsiveViewportAdapter.Attach(hudCanvas);
             viewportAdapter?.BindHudElements(dateDisplay, vitalsView, questLog, controlsHelp);
+        }
+
+        void ActivateTouchControls()
+        {
+            if (TouchControls != null || hudCanvas == null) return;
+            TouchControls = TouchControlsView.Create(hudCanvas.transform);
+            touchInteractor = player != null ? player.GetComponent<PlayerInteractor>() : null;
+            if (dialogueWindow != null) dialogueWindow.FitTouchWidth();
+            if (questLog != null) questLog.RefreshLabels();
+            if (controlsHelp != null) controlsHelp.gameObject.SetActive(false);
+            if (homeScreen != null && homeScreen.IsOpen) homeScreen.transform.SetAsLastSibling();
+            if (pauseMenu != null && pauseMenu.IsOpen) pauseMenu.transform.SetAsLastSibling();
+            viewportAdapter?.Refresh(force: true);
         }
 
         void BatchStaticEnvironment()
@@ -395,6 +403,13 @@ namespace TownPrototype
         void Update()
         {
             if (!IsReady) return;
+            // Fallback: if a mobile browser spoofed desktop UA, activate touch controls on the very first screen touch.
+            if (TouchControls == null &&
+                UnityEngine.InputSystem.Touchscreen.current != null &&
+                UnityEngine.InputSystem.Touchscreen.current.primaryTouch.press.isPressed)
+            {
+                ActivateTouchControls();
+            }
             if (InHomeScreen)
             {
                 if (TouchControls != null) TouchControls.Show(false, false, false, false, false);

@@ -131,10 +131,18 @@ namespace TownPrototype
             blade.transform.SetParent(slashVisual.transform, false);
             blade.transform.localPosition = new Vector3(0f, 0f, 0.72f);
             blade.transform.localScale = new Vector3(0.09f, 0.05f, 1.15f);
-            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            var mat = new Material(shader) { color = new Color(0.78f, 0.60f, 0.38f) };
+            var shader = Shader.Find("TownPrototype/ChibiToon")
+                         ?? Shader.Find("Universal Render Pipeline/Lit")
+                         ?? Shader.Find("Sprites/Default")
+                         ?? Shader.Find("UI/Default")
+                         ?? Shader.Find("Standard");
             bladeRenderer = blade.GetComponent<MeshRenderer>();
-            bladeRenderer.sharedMaterial = mat;
+            if (shader != null)
+            {
+                var mat = new Material(shader) { color = new Color(0.78f, 0.60f, 0.38f) };
+                if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", new Color(0.78f, 0.60f, 0.38f));
+                bladeRenderer.sharedMaterial = mat;
+            }
 
             slashVisual.SetActive(false);
         }
