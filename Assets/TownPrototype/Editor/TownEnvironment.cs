@@ -198,11 +198,6 @@ namespace TownPrototype.EditorTools
         static void PlayerCottage(Transform root)
         {
             Cottage(root, "Cottage_Player", new Vector3(-24f, 0f, 9f), 0f, 7f, 5f, 3f, new[] { -2.1f, 2.1f }, 0f, true, 0.44f, Pal.RoofSky, Pal.RoofSkyDark, Pal.Wall);
-            var door = Kit.Group("SleepAtHome", root, new Vector3(-24f, 0f, 5.8f));
-            var i = door.AddComponent<Interactable>();
-            i.kind = InteractionKind.Sleep;
-            i.promptText = "Sleep until morning  <size=22>(your cottage)</size>";
-            i.radius = 1.8f;
             var yard = Kit.Group("PlayerYard", root).transform;
             Bush(yard, new Vector3(-26.6f, 0f, 5.9f), 0.9f, Pal.LeafA);
             Bush(yard, new Vector3(-21.4f, 0f, 5.9f), 0.8f, Pal.LeafC);

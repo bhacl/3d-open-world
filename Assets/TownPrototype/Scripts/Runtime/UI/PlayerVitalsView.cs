@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace TownPrototype
 {
-    /// <summary>Compact player HP, Stamina, Weapon and Mount status bar under the date display.</summary>
+    /// <summary>Compact cozy HP, Stamina, Weapon and Mount status card nested cleanly under DateDisplay.</summary>
     public class PlayerVitalsView : MonoBehaviour
     {
         GameObject rootPanel;
@@ -22,7 +22,7 @@ namespace TownPrototype
         public static PlayerVitalsView Create(Transform canvasRoot)
         {
             var go = RuntimeUiFactory.Node("UI_PlayerVitals", canvasRoot);
-            RuntimeUiFactory.Place(go, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -184f), new Vector2(430f, 88f));
+            RuntimeUiFactory.Place(go, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(34f, -128f), new Vector2(380f, 76f));
             var view = go.AddComponent<PlayerVitalsView>();
             view.Build();
             return view;
@@ -41,31 +41,31 @@ namespace TownPrototype
         {
             rootPanel = RuntimeUiFactory.Node("Panel", transform);
             RuntimeUiFactory.Stretch(rootPanel, Vector2.zero, Vector2.zero);
-            RuntimeUiFactory.Panel(rootPanel, RuntimeUiFactory.Parchment, raycast: false);
+            RuntimeUiFactory.ApplyStorybookCard(rootPanel, RuntimeUiFactory.Parchment, RuntimeUiFactory.BorderWarm, raycast: false, shadow: true);
 
             var hpBg = RuntimeUiFactory.Node("HpBg", rootPanel.transform);
-            RuntimeUiFactory.Place(hpBg, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -14f), new Vector2(398f, 20f));
-            RuntimeUiFactory.Panel(hpBg, new Color(0.28f, 0.21f, 0.17f, 0.45f), raycast: false, shadow: false);
+            RuntimeUiFactory.Place(hpBg, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(14f, -11f), new Vector2(352f, 22f));
+            RuntimeUiFactory.Panel(hpBg, new Color(0.28f, 0.20f, 0.16f, 0.36f), raycast: false, shadow: false);
 
             var hpGo = RuntimeUiFactory.Node("HpFill", hpBg.transform);
             RuntimeUiFactory.Stretch(hpGo, Vector2.zero, Vector2.zero);
-            RuntimeUiFactory.Panel(hpGo, new Color(0.76f, 0.24f, 0.21f, 1f), raycast: false, shadow: false);
+            RuntimeUiFactory.Panel(hpGo, RuntimeUiFactory.BrickRed, raycast: false, shadow: false);
             hpFill = (RectTransform)hpGo.transform;
 
-            hpText = RuntimeUiFactory.Label(hpBg.transform, "HpLabel", "HP 100/100", 15, RuntimeUiFactory.Cream, TextAnchor.MiddleCenter, FontStyle.Bold);
+            hpText = RuntimeUiFactory.Label(hpBg.transform, "HpLabel", "生命 100/100", 14, RuntimeUiFactory.Cream, TextAnchor.MiddleCenter, FontStyle.Bold);
             RuntimeUiFactory.Stretch(hpText.gameObject, Vector2.zero, Vector2.zero);
 
             var staBg = RuntimeUiFactory.Node("StaBg", rootPanel.transform);
-            RuntimeUiFactory.Place(staBg, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -40f), new Vector2(398f, 12f));
-            RuntimeUiFactory.Panel(staBg, new Color(0.28f, 0.21f, 0.17f, 0.35f), raycast: false, shadow: false);
+            RuntimeUiFactory.Place(staBg, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(14f, -38f), new Vector2(352f, 10f));
+            RuntimeUiFactory.Panel(staBg, new Color(0.28f, 0.20f, 0.16f, 0.28f), raycast: false, shadow: false);
 
             var staGo = RuntimeUiFactory.Node("StaFill", staBg.transform);
             RuntimeUiFactory.Stretch(staGo, Vector2.zero, Vector2.zero);
-            RuntimeUiFactory.Panel(staGo, new Color(0.27f, 0.62f, 0.36f, 1f), raycast: false, shadow: false);
+            RuntimeUiFactory.Panel(staGo, RuntimeUiFactory.ForestGreen, raycast: false, shadow: false);
             staFill = (RectTransform)staGo.transform;
 
-            statusText = RuntimeUiFactory.Label(rootPanel.transform, "Status", "", 17, RuntimeUiFactory.WoodBrown, TextAnchor.MiddleLeft);
-            RuntimeUiFactory.Place(statusText.gameObject, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 8f), new Vector2(398f, 24f));
+            statusText = RuntimeUiFactory.Label(rootPanel.transform, "Status", "", 15, RuntimeUiFactory.WoodBrown, TextAnchor.MiddleLeft, FontStyle.Bold);
+            RuntimeUiFactory.Place(statusText.gameObject, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(14f, 5f), new Vector2(352f, 20f));
 
             GameLocalization.ApplyFontToHierarchy(transform);
         }
@@ -93,7 +93,7 @@ namespace TownPrototype
             {
                 if (hpFill != null) hpFill.anchorMax = new Vector2(hpPct, 1f);
                 if (hpText != null)
-                    hpText.text = isZh ? $"生命 {w.playerHp}/{w.playerMaxHp}" : $"HP {w.playerHp}/{w.playerMaxHp}";
+                    hpText.text = isZh ? $"♥ 生命 {w.playerHp}/{w.playerMaxHp}" : $"♥ HP {w.playerHp}/{w.playerMaxHp}";
             }
 
             if (!hasRendered || staBucket != lastStaBucket)
@@ -106,10 +106,10 @@ namespace TownPrototype
                 if (statusText != null)
                 {
                     string weapon = TownDatabase.ItemName(weaponId);
-                    string mountStr = mounted
-                        ? (isTouch ? GameLocalization.T("Mounted", "骑乘中") : GameLocalization.T("Mounted (M dismount)", "骑乘中（按 M 下马）"))
-                        : (isTouch ? GameLocalization.T("Ready", "探索中") : GameLocalization.T("M: Mount · I: Bag", "M 坐骑 · I 背包"));
-                    statusText.text = $"{weapon}  ·  {mountStr}";
+                    string stateStr = mounted
+                        ? GameLocalization.T("Riding Pony", "骑乘小马中")
+                        : GameLocalization.T("On Foot", "步行探索中");
+                    statusText.text = $"{weapon}  ·  {stateStr}";
                 }
             }
 

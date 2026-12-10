@@ -38,7 +38,7 @@ namespace TownPrototype
         RectTransform safeArea, stickZone, stickBase, thumb, topBar, actionCluster;
         Image stickBaseImg, thumbImg, interactBg, mountBg;
         Text interactLabel, mountLabel;
-        GameObject gameplay, dialogue, continueButton, reportClose, tapAdvanceOverlay;
+        GameObject gameplay, dialogue, reportClose;
         Button interactButton, fullscreenButton;
 
         Vector2 move, lookDelta, stickRestPos;
@@ -252,8 +252,6 @@ namespace TownPrototype
             // Dialogue touch overlay: keep clean (dialogue card itself is tappable to advance; left joystick moves away to close).
             dialogue = RuntimeUiFactory.Node("Dialogue", safeArea);
             RuntimeUiFactory.Stretch(dialogue, Vector2.zero, Vector2.zero);
-            tapAdvanceOverlay = null;
-            continueButton = null;
 
             reportClose = AddTopCustomPill(safeArea, "Close", "关闭晨报", () => TriggerAction(TouchAction.Cancel), CircleAttackBg).gameObject;
             RuntimeUiFactory.Place(reportClose, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-28f, -28f), new Vector2(170f, 64f));

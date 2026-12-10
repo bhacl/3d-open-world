@@ -42,6 +42,7 @@ namespace TownPrototype
         AudioClip clipFootstep;
         AudioClip clipHoofstep;
         AudioClip clipMount;
+        AudioClip clipDoor;
 
         float lastClickTime = -1f;
         float lastBlipTime = -1f;
@@ -116,6 +117,7 @@ namespace TownPrototype
             clipFootstep = BuildSoftStep("SFX_Step", 155f, 0.055f, 0.14f);
             clipHoofstep = BuildSoftStep("SFX_Hoof", 230f, 0.065f, 0.18f);
             clipMount = BuildTwoToneChime("SFX_Mount", 440f, 659.25f, 0.07f, 0.22f, 0.28f);
+            clipDoor = BuildTwoToneChime("SFX_Door", 293.66f, 392.00f, 0.06f, 0.18f, 0.30f);
         }
 
         static void EnsureAudioListener()
@@ -211,6 +213,13 @@ namespace TownPrototype
             if (!CanPlay() || instance.clipMount == null) return;
             instance.worldSource.pitch = mounting ? 1.06f : 0.88f;
             instance.worldSource.PlayOneShot(instance.clipMount, 0.72f);
+        }
+
+        public static void PlayDoor()
+        {
+            if (!CanPlay() || instance.clipDoor == null) return;
+            instance.uiSource.pitch = UnityEngine.Random.Range(0.95f, 1.05f);
+            instance.uiSource.PlayOneShot(instance.clipDoor, 0.76f);
         }
 
         static bool CanPlay()

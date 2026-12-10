@@ -4,7 +4,7 @@ using UnityEngine;
 namespace TownPrototype
 {
     /// <summary>Animation modes. Keep the existing order: the number is sent to an Animator's "Activity" parameter.</summary>
-    public enum AnimMode { Idle, Walk, Hammer, Work, Sweep, Water, Read, Talk, Worried, Proud, Eat, Hoe, File, Dig, Prune, Graft, Ledger, Post, Carry }
+    public enum AnimMode { Idle, Walk, Hammer, Work, Sweep, Water, Read, Talk, Worried, Proud, Eat, Hoe, File, Dig, Prune, Graft, Ledger, Post, Carry, Ride }
 
     /// <summary>
     /// Procedural animation for the low-poly residents. It drives child transforms named Rig_Body, Rig_Head,
@@ -54,6 +54,8 @@ namespace TownPrototype
         public AnimMode Mode => mode;
         public Transform HandSocket => handSocket;
         public Transform HandSocketL => handSocketL;
+        /// <summary>Applied on top of rootRestPos (used when seated on a pony mount so UpdateReach never overwrites it).</summary>
+        [NonSerialized] public Vector3 seatOffset;
 
         AnimMode mode = AnimMode.Idle;
         float speedFactor = 1f;
@@ -221,7 +223,7 @@ namespace TownPrototype
             public float bodyX, bodyY, bodyZ, bob, hipX;
             public float headX, headY, headZ;
             public float aLX, aLZ, aRX, aRZ;
-            public float lLX, lRX;
+            public float lLX, lRX, lLZ, lRZ;
             public Quaternion armL, armR;
             // Work-target solving.
             public bool solveR, solveL;
@@ -585,6 +587,26 @@ namespace TownPrototype
                     p.smile = 0.8f;
                     break;
                 }
+                case AnimMode.Ride:
+                {
+                    float c = time * 8.5f * Mathf.Clamp(speedFactor, 0.35f, 1.8f);
+                    p.bob = Mathf.Abs(Mathf.Sin(c)) * 0.045f;
+                    p.bodyX = 6f + Mathf.Sin(c) * 2.5f;
+                    p.headX = -4f;
+                    p.headY = Mathf.Sin(time * 0.9f) * 8f;
+                    // Straddle cleanly over the saddle sides so chibi boots never clip into the pony torso!
+                    p.lLX = -58f;
+                    p.lRX = -58f;
+                    p.lLZ = -32f;
+                    p.lRZ = 32f;
+                    // Hold reins gently forward
+                    p.aLX = -44f + Mathf.Sin(c) * 4f;
+                    p.aRX = -44f + Mathf.Sin(c) * 4f;
+                    p.aLZ = 12f;
+                    p.aRZ = -12f;
+                    p.smile = 0.9f;
+                    break;
+                }
             }
         }
 
@@ -613,7 +635,7 @@ namespace TownPrototype
                 wanted = Vector3.ClampMagnitude(reachShift + parentDelta, maxReachStep);
             }
             reachShift = Vector3.MoveTowards(reachShift, wanted, 1.2f * dt);
-            transform.localPosition = rootRestPos + reachShift;
+            transform.localPosition = rootRestPos + seatOffset + reachShift;
         }
 
         void ApplyBody(PoseFrame p, float w)
@@ -623,8 +645,8 @@ namespace TownPrototype
                 body.localRotation = Quaternion.Slerp(fromBody, bodyRest * Quaternion.Euler(p.bodyX, p.bodyY, p.bodyZ), w);
                 body.localPosition = Vector3.Lerp(fromBodyPos, bodyRestPos + new Vector3(p.hipX, p.bob, 0f), w);
             }
-            if (legL) legL.localRotation = Quaternion.Slerp(fromLegL, legLRest * Quaternion.Euler(p.lLX, 0f, 0f), w);
-            if (legR) legR.localRotation = Quaternion.Slerp(fromLegR, legRRest * Quaternion.Euler(p.lRX, 0f, 0f), w);
+            if (legL) legL.localRotation = Quaternion.Slerp(fromLegL, legLRest * Quaternion.Euler(p.lLX, 0f, p.lLZ), w);
+            if (legR) legR.localRotation = Quaternion.Slerp(fromLegR, legRRest * Quaternion.Euler(p.lRX, 0f, p.lRZ), w);
         }
 
         void ComputeArms(ref PoseFrame p, float time)

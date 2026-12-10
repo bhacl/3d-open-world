@@ -134,21 +134,25 @@ namespace TownPrototype
             if (vitalsRect != null)
             {
                 vitalsRect.localScale = Vector3.one * hudScale;
-                float vitalsY = baseDatePos.y - padTop - (146f * hudScale);
+                float vitalsY = baseDatePos.y - padTop - (100f * hudScale);
                 vitalsRect.anchoredPosition = new Vector2(baseVitalsPos.x + padLeft, vitalsY);
+            }
+            var fpsView = GetComponentInChildren<FpsCounterView>(true);
+            if (fpsView != null && fpsView.transform is RectTransform fpsRt)
+            {
+                fpsRt.localScale = Vector3.one * hudScale;
+                float fpsY = baseDatePos.y - padTop - (184f * hudScale);
+                fpsRt.anchoredPosition = new Vector2(baseDatePos.x + padLeft, fpsY);
             }
             if (questRect != null)
             {
                 questRect.localScale = Vector3.one * hudScale;
                 questRect.anchoredPosition = new Vector2(baseQuestPos.x - padRight, baseQuestPos.y - padTop);
             }
-            // Hide desktop keyboard cheat-sheet hint & pill on touch devices so they never clash with the left joystick.
+            // Hide desktop keyboard dock & hint on touch devices so they never clash with the left joystick.
             if (controlsHelpRect != null && touchMode)
             {
-                var hint = controlsHelpRect.Find("Hint");
-                if (hint != null && hint.gameObject.activeSelf) hint.gameObject.SetActive(false);
-                var pill = controlsHelpRect.Find("HintPillBg");
-                if (pill != null && pill.gameObject.activeSelf) pill.gameObject.SetActive(false);
+                if (controlsHelpRect.gameObject.activeSelf) controlsHelpRect.gameObject.SetActive(false);
             }
         }
     }

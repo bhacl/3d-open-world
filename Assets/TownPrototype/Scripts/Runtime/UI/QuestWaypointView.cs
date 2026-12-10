@@ -21,9 +21,9 @@ namespace TownPrototype
 
         RectTransform canvasRect;
         RectTransform markerRoot, markerArrowPivot;
-        Image markerBadgeBg, markerArrowImg, barAccent;
-        Text markerIconText, markerDistText, barText;
-        GameObject markerGo, barGo;
+        Image markerBadgeBg, markerArrowImg;
+        Text markerIconText, markerDistText;
+        GameObject markerGo;
 
         // World-space 3D visuals
         Transform worldBeaconRoot, beaconDiamond, beaconRing, beaconBeam;
@@ -38,7 +38,6 @@ namespace TownPrototype
         QuestWaypointTarget activeTarget;
         int activeCount;
         int lastDistRounded = -1;
-        string lastBarText;
 
         static Sprite ArrowSprite
         {
@@ -145,38 +144,15 @@ namespace TownPrototype
             markerArrowImg.color = MainGold;
             markerArrowImg.raycastTarget = false;
 
-            // Crisp pill label under the badge showing distance & short name
+            // Crisp pill label under the badge showing live distance
             var pillGo = RuntimeUiFactory.Node("DistPill", markerRoot);
-            RuntimeUiFactory.Place(pillGo, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, 18f), new Vector2(200f, 30f));
-            RuntimeUiFactory.Panel(pillGo, new Color(0.15f, 0.11f, 0.08f, 0.84f), raycast: false, shadow: false);
-            markerDistText = RuntimeUiFactory.Label(pillGo.transform, "Text", "", 17, RuntimeUiFactory.Cream, TextAnchor.MiddleCenter, FontStyle.Bold);
+            RuntimeUiFactory.Place(pillGo, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, 18f), new Vector2(118f, 28f));
+            RuntimeUiFactory.Panel(pillGo, RuntimeUiFactory.DarkGlass, raycast: false, shadow: false);
+            markerDistText = RuntimeUiFactory.Label(pillGo.transform, "Text", "", 16, RuntimeUiFactory.Cream, TextAnchor.MiddleCenter, FontStyle.Bold);
             markerDistText.horizontalOverflow = HorizontalWrapMode.Overflow;
             RuntimeUiFactory.Stretch(markerDistText.gameObject, new Vector2(8f, 0f), new Vector2(-8f, 0f));
 
-            // 2. Clickable tracking bar (bottom-center on desktop, or cleanly tucked under top-right Quest tracker so touch users can tap to switch quests!)
-            barGo = RuntimeUiFactory.Node("WaypointTrackBar", transform);
-            RuntimeUiFactory.Place(barGo, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-36f, -196f), new Vector2(440f, 46f));
-            var barBg = RuntimeUiFactory.Panel(barGo, new Color(0.18f, 0.13f, 0.10f, 0.84f), raycast: true, shadow: true);
-            var barBtn = barGo.AddComponent<Button>();
-            barBtn.targetGraphic = barBg;
-            barBtn.navigation = new Navigation { mode = Navigation.Mode.None };
-            barBtn.onClick.AddListener(CycleTarget);
-
-            var dotGo = RuntimeUiFactory.Node("Dot", barGo.transform);
-            RuntimeUiFactory.Place(dotGo, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(22f, 0f), new Vector2(16f, 16f));
-            barAccent = dotGo.AddComponent<Image>();
-            barAccent.sprite = ResponsiveViewportAdapter.CircleSprite;
-            barAccent.color = MainGold;
-            barAccent.raycastTarget = false;
-
-            barText = RuntimeUiFactory.Label(barGo.transform, "Label", "", 18, RuntimeUiFactory.Cream, TextAnchor.MiddleLeft, FontStyle.Bold);
-            barText.resizeTextForBestFit = true;
-            barText.resizeTextMinSize = 13;
-            barText.resizeTextMaxSize = 18;
-            RuntimeUiFactory.Stretch(barText.gameObject, new Vector2(40f, 4f), new Vector2(-12f, -4f));
-
             markerGo.SetActive(false);
-            barGo.SetActive(false);
             ApplyFonts();
         }
 
@@ -326,16 +302,17 @@ namespace TownPrototype
         void HideAllVisuals()
         {
             if (markerGo != null && markerGo.activeSelf) markerGo.SetActive(false);
-            if (barGo != null && barGo.activeSelf) barGo.SetActive(false);
             if (worldBeaconRoot != null && worldBeaconRoot.gameObject.activeSelf) worldBeaconRoot.gameObject.SetActive(false);
             if (footArrowRoot != null && footArrowRoot.gameObject.activeSelf) footArrowRoot.gameObject.SetActive(false);
+            var gm = GameManager.Instance;
+            if (gm != null && gm.questLog != null) gm.questLog.SetGuidance(false, string.Empty, MainGold, null);
         }
 
         void LateUpdate()
         {
             var gm = GameManager.Instance;
             if (!visible || gm == null || !gm.IsReady || gm.Session == null || gm.InHomeScreen || gm.IsPausedOrMenu ||
-                (gm.Dialogue != null && gm.Dialogue.IsOpen))
+                gm.IsIndoors || (gm.Dialogue != null && gm.Dialogue.IsOpen))
             {
                 HideAllVisuals();
                 return;
@@ -345,7 +322,7 @@ namespace TownPrototype
             var all = QuestWaypointResolver.GetAllActiveTargets(w);
             activeCount = all.Count;
             activeTarget = QuestWaypointResolver.PickActiveTarget(w, preferredTargetId);
-            if (activeTarget == null || !TryResolveWorldPosition(activeTarget, gm.Player != null ? gm.Player.transform.position : Vector3.zero, out Vector3 worldPos, out bool isNpc))
+            if (activeTarget == null || !TryResolveWorldPosition(w, activeTarget, gm.Player != null ? gm.Player.transform.position : Vector3.zero, out Vector3 worldPos, out bool isNpc))
             {
                 HideAllVisuals();
                 return;
@@ -397,20 +374,15 @@ namespace TownPrototype
             // 3. Update screen-space / edge-clamped HUD waypoint cursor (comfortably above NPC name tags)
             UpdateScreenMarker(worldPos + Vector3.up * (isNpc ? 3.25f : 2.10f), dist);
 
-            // 4. Update clickable tracking bar under top-right quest card
-            if (barGo != null)
+            // 4. Push live target guidance directly into the unified QuestLogView card (zero duplicate floating bars!)
+            if (gm.questLog != null)
             {
-                barGo.SetActive(true);
                 bool isTouch = gm.TouchControls != null;
                 string switchHint = activeCount > 1
-                    ? (isTouch ? GameLocalization.T(" · Tap to switch", " · 点按切换") : GameLocalization.T(" · [G] Next", " · [G] 切换"))
+                    ? (isTouch ? GameLocalization.T(" · Tap to switch", " · 点按切换") : GameLocalization.T(" · [G] Next", " · [G]切换"))
                     : string.Empty;
-                string nextBarText = $"{activeTarget.actionHint} ({Mathf.RoundToInt(dist)}m){switchHint}";
-                if (nextBarText != lastBarText)
-                {
-                    barText.text = nextBarText;
-                    lastBarText = nextBarText;
-                }
+                string nextBarText = $"{activeTarget.actionHint} · {Mathf.RoundToInt(dist)}m{switchHint}";
+                gm.questLog.SetGuidance(true, nextBarText, activeTarget.isMainQuest ? MainGold : SideMint, CycleTarget);
             }
         }
 
@@ -426,7 +398,6 @@ namespace TownPrototype
                 markerIconText.color = c;
                 markerIconText.text = isMain ? "★" : "◆";
             }
-            if (barAccent != null) barAccent.color = c;
             if (beaconMat != null)
             {
                 if (beaconMat.HasProperty("_BaseColor")) beaconMat.SetColor("_BaseColor", c);
@@ -499,7 +470,7 @@ namespace TownPrototype
             }
         }
 
-        static bool TryResolveWorldPosition(QuestWaypointTarget t, Vector3 playerPos, out Vector3 worldPos, out bool isNpc)
+        static bool TryResolveWorldPosition(WorldState w, QuestWaypointTarget t, Vector3 playerPos, out Vector3 worldPos, out bool isNpc)
         {
             worldPos = Vector3.zero;
             isNpc = false;
@@ -555,6 +526,8 @@ namespace TownPrototype
                 {
                     if (inter == null || inter.kind != InteractionKind.Gather || inter.GatherNode == null) continue;
                     if (inter.GatherNode.itemId != "timber" || !inter.gameObject.activeInHierarchy) continue;
+                    // CRITICAL FIX: Skip already-gathered stumps so the cursor immediately jumps to the next available pine pile!
+                    if (w != null && !inter.GatherNode.CanGather(w)) continue;
                     float d = Vector3.Distance(playerPos, inter.Position);
                     if (d < bestDist)
                     {
@@ -564,6 +537,13 @@ namespace TownPrototype
                     }
                 }
                 if (found) return true;
+                // If all West Wilds timber piles were already chopped today, guide to Otto's Shop where timber can be purchased!
+                var shopAnchor = LocationAnchor.Find("shop");
+                if (shopAnchor != null)
+                {
+                    worldPos = shopAnchor.transform.position;
+                    return true;
+                }
             }
 
             // Fallback to LocationAnchor by targetId or fallbackLocationId

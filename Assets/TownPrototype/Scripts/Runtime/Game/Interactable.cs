@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace TownPrototype
 {
-    public enum InteractionKind { Talk, Pickup, Sleep, NoticeBoard, Inspect, Craft, FarmPlot, Gather, Mount, BridgeRepair }
+    public enum InteractionKind { Talk, Pickup, Sleep, NoticeBoard, Inspect, Craft, FarmPlot, Gather, Mount, BridgeRepair, EnterInterior, ExitInterior, ShopCounter }
 
     /// <summary>Anything the player can press E on. The nearest available one in front of the player is chosen.</summary>
     public class Interactable : MonoBehaviour
@@ -88,9 +88,28 @@ namespace TownPrototype
                     return w != null && w.HasItem("bridge_kit")
                         ? GameLocalization.T("Repair the East Bridge! (Use Bridge Repair Kit)", "修复东桥！（使用桥梁修缮组件）")
                         : GameLocalization.T("Inspect broken East Bridge (needs Bridge Repair Kit)", "查看断掉的东桥（需要桥梁修缮组件）");
+                case InteractionKind.EnterInterior:
+                    return InteriorEnterPrompt(targetId);
+                case InteractionKind.ExitInterior:
+                    return GameLocalization.T("Step outside (Return to Town)", "走出房间（返回暖阳小镇）");
+                case InteractionKind.ShopCounter:
+                    return targetId == "hugo"
+                        ? GameLocalization.T("Order warm food & drinks (Inn Counter)", "在旅店柜台点餐 / 购买食物")
+                        : GameLocalization.T("Browse Otto's Store Counter", "在杂货铺柜台选购商品");
                 default:
                     if (!string.IsNullOrEmpty(promptText)) return GameLocalization.IsChinese ? LocalizeInspectPrompt(promptText) : promptText;
                     return GameLocalization.T("Look", "查看");
+            }
+        }
+
+        static string InteriorEnterPrompt(string interiorId)
+        {
+            switch (interiorId)
+            {
+                case "player_cottage": return GameLocalization.T("Enter Your Cottage (Bed & Workbench inside)", "进入主角小屋（屋内可睡觉/制作）");
+                case "otto_shop": return GameLocalization.T("Enter Otto's General Store", "进入奥托杂货铺");
+                case "cozy_inn": return GameLocalization.T("Enter Antler & Hearth Inn", "进入暖阳旅店");
+                default: return GameLocalization.T("Enter Room", "进入房间");
             }
         }
 

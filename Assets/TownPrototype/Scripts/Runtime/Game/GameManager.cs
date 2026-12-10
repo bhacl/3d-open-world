@@ -43,6 +43,7 @@ namespace TownPrototype
         public AiContentConfig AiConfig { get; private set; }
         public bool IsReady { get; private set; }
         public bool IsBusy { get; private set; }
+        public bool IsIndoors { get; private set; }
         internal TouchControlsView TouchControls { get; private set; }
         public bool InHomeScreen => homeScreen != null && homeScreen.IsOpen;
         public bool AnyGameplayOverlayOpen =>
@@ -87,6 +88,7 @@ namespace TownPrototype
         bool cursorLocked;
         GUIStyle debugStyle;
         bool hasStartedGameplay;
+        string currentInteriorId;
 
         void Awake()
         {
@@ -330,6 +332,8 @@ namespace TownPrototype
             if (pauseMenu != null) pauseMenu.Hide();
             if (questLog != null) questLog.SetOpen(false);
             if (morningReport != null) morningReport.Hide();
+            IsIndoors = false;
+            currentInteriorId = null;
             if (cameraRig != null) cameraRig.HomeOrbitMode = true;
             SetHudVisible(false);
             if (homeScreen != null) homeScreen.Show();
@@ -399,6 +403,18 @@ namespace TownPrototype
         {
             CloseGameplayOverlays();
             if (craftingView != null) craftingView.Open();
+        }
+
+        public void CycleWaypointFromUi()
+        {
+            if (waypointView != null) waypointView.CycleTarget();
+        }
+
+        public void OpenPauseMenuFromUi()
+        {
+            if (pauseMenu == null || IsBusy) return;
+            if (pauseMenu.IsOpen) pauseMenu.Hide();
+            else pauseMenu.Show();
         }
 
         public void OpenAiCallLogs()
@@ -775,7 +791,92 @@ namespace TownPrototype
                         ShowToast(bridgeMsg);
                     }
                     break;
+                case InteractionKind.EnterInterior:
+                    StartCoroutine(InteriorTransitionRoutine(enter: true, interiorId: target.targetId));
+                    break;
+                case InteractionKind.ExitInterior:
+                    StartCoroutine(InteriorTransitionRoutine(enter: false, interiorId: target.targetId));
+                    break;
+                case InteractionKind.ShopCounter:
+                    TownAudioManager.PlayUiClick();
+                    OpenShop(string.IsNullOrEmpty(target.targetId) ? "otto" : target.targetId);
+                    break;
             }
+        }
+
+        IEnumerator InteriorTransitionRoutine(bool enter, string interiorId)
+        {
+            if (IsBusy || player == null) yield break;
+            IsBusy = true;
+            TownAudioManager.PlayDoor();
+            if (enter && MountController.Instance != null && MountController.Instance.IsMounted)
+                MountController.Instance.Dismount(player);
+            if (dialogue != null && dialogue.IsOpen) dialogue.Close();
+            CloseGameplayOverlays();
+
+            if (dayTransition != null)
+            {
+                dayTransition.SetText(string.Empty, string.Empty);
+                yield return StartCoroutine(dayTransition.Fade(1f, 0.18f));
+            }
+
+            Vector3 destPos;
+            float destYaw;
+            string toastMsg;
+            if (enter)
+            {
+                IsIndoors = true;
+                currentInteriorId = interiorId;
+                switch (interiorId)
+                {
+                    case "otto_shop":
+                        destPos = new Vector3(14f, 0f, -120.7f);
+                        destYaw = 0f;
+                        toastMsg = GameLocalization.T("Entered Otto's General Store", "进入了 奥托杂货铺");
+                        break;
+                    case "cozy_inn":
+                        destPos = new Vector3(52f, 0f, -120.7f);
+                        destYaw = 0f;
+                        toastMsg = GameLocalization.T("Entered Antler & Hearth Inn", "进入了 暖阳旅店");
+                        break;
+                    default:
+                        destPos = new Vector3(-24f, 0f, -120.7f);
+                        destYaw = 0f;
+                        toastMsg = GameLocalization.T("Entered Your Cozy Cottage (Bed & Workbench inside!)", "进入了 主角小屋（可以在小床睡觉或使用工作台！）");
+                        break;
+                }
+            }
+            else
+            {
+                string from = string.IsNullOrEmpty(interiorId) ? currentInteriorId : interiorId;
+                IsIndoors = false;
+                currentInteriorId = null;
+                switch (from)
+                {
+                    case "otto_shop":
+                        destPos = new Vector3(11.6f, 0f, 4.7f);
+                        destYaw = 180f;
+                        break;
+                    case "cozy_inn":
+                        destPos = new Vector3(22.6f, 0f, -6.2f);
+                        destYaw = 0f;
+                        break;
+                    default:
+                        destPos = new Vector3(-24f, 0f, 4.6f);
+                        destYaw = 180f;
+                        break;
+                }
+                toastMsg = GameLocalization.T("Stepped outside into Sunlit Hollow", "回到了 暖阳小镇");
+            }
+
+            player.Teleport(destPos, destYaw);
+            if (cameraRig != null) cameraRig.ResetView();
+
+            if (dayTransition != null)
+                yield return StartCoroutine(dayTransition.Fade(0f, 0.20f));
+
+            IsBusy = false;
+            ShowToast(toastMsg);
         }
 
         /// <summary>A resident's role today ("Blacksmith" once Rowan takes over, "Hugo and Wren's child").</summary>

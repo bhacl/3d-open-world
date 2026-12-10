@@ -148,6 +148,8 @@ namespace TownPrototype
             if (tagTemplate == null) return null;
             var copy = Instantiate(tagTemplate, area);
             copy.name = "Tag_" + agent.npcId;
+            copy.sizeDelta = new Vector2(310f, 54f);
+            RuntimeUiFactory.Panel(copy.gameObject, RuntimeUiFactory.DarkGlass, raycast: false, shadow: true);
             GameLocalization.ApplyFontToHierarchy(copy);
             tag = new Tag
             {

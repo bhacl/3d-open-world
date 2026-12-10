@@ -20,7 +20,7 @@ namespace TownPrototype.EditorTools
     /// </summary>
     public static class TownSceneBuilder
     {
-        public const int GeneratorVersion = 5;
+        public const int GeneratorVersion = 6;
 
         internal static readonly string[] SectionOrder = { "Systems", "Lighting", "Environment", "Story", "Life", "OpenWorld", "Locations", "Residents", "Player", "Camera", "UI" };
 

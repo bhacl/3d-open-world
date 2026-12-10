@@ -831,5 +831,40 @@ namespace TownPrototype.Tests
                 TouchControlsView.SetTouchMode(prevTouch, save: false);
             }
         }
+
+        [Test]
+        public void InteriorsAndTimberGathering_PromptsAndGatherStateWorkCleanly()
+        {
+            var go = new GameObject("TestDoor");
+            var gGo = new GameObject("TestTimberNode");
+            try
+            {
+                var door = go.AddComponent<Interactable>();
+                door.kind = InteractionKind.EnterInterior;
+                door.targetId = "player_cottage";
+                GameLocalization.SetLanguage(GameLanguage.Chinese, save: false);
+                StringAssert.Contains("进入主角小屋", door.GetPrompt());
+                door.kind = InteractionKind.ExitInterior;
+                StringAssert.Contains("走出房间", door.GetPrompt());
+                door.kind = InteractionKind.ShopCounter;
+                door.targetId = "otto";
+                StringAssert.Contains("柜台", door.GetPrompt());
+
+                var s = NewSession();
+                var node = gGo.AddComponent<GatherNode>();
+                node.nodeId = "gather_west_timber_1";
+                node.itemId = "timber";
+                node.yieldCount = 2;
+                Assert.IsTrue(node.CanGather(s.World));
+                Assert.IsTrue(node.Gather(s.World, out _));
+                Assert.AreEqual(2, s.World.GetItemCount("timber"));
+                Assert.IsFalse(node.CanGather(s.World), "Already gathered stump must report CanGather=false so waypoint skips it");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+                UnityEngine.Object.DestroyImmediate(gGo);
+            }
+        }
     }
 }

@@ -33,9 +33,12 @@ namespace TownPrototype
         {
             activeMount = mounted ? mount : null;
             if (visual != null)
-                visual.transform.localPosition = mounted && mount != null
-                    ? defaultVisualLocalPos + Vector3.up * mount.riderSeatHeight
-                    : defaultVisualLocalPos;
+            {
+                visual.seatOffset = mounted && mount != null
+                    ? new Vector3(0f, mount.riderSeatHeight, mount.riderSeatBackOffset)
+                    : Vector3.zero;
+                visual.transform.localPosition = defaultVisualLocalPos + visual.seatOffset;
+            }
         }
 
         void Start()
@@ -79,7 +82,7 @@ namespace TownPrototype
             }
             if (visual != null)
             {
-                if (activeMount != null) visual.SetMode(AnimMode.Idle, 1f);
+                if (activeMount != null) visual.SetMode(AnimMode.Ride, moving ? Mathf.Clamp(speed / activeMount.mountedWalkSpeed, 0.7f, 1.6f) : 0.35f);
                 else visual.SetMode(moving ? AnimMode.Walk : AnimMode.Idle, moving ? speed / walkSpeed : 1f);
             }
             if (moving && controller.isGrounded)

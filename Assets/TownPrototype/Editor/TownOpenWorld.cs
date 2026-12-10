@@ -30,6 +30,7 @@ namespace TownPrototype.EditorTools
             DynamicEastBridge(t);
             WestWilds(t);
             EastValleyAndRuins(t);
+            TownInteriors.Build(t);
             OuterWorldBounds(t);
 
             foreach (var v in VisibilityGroups) Kit.ApplyInitial(v, day1);
@@ -226,10 +227,11 @@ namespace TownPrototype.EditorTools
             for (int i = 0; i < pineSpots.Length; i++)
                 TownEnvironment.PlantTree(west, pineSpots[i], 1.05f + (i % 3) * 0.2f, leafMats[i % 3]);
 
-            // Gatherable timber, herbs & berries
+            // Gatherable timber, herbs & berries (4 clearly placed timber piles along the West Wilds trail so main quest never feels sparse)
             BuildGatherNode(west, "gather_west_timber_1", "timber", 2, new Vector3(-42f, 0f, 5.2f), GatherVisualKind.Timber);
-            BuildGatherNode(west, "gather_west_timber_2", "timber", 2, new Vector3(-57f, 0f, -5.8f), GatherVisualKind.Timber);
-            BuildGatherNode(west, "gather_west_timber_3", "timber", 2, new Vector3(-72f, 0f, 9.2f), GatherVisualKind.Timber);
+            BuildGatherNode(west, "gather_west_timber_2", "timber", 2, new Vector3(-48.5f, 0f, -3.2f), GatherVisualKind.Timber);
+            BuildGatherNode(west, "gather_west_timber_3", "timber", 2, new Vector3(-57f, 0f, -5.8f), GatherVisualKind.Timber);
+            BuildGatherNode(west, "gather_west_timber_4", "timber", 2, new Vector3(-72f, 0f, 9.2f), GatherVisualKind.Timber);
             BuildGatherNode(west, "gather_west_herb_1", "wild_herb", 2, new Vector3(-47f, 0f, -4.5f), GatherVisualKind.Herb);
             BuildGatherNode(west, "gather_west_herb_2", "wild_herb", 2, new Vector3(-66f, 0f, 11.4f), GatherVisualKind.Herb);
             BuildGatherNode(west, "gather_west_berry_1", "forest_berry", 2, new Vector3(-50f, 0f, 10.5f), GatherVisualKind.Berry);

@@ -30,7 +30,7 @@ namespace TownPrototype
 
             var card = RuntimeUiFactory.Node("Card", panel.transform);
             RuntimeUiFactory.Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(540f, 676f));
-            RuntimeUiFactory.Panel(card, RuntimeUiFactory.Parchment);
+            RuntimeUiFactory.ApplyStorybookCard(card, RuntimeUiFactory.Parchment, RuntimeUiFactory.BorderWarm, raycast: true, shadow: true);
 
             titleText = RuntimeUiFactory.Label(card.transform, "Title", "", 28, RuntimeUiFactory.BrickRed, TextAnchor.MiddleCenter, FontStyle.Bold);
             RuntimeUiFactory.Place(titleText.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(490f, 36f));

@@ -5,58 +5,81 @@ using UnityEngine.UI;
 namespace TownPrototype
 {
     /// <summary>
-    /// Shared uGUI construction helpers matching the warm parchment/wood/ink aesthetic of UiPrefabs.
-    /// Allows new menus (Home Screen, Pause Menu, AI Settings, Inventory, Shop, Crafting, Vitals)
-    /// to work automatically in both freshly generated scenes and existing saved scenes.
+    /// Shared cozy Q-chibi storybook UI factory used by all runtime overlays and restyled HUD cards.
+    /// Provides crisp 9-slice rounded cards, warm caramel borders, candy-bright storybook accents,
+    /// automatic UI click SFX, and consistent typography.
     /// </summary>
     public static class RuntimeUiFactory
     {
-        public static readonly Color Parchment = new Color(0.996f, 0.980f, 0.945f, 0.97f);
-        public static readonly Color ParchmentDark = new Color(0.960f, 0.918f, 0.835f, 1f);
-        public static readonly Color Ink = new Color(0.227f, 0.157f, 0.118f, 1f);
-        public static readonly Color BrickRed = new Color(0.910f, 0.357f, 0.282f, 1f);
-        public static readonly Color WoodBrown = new Color(0.490f, 0.330f, 0.215f, 1f);
-        public static readonly Color Cream = new Color(1.00f, 0.985f, 0.945f, 1f);
-        public static readonly Color ForestGreen = new Color(0.184f, 0.678f, 0.435f, 1f);
-        public static readonly Color SunGold = new Color(0.976f, 0.722f, 0.200f, 1f);
-        public static readonly Color SkyCyan = new Color(0.220f, 0.745f, 0.945f, 1f);
-        public static readonly Color NightBackdrop = new Color(0.10f, 0.12f, 0.18f, 0.56f);
-        public static readonly Color DarkPanel = new Color(0.19f, 0.14f, 0.11f, 0.88f);
+        public static readonly Color Parchment = new Color(1.00f, 0.984f, 0.945f, 0.97f);
+        public static readonly Color ParchmentDark = new Color(0.96f, 0.91f, 0.82f, 1f);
+        public static readonly Color BorderWarm = new Color(0.86f, 0.74f, 0.56f, 0.95f);
+        public static readonly Color Ink = new Color(0.21f, 0.14f, 0.10f, 1f);
+        public static readonly Color BrickRed = new Color(0.95f, 0.39f, 0.34f, 1f);
+        public static readonly Color ForestGreen = new Color(0.18f, 0.76f, 0.51f, 1f);
+        public static readonly Color WoodBrown = new Color(0.46f, 0.34f, 0.25f, 1f);
+        public static readonly Color Cream = new Color(1.00f, 0.99f, 0.95f, 1f);
+        public static readonly Color Gold = new Color(1.00f, 0.73f, 0.19f, 1f);
+        public static readonly Color SkyBlue = new Color(0.29f, 0.72f, 0.95f, 1f);
+        public static readonly Color DarkGlass = new Color(0.15f, 0.11f, 0.08f, 0.82f);
+        public static readonly Color NightBackdrop = new Color(0.11f, 0.08f, 0.06f, 0.62f);
 
         static Sprite cachedRoundedSprite;
+        static Sprite cachedBorderSprite;
 
-        /// <summary>Crisp 9-slice procedural rounded-rectangle sprite so every panel &amp; button looks soft and refined.</summary>
         public static Sprite RoundedRectSprite
         {
             get
             {
                 if (cachedRoundedSprite != null) return cachedRoundedSprite;
-                const int size = 64;
-                const int r = 14;
-                var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
-                {
-                    filterMode = FilterMode.Bilinear,
-                    wrapMode = TextureWrapMode.Clamp,
-                    name = "RuntimeRoundedRectSprite",
-                };
-                var px = new Color32[size * size];
-                for (int y = 0; y < size; y++)
-                {
-                    for (int x = 0; x < size; x++)
-                    {
-                        float dx = Mathf.Max(0f, Mathf.Max(r - x, x - (size - 1 - r)));
-                        float dy = Mathf.Max(0f, Mathf.Max(r - y, y - (size - 1 - r)));
-                        float dist = Mathf.Sqrt(dx * dx + dy * dy);
-                        float alpha = Mathf.Clamp01((r - dist) * 0.9f + 0.5f);
-                        px[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
-                    }
-                }
-                tex.SetPixels32(px);
-                tex.Apply(false, true);
-                cachedRoundedSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0,
-                    SpriteMeshType.FullRect, new Vector4(r, r, r, r));
+                cachedRoundedSprite = CreateRoundedSprite("RuntimeRoundedRect", 96, 22f, strokeOnly: false, strokeWidth: 0f);
                 return cachedRoundedSprite;
             }
+        }
+
+        public static Sprite RoundedBorderSprite
+        {
+            get
+            {
+                if (cachedBorderSprite != null) return cachedBorderSprite;
+                cachedBorderSprite = CreateRoundedSprite("RuntimeRoundedBorder", 96, 22f, strokeOnly: true, strokeWidth: 3.5f);
+                return cachedBorderSprite;
+            }
+        }
+
+        static Sprite CreateRoundedSprite(string name, int size, float radius, bool strokeOnly, float strokeWidth)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                name = name,
+            };
+            var px = new Color32[size * size];
+            float half = (size - 1) * 0.5f;
+            float inner = half - radius;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = Mathf.Max(0f, Mathf.Abs(x - half) - inner);
+                    float dy = Mathf.Max(0f, Mathf.Abs(y - half) - inner);
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    float outerAlpha = Mathf.Clamp01(radius - dist + 0.5f);
+                    float alpha = outerAlpha;
+                    if (strokeOnly)
+                    {
+                        float innerEdge = radius - strokeWidth;
+                        float innerHole = Mathf.Clamp01(innerEdge - dist + 0.5f);
+                        alpha = Mathf.Clamp01(outerAlpha - innerHole);
+                    }
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            int b = Mathf.RoundToInt(radius) + 4;
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(b, b, b, b));
         }
 
         public static GameObject Node(string name, Transform parent)
@@ -67,21 +90,19 @@ namespace TownPrototype
             return go;
         }
 
-        public static void Stretch(GameObject go, Vector2 offsetMin, Vector2 offsetMax)
+        public static void Stretch(GameObject go, Vector2 minOff, Vector2 maxOff)
         {
             var rt = (RectTransform)go.transform;
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.offsetMin = offsetMin;
-            rt.offsetMax = offsetMax;
+            rt.offsetMin = minOff;
+            rt.offsetMax = maxOff;
         }
 
         public static void Place(GameObject go, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size)
         {
             var rt = (RectTransform)go.transform;
-            rt.anchorMin = anchor;
-            rt.anchorMax = anchor;
+            rt.anchorMin = rt.anchorMax = anchor;
             rt.pivot = pivot;
             rt.anchoredPosition = pos;
             rt.sizeDelta = size;
@@ -102,6 +123,32 @@ namespace TownPrototype
                 var sh = go.AddComponent<Shadow>();
                 sh.effectColor = new Color(0.18f, 0.12f, 0.08f, 0.22f);
                 sh.effectDistance = new Vector2(0f, -4f);
+            }
+            return img;
+        }
+
+        /// <summary>Applies our cozy rounded fill + soft caramel border stroke to any card GameObject (idempotent).</summary>
+        public static Image ApplyStorybookCard(GameObject go, Color fill, Color? borderColor = null, bool raycast = true, bool shadow = true)
+        {
+            var img = Panel(go, fill, raycast, shadow);
+            var existing = go.transform.Find("_CardBorder");
+            Image bImg;
+            if (existing != null)
+            {
+                bImg = existing.GetComponent<Image>();
+            }
+            else
+            {
+                var bGo = Node("_CardBorder", go.transform);
+                Stretch(bGo, Vector2.zero, Vector2.zero);
+                bImg = bGo.AddComponent<Image>();
+                bImg.raycastTarget = false;
+            }
+            if (bImg != null)
+            {
+                bImg.sprite = RoundedBorderSprite;
+                bImg.type = Image.Type.Sliced;
+                bImg.color = borderColor ?? BorderWarm;
             }
             return img;
         }
@@ -153,66 +200,67 @@ namespace TownPrototype
         }
 
         public static InputField MakeInputField(Transform parent, string name, string placeholder, float height = 46f,
-            InputField.ContentType contentType = InputField.ContentType.Standard)
+            InputField.ContentType contentType = InputField.ContentType.Standard, int fontSize = 20)
         {
             var go = Node(name, parent);
-            Panel(go, Color.white, raycast: true, shadow: false);
-            var outline = go.AddComponent<Outline>();
-            outline.effectColor = new Color(0.42f, 0.29f, 0.19f, 0.45f);
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
-
+            var bg = ApplyStorybookCard(go, Color.white, BorderWarm, raycast: true, shadow: false);
             var le = go.AddComponent<LayoutElement>();
             le.preferredHeight = height;
             le.minHeight = height;
 
-            var ph = Label(go.transform, "Placeholder", placeholder, 20, new Color(0.55f, 0.48f, 0.42f, 0.85f), TextAnchor.MiddleLeft, FontStyle.Italic);
-            Stretch(ph.gameObject, new Vector2(14f, 4f), new Vector2(-14f, -4f));
-
-            var text = Label(go.transform, "Text", "", 21, Ink, TextAnchor.MiddleLeft);
+            var text = Label(go.transform, "Text", string.Empty, fontSize, Ink, TextAnchor.MiddleLeft);
             text.supportRichText = false;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            text.verticalOverflow = VerticalWrapMode.Truncate;
             Stretch(text.gameObject, new Vector2(14f, 4f), new Vector2(-14f, -4f));
 
-            var field = go.AddComponent<InputField>();
-            field.textComponent = text;
-            field.placeholder = ph;
-            field.contentType = contentType;
-            return field;
+            var ph = Label(go.transform, "Placeholder", placeholder, fontSize, new Color(0.55f, 0.45f, 0.36f, 0.7f), TextAnchor.MiddleLeft, FontStyle.Italic);
+            Stretch(ph.gameObject, new Vector2(14f, 4f), new Vector2(-14f, -4f));
+
+            var input = go.AddComponent<InputField>();
+            input.targetGraphic = bg;
+            input.textComponent = text;
+            input.placeholder = ph;
+            input.contentType = contentType;
+            return input;
         }
 
-        public static (ScrollRect scroll, RectTransform content) MakeScrollArea(Transform parent, string name, Vector2 offsetMin, Vector2 offsetMax)
+        public static (ScrollRect scroll, RectTransform content) MakeScrollArea(Transform parent, string name,
+            Vector2 minOff = default, Vector2 maxOff = default)
         {
             var go = Node(name, parent);
-            Stretch(go, offsetMin, offsetMax);
-            Panel(go, new Color(0.92f, 0.88f, 0.80f, 0.7f), raycast: true, shadow: false);
-            go.AddComponent<RectMask2D>();
+            Stretch(go, minOff, maxOff);
+            Panel(go, new Color(0.95f, 0.90f, 0.81f, 0.72f), raycast: true, shadow: false);
+            var viewport = Node("Viewport", go.transform);
+            Stretch(viewport, new Vector2(6f, 6f), new Vector2(-6f, -6f));
+            viewport.AddComponent<Image>().color = new Color(1f, 1f, 1f, 0.01f);
+            viewport.AddComponent<Mask>().showMaskGraphic = false;
 
-            var contentGo = Node("Content", go.transform);
-            var crt = (RectTransform)contentGo.transform;
+            var content = Node("Content", viewport.transform);
+            var crt = (RectTransform)content.transform;
             crt.anchorMin = new Vector2(0f, 1f);
             crt.anchorMax = new Vector2(1f, 1f);
             crt.pivot = new Vector2(0.5f, 1f);
             crt.anchoredPosition = Vector2.zero;
-            crt.sizeDelta = Vector2.zero;
+            crt.sizeDelta = new Vector2(0f, 200f);
 
-            var vlg = contentGo.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(12, 12, 12, 12);
+            var vlg = content.AddComponent<VerticalLayoutGroup>();
             vlg.spacing = 8f;
+            vlg.padding = new RectOffset(8, 8, 8, 8);
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
             vlg.childForceExpandWidth = true;
             vlg.childForceExpandHeight = false;
+            var fitter = content.AddComponent<ContentSizeFitter>();
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            var csf = contentGo.AddComponent<ContentSizeFitter>();
-            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-            var sr = go.AddComponent<ScrollRect>();
-            sr.content = crt;
-            sr.horizontal = false;
-            sr.vertical = true;
-            sr.scrollSensitivity = 32f;
-            return (sr, crt);
+            var scroll = go.AddComponent<ScrollRect>();
+            scroll.viewport = (RectTransform)viewport.transform;
+            scroll.content = crt;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.scrollSensitivity = 28f;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            return (scroll, crt);
         }
     }
 }

@@ -24,7 +24,7 @@ namespace TownPrototype
         public static FpsCounterView Create(Transform canvasRoot)
         {
             var go = RuntimeUiFactory.Node("UI_FpsCounter", canvasRoot);
-            RuntimeUiFactory.Place(go, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -280f), new Vector2(186f, 30f));
+            RuntimeUiFactory.Place(go, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(34f, -212f), new Vector2(174f, 28f));
 
             // Isolate on a nested sub-Canvas so periodic text refreshes never trigger full HUD batch rebuilds.
             var subCanvas = go.AddComponent<Canvas>();

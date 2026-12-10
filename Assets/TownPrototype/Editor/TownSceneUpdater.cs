@@ -21,8 +21,25 @@ namespace TownPrototype.EditorTools
     /// HUD objects, their layout and the UI prefabs themselves are left exactly as they are.</item>
     /// </list>
     /// </summary>
+    [InitializeOnLoad]
     public static class TownSceneUpdater
     {
+        static TownSceneUpdater()
+        {
+            EditorApplication.delayCall += AutoUpgradeSceneIfNeeded;
+        }
+
+        static void AutoUpgradeSceneIfNeeded()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode || Application.isBatchMode) return;
+            var active = SceneManager.GetActiveScene();
+            if (!active.IsValid() || active.path != TownAssets.ScenePath) return;
+            var ow = Section(active, "OpenWorld");
+            if (ow == null || ow.generatorVersion >= TownSceneBuilder.GeneratorVersion) return;
+            Debug.Log($"[TownPrototype] Auto-upgrading {TownAssets.ScenePath} from v{ow.generatorVersion} to v{TownSceneBuilder.GeneratorVersion}...");
+            UpdateSceneSilent();
+        }
+
         public static void UpdateScene() => UpdateSceneInternal(interactive: true);
 
         /// <summary>Non-interactive scene upgrade entry point (safe for automated tools / MCP).</summary>
@@ -234,7 +251,12 @@ namespace TownPrototype.EditorTools
                 }
                 report.AppendLine("[Environment] opened West Hedge passage, removed tight MapEdges box, and converted East Bridge barrier to dynamic main-quest visibility.");
             }
-            if (from >= 2) report.AppendLine("[Environment] anvil, workbench and counter rebuilt.");
+            if (from >= 2)
+            {
+                var oldSleep = CharacterVisual.FindDeep(env.transform, "SleepAtHome");
+                if (oldSleep != null) Object.DestroyImmediate(oldSleep.gameObject);
+                report.AppendLine("[Environment] anvil, workbench and counter rebuilt; exterior door upgraded to enterable cottage portal.");
+            }
             env.generatorVersion = TownSceneBuilder.GeneratorVersion;
         }
 

@@ -36,7 +36,7 @@ namespace TownPrototype
 
             var card = RuntimeUiFactory.Node("Card", panel.transform);
             RuntimeUiFactory.Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(680f, 754f));
-            RuntimeUiFactory.Panel(card, RuntimeUiFactory.Parchment);
+            RuntimeUiFactory.ApplyStorybookCard(card, RuntimeUiFactory.Parchment, RuntimeUiFactory.BorderWarm, raycast: true, shadow: true);
 
             // Top decorative header bar
             var header = RuntimeUiFactory.Node("Header", card.transform);

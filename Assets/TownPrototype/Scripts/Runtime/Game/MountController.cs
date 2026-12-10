@@ -12,7 +12,8 @@ namespace TownPrototype
 
         public float mountedWalkSpeed = 7.4f;
         public float mountedGallopSpeed = 11.5f;
-        public float riderSeatHeight = 0.62f;
+        public float riderSeatHeight = 0.56f;
+        public float riderSeatBackOffset = -0.06f;
 
         public bool IsMounted { get; private set; }
 
@@ -55,6 +56,11 @@ namespace TownPrototype
         public void Mount(PlayerController player)
         {
             if (player == null || IsMounted) return;
+            if (GameManager.Instance != null && GameManager.Instance.IsIndoors)
+            {
+                GameManager.Instance.ShowToast(GameLocalization.T("Too cozy indoors! Step outside to summon your pony.", "室内空间太小，走出房间再召唤小马吧！"));
+                return;
+            }
             IsMounted = true;
             if (interactable != null) interactable.enabled = false;
             transform.SetPositionAndRotation(player.transform.position, player.transform.rotation);
@@ -163,11 +169,15 @@ namespace TownPrototype
             bodyRoot = new GameObject("PonyBody").transform;
             bodyRoot.SetParent(transform, false);
 
-            // Plump, rounded Q-chibi honey-cream pony torso
-            Part(bodyRoot, "Torso", PrimitiveType.Sphere, coat, new Vector3(0f, 0.68f, 0f), new Vector3(0.68f, 0.54f, 1.12f));
-            Part(bodyRoot, "Belly", PrimitiveType.Sphere, cream, new Vector3(0f, 0.58f, 0.02f), new Vector3(0.56f, 0.36f, 0.90f));
-            Part(bodyRoot, "Saddle", PrimitiveType.Sphere, saddle, new Vector3(0f, 0.87f, -0.02f), new Vector3(0.64f, 0.18f, 0.56f));
-            Part(bodyRoot, "SaddleGoldTrim", PrimitiveType.Cube, gold, new Vector3(0f, 0.92f, -0.22f), new Vector3(0.46f, 0.08f, 0.08f));
+            // Plump, rounded Q-chibi honey-cream pony torso + wide cozy coral saddle + stirrups & reins!
+            Part(bodyRoot, "Torso", PrimitiveType.Sphere, coat, new Vector3(0f, 0.68f, 0f), new Vector3(0.72f, 0.54f, 1.14f));
+            Part(bodyRoot, "Belly", PrimitiveType.Sphere, cream, new Vector3(0f, 0.58f, 0.02f), new Vector3(0.58f, 0.36f, 0.92f));
+            Part(bodyRoot, "Saddle", PrimitiveType.Sphere, saddle, new Vector3(0f, 0.88f, -0.04f), new Vector3(0.68f, 0.18f, 0.58f));
+            Part(bodyRoot, "SaddleGoldTrim", PrimitiveType.Cube, gold, new Vector3(0f, 0.94f, -0.24f), new Vector3(0.48f, 0.08f, 0.08f));
+            Part(bodyRoot, "StirrupL", PrimitiveType.Cube, gold, new Vector3(-0.34f, 0.72f, -0.02f), new Vector3(0.04f, 0.24f, 0.06f));
+            Part(bodyRoot, "StirrupR", PrimitiveType.Cube, gold, new Vector3(0.34f, 0.72f, -0.02f), new Vector3(0.04f, 0.24f, 0.06f));
+            Part(bodyRoot, "ReinL", PrimitiveType.Cube, saddle, new Vector3(-0.18f, 1.00f, 0.26f), new Vector3(0.03f, 0.03f, 0.52f), new Vector3(-16f, 6f, 0f));
+            Part(bodyRoot, "ReinR", PrimitiveType.Cube, saddle, new Vector3(0.18f, 1.00f, 0.26f), new Vector3(0.03f, 0.03f, 0.52f), new Vector3(-16f, -6f, 0f));
 
             // Cute big chibi pony head, sparkling eyes, pink blush & fluffy mane!
             headPivot = new GameObject("HeadPivot").transform;
