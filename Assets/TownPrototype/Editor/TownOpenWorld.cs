@@ -124,7 +124,7 @@ namespace TownPrototype.EditorTools
             var g = Kit.Group("ExpandedTownWorkshops", root).transform;
 
             // Clara's herb cottage (southwest edge, facing north) + herb drying rack
-            TownEnvironment.Cottage(g, "Cottage_Clara", new Vector3(-26.8f, 0f, -12.6f), 180f, 5.2f, 4.4f, 2.7f, new[] { -1.4f, 1.4f }, 0f, true);
+            TownEnvironment.Cottage(g, "Cottage_Clara", new Vector3(-26.8f, 0f, -12.6f), 180f, 5.2f, 4.4f, 2.7f, new[] { -1.4f, 1.4f }, 0f, true, 0.44f, Pal.RoofMint, Pal.RoofMintDark, Pal.Wall);
             var rack = Kit.Group("Clara_HerbRack", g, new Vector3(-25.8f, 0f, -8.8f)).transform;
             Kit.Box(rack, "Table", Pal.WoodLight, new Vector3(0f, 0.45f, 0f), new Vector3(1.7f, 0.72f, 0.7f), default, true);
             foreach (float x in new[] { -0.75f, 0.75f })
@@ -134,7 +134,7 @@ namespace TownPrototype.EditorTools
                 Kit.Piece(rack, "HerbBundle", "cone", i % 2 == 0 ? Pal.LeafA : Pal.FlowerLilac, new Vector3(-0.48f + i * 0.32f, 1.56f, 0f), new Vector3(0.18f, 0.36f, 0.18f), new Vector3(180f, 0f, 0f));
 
             // Theo's woodshop (south of the town square, facing north) + timber yard
-            TownEnvironment.Cottage(g, "Woodshop_Theo", new Vector3(1.6f, 0f, -20.2f), 180f, 6.0f, 4.6f, 2.8f, new[] { -1.6f, 1.6f }, 0f, true);
+            TownEnvironment.Cottage(g, "Woodshop_Theo", new Vector3(1.6f, 0f, -20.2f), 180f, 6.0f, 4.6f, 2.8f, new[] { -1.6f, 1.6f }, 0f, true, 0.42f, Pal.RoofSky, Pal.RoofSkyDark, Pal.WallPeach);
             var yard = Kit.Group("Theo_WoodYard", g, new Vector3(1.6f, 0f, -16.2f)).transform;
             Kit.Box(yard, "Sawhorse", Pal.WoodMid, new Vector3(0f, 0.42f, 0f), new Vector3(1.4f, 0.72f, 0.6f), default, true);
             for (int i = 0; i < 3; i++)
@@ -190,6 +190,30 @@ namespace TownPrototype.EditorTools
             Kit.Box(arch, "PostN", Pal.Timber, new Vector3(0f, 1.5f, 2.2f), new Vector3(0.22f, 3.0f, 0.22f), default, true);
             Kit.Box(arch, "PostS", Pal.Timber, new Vector3(0f, 1.5f, -2.2f), new Vector3(0.22f, 3.0f, 0.22f), default, true);
             Kit.Box(arch, "ArchBeam", Pal.Timber, new Vector3(0f, 2.95f, 0f), new Vector3(0.24f, 0.24f, 4.8f));
+
+            // Sunlit Northwest Ridge path & Event Line 1 alternate herb pickup (active during Herb Shortage)
+            Kit.Box(west, "NorthRidgePath", Pal.Dirt, new Vector3(-37.5f, 0.01f, 7.5f), new Vector3(2.4f, 0.02f, 13.5f), new Vector3(0f, -10f, 0f));
+            var ridgeSign = Kit.Group("NorthRidgeSign", west, new Vector3(-35.2f, 0f, 2.4f)).transform;
+            Kit.Box(ridgeSign, "SignPost", Pal.Timber, new Vector3(0f, 0.65f, 0f), new Vector3(0.12f, 1.3f, 0.12f), default, true);
+            Kit.Box(ridgeSign, "SignBoard", Pal.WoodLight, new Vector3(0f, 1.08f, 0.12f), new Vector3(0.75f, 0.26f, 0.08f), new Vector3(0f, -35f, 0f));
+
+            Vector3 ridgePos = new Vector3(-38f, 0f, 14f);
+            var ridgeMound = Kit.Group("NorthRidgeSlope", west, ridgePos).transform;
+            Kit.Piece(ridgeMound, "SunlitRockA", "sphere_low", Pal.StoneLight, new Vector3(-1.2f, 0.35f, 0.9f), new Vector3(1.5f, 0.8f, 1.2f));
+            Kit.Piece(ridgeMound, "SunlitRockB", "sphere_low", Pal.Stone, new Vector3(1.1f, 0.25f, 1.1f), new Vector3(1.1f, 0.55f, 0.9f));
+
+            var ridgePickup = Vis(west, "Pickup_RidgeHerbs", "flag:herb_shortage_active & !flag:ridge_herbs_taken", ridgePos);
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i * Mathf.PI / 3f;
+                float r = 0.35f + (i % 2) * 0.2f;
+                Kit.Piece(ridgePickup.transform, "RidgeLeaf_" + i, "cone", Pal.LeafA, new Vector3(Mathf.Cos(a) * r, 0.30f, Mathf.Sin(a) * r), new Vector3(0.28f, 0.54f, 0.28f));
+                Kit.Piece(ridgePickup.transform, "RidgeBloom_" + i, "sphere_low", C("#F5D042"), new Vector3(Mathf.Cos(a) * r, 0.58f, Mathf.Sin(a) * r), Vector3.one * 0.16f);
+            }
+            var ridgeInteract = ridgePickup.gameObject.AddComponent<Interactable>();
+            ridgeInteract.kind = InteractionKind.Pickup;
+            ridgeInteract.targetId = "pickup_ridge_herbs";
+            ridgeInteract.radius = 2.8f;
 
             // Scenic pines & rocks
             var pineSpots = new[]

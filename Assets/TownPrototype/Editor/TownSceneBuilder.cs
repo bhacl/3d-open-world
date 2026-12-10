@@ -20,7 +20,7 @@ namespace TownPrototype.EditorTools
     /// </summary>
     public static class TownSceneBuilder
     {
-        public const int GeneratorVersion = 4;
+        public const int GeneratorVersion = 5;
 
         internal static readonly string[] SectionOrder = { "Systems", "Lighting", "Environment", "Story", "Life", "OpenWorld", "Locations", "Residents", "Player", "Camera", "UI" };
 
@@ -272,6 +272,7 @@ namespace TownPrototype.EditorTools
             new AnchorSpec("theo_home", "carpentry", new Vector3(1.6f, 0f, -17.3f), South, new Vector3(2.8f, 0f, -2.4f), new Vector3(2.8f, 0f, -15.6f)),
             new AnchorSpec("theo_yard", "carpentry", new Vector3(1.6f, 0f, -15.1f), South, new Vector3(2.8f, 0f, -2.4f)),
             new AnchorSpec("west_wilds", "west_wilds", new Vector3(-46f, 0f, 0f), new Vector3(-1f, 0f, 0f), new Vector3(-32f, 0f, 0f)),
+            new AnchorSpec("north_ridge", "north_ridge", new Vector3(-38f, 0f, 14f), South, new Vector3(-32f, 0f, 1.5f), new Vector3(-36f, 0f, 10f)),
             new AnchorSpec("east_valley", "east_valley", new Vector3(48f, 0f, 0f), new Vector3(1f, 0f, 0f), new Vector3(36f, 0f, 0f)),
             new AnchorSpec("east_ruins", "east_ruins", new Vector3(74f, 0f, 4f), new Vector3(1f, 0f, 0f), new Vector3(64f, 0f, 2f)),
         };
@@ -281,7 +282,7 @@ namespace TownPrototype.EditorTools
         {
             "shop", "shop_front", "square", "square_well", "square_bench", "square_bench2", "square_stage", "square_market", "square_noticeboard",
             "memorial", "smithy_front", "garden_gate", "garden_bench", "east_bridge", "inn_front", "inn_table", "inn_ladder", "ranger_post", "west_woods",
-            "clara_stall", "theo_yard", "west_wilds", "east_valley", "east_ruins",
+            "clara_stall", "theo_yard", "west_wilds", "north_ridge", "east_valley", "east_ruins",
         };
 
         static GameObject BuildLocations()

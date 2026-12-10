@@ -258,40 +258,59 @@ namespace TownPrototype
 
             bodyPivot = new GameObject("BodyPivot").transform;
             bodyPivot.SetParent(transform, false);
-            var dark = MakeMat(new Color(0.10f, 0.09f, 0.09f));
-            var cream = MakeMat(new Color(0.95f, 0.92f, 0.84f));
+            var dark = MakeMat(new Color(0.14f, 0.10f, 0.16f), 0.85f);
+            var cream = MakeMat(new Color(1.00f, 0.96f, 0.88f), 0.24f);
+            var shine = MakeMat(Color.white, 0.95f);
+            var blush = MakeMat(new Color(1.00f, 0.56f, 0.68f), 0.25f);
 
             if (archetype == MonsterArchetype.ForestSlime)
             {
-                var green = MakeMat(new Color(0.36f, 0.78f, 0.38f));
-                var bright = MakeMat(new Color(0.58f, 0.90f, 0.45f));
-                Part(bodyPivot, "Dome", PrimitiveType.Sphere, green, new Vector3(0f, 0.36f, 0f), new Vector3(0.85f, 0.68f, 0.85f));
-                Part(bodyPivot, "Highlight", PrimitiveType.Sphere, bright, new Vector3(-0.14f, 0.52f, 0.14f), Vector3.one * 0.22f);
-                Part(bodyPivot, "EyeL", PrimitiveType.Sphere, dark, new Vector3(-0.16f, 0.42f, 0.38f), Vector3.one * 0.09f);
-                Part(bodyPivot, "EyeR", PrimitiveType.Sphere, dark, new Vector3(0.16f, 0.42f, 0.38f), Vector3.one * 0.09f);
+                // Super cute glossy jelly mint-aqua chibi slime with bouncing leaf sprout & rosy cheeks!
+                var jelly = MakeMat(new Color(0.32f, 0.90f, 0.68f), 0.78f);
+                var sprout = MakeMat(new Color(0.46f, 0.88f, 0.30f), 0.30f);
+                Part(bodyPivot, "Dome", PrimitiveType.Sphere, jelly, new Vector3(0f, 0.38f, 0f), new Vector3(0.92f, 0.74f, 0.92f));
+                Part(bodyPivot, "TopDroplet", PrimitiveType.Sphere, jelly, new Vector3(0f, 0.72f, 0f), new Vector3(0.36f, 0.22f, 0.36f));
+                Part(bodyPivot, "LeafA", PrimitiveType.Sphere, sprout, new Vector3(-0.08f, 0.85f, 0f), new Vector3(0.18f, 0.06f, 0.10f), new Vector3(0f, 0f, 25f));
+                Part(bodyPivot, "LeafB", PrimitiveType.Sphere, sprout, new Vector3(0.08f, 0.85f, 0f), new Vector3(0.18f, 0.06f, 0.10f), new Vector3(0f, 0f, -25f));
+                Part(bodyPivot, "EyeL", PrimitiveType.Sphere, dark, new Vector3(-0.17f, 0.43f, 0.41f), new Vector3(0.10f, 0.13f, 0.07f));
+                Part(bodyPivot, "EyeR", PrimitiveType.Sphere, dark, new Vector3(0.17f, 0.43f, 0.41f), new Vector3(0.10f, 0.13f, 0.07f));
+                Part(bodyPivot, "EyeShineL", PrimitiveType.Sphere, shine, new Vector3(-0.19f, 0.46f, 0.45f), Vector3.one * 0.036f);
+                Part(bodyPivot, "EyeShineR", PrimitiveType.Sphere, shine, new Vector3(0.19f, 0.46f, 0.45f), Vector3.one * 0.036f);
+                Part(bodyPivot, "BlushL", PrimitiveType.Sphere, blush, new Vector3(-0.26f, 0.35f, 0.37f), new Vector3(0.11f, 0.06f, 0.05f));
+                Part(bodyPivot, "BlushR", PrimitiveType.Sphere, blush, new Vector3(0.26f, 0.35f, 0.37f), new Vector3(0.11f, 0.06f, 0.05f));
             }
             else if (archetype == MonsterArchetype.WildBoar)
             {
-                var fur = MakeMat(new Color(0.42f, 0.27f, 0.18f));
-                var snout = MakeMat(new Color(0.75f, 0.54f, 0.46f));
-                Part(bodyPivot, "Torso", PrimitiveType.Cube, fur, new Vector3(0f, 0.48f, 0f), new Vector3(0.68f, 0.54f, 1.02f));
-                Part(bodyPivot, "Head", PrimitiveType.Cube, fur, new Vector3(0f, 0.54f, 0.58f), new Vector3(0.46f, 0.42f, 0.42f));
-                Part(bodyPivot, "Snout", PrimitiveType.Cube, snout, new Vector3(0f, 0.46f, 0.82f), new Vector3(0.28f, 0.20f, 0.14f));
-                Part(bodyPivot, "TuskL", PrimitiveType.Cube, cream, new Vector3(-0.17f, 0.48f, 0.82f), new Vector3(0.06f, 0.18f, 0.06f), new Vector3(20f, 0f, 12f));
-                Part(bodyPivot, "TuskR", PrimitiveType.Cube, cream, new Vector3(0.17f, 0.48f, 0.82f), new Vector3(0.06f, 0.18f, 0.06f), new Vector3(20f, 0f, -12f));
-                Part(bodyPivot, "EyeL", PrimitiveType.Sphere, dark, new Vector3(-0.22f, 0.62f, 0.72f), Vector3.one * 0.07f);
-                Part(bodyPivot, "EyeR", PrimitiveType.Sphere, dark, new Vector3(0.22f, 0.62f, 0.72f), Vector3.one * 0.07f);
+                // Round plump caramel chibi piggy boar with cute ears, rosy cheeks & cream tusks
+                var fur = MakeMat(new Color(0.76f, 0.46f, 0.30f), 0.22f);
+                var snout = MakeMat(new Color(1.00f, 0.74f, 0.72f), 0.30f);
+                Part(bodyPivot, "Torso", PrimitiveType.Sphere, fur, new Vector3(0f, 0.48f, 0f), new Vector3(0.82f, 0.66f, 1.06f));
+                Part(bodyPivot, "Head", PrimitiveType.Sphere, fur, new Vector3(0f, 0.56f, 0.48f), new Vector3(0.58f, 0.52f, 0.50f));
+                Part(bodyPivot, "EarL", PrimitiveType.Sphere, fur, new Vector3(-0.24f, 0.80f, 0.44f), new Vector3(0.16f, 0.22f, 0.10f), new Vector3(0f, 0f, 22f));
+                Part(bodyPivot, "EarR", PrimitiveType.Sphere, fur, new Vector3(0.24f, 0.80f, 0.44f), new Vector3(0.16f, 0.22f, 0.10f), new Vector3(0f, 0f, -22f));
+                Part(bodyPivot, "Snout", PrimitiveType.Sphere, snout, new Vector3(0f, 0.48f, 0.74f), new Vector3(0.32f, 0.22f, 0.18f));
+                Part(bodyPivot, "TuskL", PrimitiveType.Capsule, cream, new Vector3(-0.18f, 0.48f, 0.74f), new Vector3(0.07f, 0.13f, 0.07f), new Vector3(24f, 0f, 18f));
+                Part(bodyPivot, "TuskR", PrimitiveType.Capsule, cream, new Vector3(0.18f, 0.48f, 0.74f), new Vector3(0.07f, 0.13f, 0.07f), new Vector3(24f, 0f, -18f));
+                Part(bodyPivot, "EyeL", PrimitiveType.Sphere, dark, new Vector3(-0.18f, 0.62f, 0.68f), new Vector3(0.09f, 0.11f, 0.06f));
+                Part(bodyPivot, "EyeR", PrimitiveType.Sphere, dark, new Vector3(0.18f, 0.62f, 0.68f), new Vector3(0.09f, 0.11f, 0.06f));
+                Part(bodyPivot, "EyeShineL", PrimitiveType.Sphere, shine, new Vector3(-0.20f, 0.65f, 0.71f), Vector3.one * 0.032f);
+                Part(bodyPivot, "EyeShineR", PrimitiveType.Sphere, shine, new Vector3(0.20f, 0.65f, 0.71f), Vector3.one * 0.032f);
+                Part(bodyPivot, "BlushL", PrimitiveType.Sphere, blush, new Vector3(-0.26f, 0.54f, 0.64f), new Vector3(0.10f, 0.055f, 0.05f));
+                Part(bodyPivot, "BlushR", PrimitiveType.Sphere, blush, new Vector3(0.26f, 0.54f, 0.64f), new Vector3(0.10f, 0.055f, 0.05f));
             }
             else
             {
-                var stone = MakeMat(new Color(0.50f, 0.53f, 0.55f));
-                var moss = MakeMat(new Color(0.32f, 0.56f, 0.33f));
-                var glow = MakeMat(new Color(0.95f, 0.72f, 0.25f));
-                Part(bodyPivot, "Torso", PrimitiveType.Cube, stone, new Vector3(0f, 0.92f, 0f), new Vector3(0.95f, 0.92f, 0.72f));
-                Part(bodyPivot, "Moss", PrimitiveType.Cube, moss, new Vector3(0f, 1.40f, 0f), new Vector3(0.86f, 0.12f, 0.66f));
-                Part(bodyPivot, "ArmL", PrimitiveType.Cube, stone, new Vector3(-0.68f, 0.82f, 0.06f), new Vector3(0.34f, 0.88f, 0.34f));
-                Part(bodyPivot, "ArmR", PrimitiveType.Cube, stone, new Vector3(0.68f, 0.82f, 0.06f), new Vector3(0.34f, 0.88f, 0.34f));
-                Part(bodyPivot, "Core", PrimitiveType.Sphere, glow, new Vector3(0f, 0.96f, 0.38f), Vector3.one * 0.24f);
+                // Cute mossy cream-stone chibi crystal golem with glowing turquoise eyes & core
+                var stone = MakeMat(new Color(0.82f, 0.84f, 0.88f), 0.30f);
+                var moss = MakeMat(new Color(0.36f, 0.84f, 0.48f), 0.25f);
+                var glow = MakeMat(new Color(0.30f, 0.90f, 1.00f), 0.85f, new Color(0.25f, 0.85f, 1.0f) * 2.2f);
+                Part(bodyPivot, "Torso", PrimitiveType.Sphere, stone, new Vector3(0f, 0.90f, 0f), new Vector3(1.06f, 0.98f, 0.86f));
+                Part(bodyPivot, "MossCap", PrimitiveType.Sphere, moss, new Vector3(0f, 1.36f, 0f), new Vector3(0.86f, 0.26f, 0.74f));
+                Part(bodyPivot, "ArmL", PrimitiveType.Sphere, stone, new Vector3(-0.72f, 0.84f, 0.06f), new Vector3(0.40f, 0.78f, 0.40f));
+                Part(bodyPivot, "ArmR", PrimitiveType.Sphere, stone, new Vector3(0.72f, 0.84f, 0.06f), new Vector3(0.40f, 0.78f, 0.40f));
+                Part(bodyPivot, "Core", PrimitiveType.Sphere, glow, new Vector3(0f, 0.86f, 0.42f), Vector3.one * 0.26f);
+                Part(bodyPivot, "EyeL", PrimitiveType.Sphere, glow, new Vector3(-0.20f, 1.12f, 0.38f), Vector3.one * 0.12f);
+                Part(bodyPivot, "EyeR", PrimitiveType.Sphere, glow, new Vector3(0.20f, 1.12f, 0.38f), Vector3.one * 0.12f);
             }
 
             // World-space HP bar above monster
@@ -305,7 +324,7 @@ namespace TownPrototype
             fillGo.transform.SetParent(hpBarRoot, false);
             fillGo.transform.localPosition = new Vector3(0f, 0f, -0.01f);
             fillGo.transform.localScale = new Vector3(1f, 0.11f, 1f);
-            fillGo.GetComponent<MeshRenderer>().sharedMaterial = MakeMat(new Color(0.82f, 0.24f, 0.20f));
+            fillGo.GetComponent<MeshRenderer>().sharedMaterial = MakeMat(new Color(0.95f, 0.34f, 0.36f));
             hpBarFill = fillGo.transform;
             hpBarRoot.gameObject.SetActive(false);
         }
@@ -322,12 +341,17 @@ namespace TownPrototype
             go.GetComponent<MeshRenderer>().sharedMaterial = mat;
         }
 
-        static Material MakeMat(Color color)
+        static Material MakeMat(Color color, float smoothness = 0.25f, Color? emission = null)
         {
-            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var shader = Shader.Find("TownPrototype/ChibiToon") ?? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             var m = new Material(shader) { color = color };
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
-            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.12f);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
+            if (emission.HasValue && m.HasProperty("_EmissionColor"))
+            {
+                m.EnableKeyword("_EMISSION");
+                m.SetColor("_EmissionColor", emission.Value);
+            }
             return m;
         }
     }

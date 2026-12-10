@@ -78,7 +78,24 @@ namespace TownPrototype
         public float Yaw => yaw;
         public float Pitch => IsTopDown ? pitch : tpPitch;
         public float Distance => IsTopDown ? tdTargetDistance : tpTargetDistance;
-        float TargetFov => IsTopDown ? fieldOfView : thirdPersonFieldOfView;
+        float TargetFov => ComputeAspectAdaptedFov(IsTopDown ? fieldOfView : thirdPersonFieldOfView);
+
+        float ComputeAspectAdaptedFov(float baseFov)
+        {
+            if (cam == null) return baseFov;
+            float aspect = Mathf.Max(0.35f, cam.aspect);
+            // Portrait screens narrow horizontal sight drastically under fixed vertical FOV; widen vertically so the street stays readable.
+            if (aspect < 1.0f)
+            {
+                float targetHorizontalRad = Mathf.Deg2Rad * (IsTopDown ? 56f : 68f);
+                float vertRad = 2f * Mathf.Atan(Mathf.Tan(targetHorizontalRad * 0.5f) / aspect);
+                return Mathf.Clamp(vertRad * Mathf.Rad2Deg, baseFov, IsTopDown ? 56f : 76f);
+            }
+            // Ultra-wide mobile landscape (19.5:9 ~ 21:9): gently tighten FOV by up to 3 deg to reduce edge stretching.
+            if (aspect > 1.9f)
+                return Mathf.Max(baseFov - Mathf.Clamp((aspect - 1.9f) * 6f, 0f, 3.5f), 46f);
+            return baseFov;
+        }
 
         void Awake()
         {
@@ -140,9 +157,25 @@ namespace TownPrototype
                 else tpTargetDistance = Mathf.Clamp(tpTargetDistance - zoom * thirdPersonZoomStep, thirdPersonMinDistance, thirdPersonMaxDistance);
             }
 
+            float pinchZoom = InputReader.ConsumeTouchZoom();
+            if (Mathf.Abs(pinchZoom) > 0.0001f)
+            {
+                if (IsTopDown) tdTargetDistance = Mathf.Clamp(tdTargetDistance - pinchZoom * 8f, minDistance, maxDistance);
+                else tpTargetDistance = Mathf.Clamp(tpTargetDistance - pinchZoom * 4.5f, thirdPersonMinDistance, thirdPersonMaxDistance);
+            }
+
             yaw += InputReader.RotateKeys() * keyRotateSpeed * dt;
             Vector2 stick = InputReader.LookStick();
             yaw += stick.x * gamepadLookSpeed * dt;
+
+            Vector2 swipe = InputReader.ConsumeTouchLook();
+            if (LookEnabled && conversationPartner == null && swipe.sqrMagnitude > 0f)
+            {
+                // Normalize swipe sensitivity to screen height so turning speed feels identical across DPR & phone resolutions.
+                float touchSens = 210f / Mathf.Max(360f, Screen.height);
+                yaw += swipe.x * touchSens;
+                if (!IsTopDown) tpPitch = Mathf.Clamp(tpPitch - swipe.y * touchSens, minPitch, maxPitch);
+            }
 
             if (IsTopDown)
             {
@@ -163,7 +196,8 @@ namespace TownPrototype
 
         void UpdateThirdPerson(float dt, bool snap)
         {
-            float wantDistance = tpTargetDistance;
+            bool portrait = cam != null && cam.aspect < 1.0f;
+            float wantDistance = tpTargetDistance + (portrait ? 1.15f : 0f);
             float wantPitch = tpPitch;
             Vector3 anchor = target.position;
             if (conversationPartner != null)
@@ -196,7 +230,8 @@ namespace TownPrototype
             }
 
             var rot = Quaternion.Euler(appliedPitch, yaw, 0f);
-            Vector3 pivot = focus + rot * Vector3.right * shoulderOffset;
+            float effectiveShoulder = (cam != null && cam.aspect < 1.0f) ? shoulderOffset * 0.35f : shoulderOffset;
+            Vector3 pivot = focus + rot * Vector3.right * effectiveShoulder;
             float d = CollisionDistance(pivot, rot * Vector3.back, tpDistance, snap, dt);
             transform.SetPositionAndRotation(pivot - rot * Vector3.forward * d, rot);
         }

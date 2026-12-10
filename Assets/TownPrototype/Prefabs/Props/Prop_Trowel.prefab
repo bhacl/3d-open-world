@@ -260,7 +260,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TownPrototype.Runtime::TownPrototype.GeneratedVisual
   visualId: prop_trowel
-  version: 2
+  version: 4
 --- !u!1 &8528521412091889366
 GameObject:
   m_ObjectHideFlags: 0

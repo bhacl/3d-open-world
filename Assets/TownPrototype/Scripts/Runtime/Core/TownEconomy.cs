@@ -83,7 +83,7 @@ namespace TownPrototype
         static void BuildItems()
         {
             // Story / quest items (not sellable so player can't soft-lock quests)
-            foreach (var qid in new[] { "ash_wood", "crate_slats", "hoe", "raffia", "wool", "shingles", "spare_planks", "wildflowers", "garden_flowers", "baby_supplies", "shop_stock", "bram_hammer" })
+            foreach (var qid in new[] { "ash_wood", "crate_slats", "hoe", "raffia", "wool", "shingles", "spare_planks", "wildflowers", "garden_flowers", "baby_supplies", "shop_stock", "bram_hammer", "ridge_herbs", "garden_mint" })
                 Add(qid, ItemCategory.Quest, 0, 0, gift: 0, sellable: false);
 
             // Gathering & monster drops

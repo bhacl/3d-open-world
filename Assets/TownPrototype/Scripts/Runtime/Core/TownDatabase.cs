@@ -203,7 +203,8 @@ namespace TownPrototype
             "grafts_partial", "roses_gifted", "raffia_taken",
             "roof_leaking", "roof_fixed", "roof_patched", "bram_hammer_lost", "bram_hammer_on_wall",
             "shingles_taken", "wildflowers_taken", "baby_supplies_taken", "bram_hammer_taken", "baby_supplies_ready",
-            "main_met_town", "east_bridge_repaired", "explored_east_valley"
+            "main_met_town", "east_bridge_repaired", "explored_east_valley",
+            "herb_shortage_active", "herb_shortage_helped", "herb_shortage_self_solved", "ridge_herbs_taken", "wedding_guests_notified"
         };
 
         static readonly Regex FlagKeyPattern = new Regex("^[a-z0-9_]{2,40}$");
@@ -267,6 +268,7 @@ namespace TownPrototype
             L("theo_home", "Theo's woodshop");
             L("theo_yard", "the woodshop yard", "carpentry");
             L("west_wilds", "the West Wilds", "west_wilds");
+            L("north_ridge", "the sunlit northwest ridge", "north_ridge");
             L("east_valley", "East Valley", "east_valley");
             L("east_ruins", "the Ancient Stones", "east_ruins");
         }
@@ -285,6 +287,8 @@ namespace TownPrototype
             Items.Add(new ItemDefinition("baby_supplies", "a crate of baby things", "baby_things"));
             Items.Add(new ItemDefinition("shop_stock", "nappies and a rattle from the shop", "substitute_baby_things"));
             Items.Add(new ItemDefinition("bram_hammer", "Master Bram's old hammer", "keepsake"));
+            Items.Add(new ItemDefinition("ridge_herbs", "sunlit ridge herbs", "ridge_herb"));
+            Items.Add(new ItemDefinition("garden_mint", "dried garden mint", "substitute_ridge_herb"));
             // Gathering & monster drops
             Items.Add(new ItemDefinition("timber", "pine timber", "material", "gather"));
             Items.Add(new ItemDefinition("iron_ore", "iron ore", "material", "gather"));
@@ -364,6 +368,15 @@ namespace TownPrototype
                 takenFlag = "raffia_taken",
                 promptText = "Take the bundle of raffia twine"
             });
+            Pickups.Add(new PickupDefinition
+            {
+                id = "pickup_ridge_herbs",
+                itemId = "ridge_herbs",
+                locationId = "north_ridge",
+                takenFlag = "ridge_herbs_taken",
+                promptText = "Gather sunlit ridge herbs",
+                availableWhen = "flag:herb_shortage_active"
+            });
 
             // Rowan: Otto's old crates.
             SubstituteSources.Add(new SubstituteSource
@@ -433,6 +446,19 @@ namespace TownPrototype
                 news = "{helper} has sent {item} to the inn for the new baby.",
                 diary = "Got {item} from {helper}.",
                 questNote = "{helper} sent {item} round himself."
+            });
+            SubstituteSources.Add(new SubstituteSource
+            {
+                needTag = "ridge_herb",
+                ownerNpcId = "mabel",
+                counterKey = "mabel_flowers",
+                itemId = "garden_mint",
+                minRelationship = 10,
+                giverMemory = "{helper} shared {item} so my herb stall could stay open through the shortage.",
+                helperMemory = "Shared {item} with {giver} during the herb shortage.",
+                news = "{giver} blended a substitute herbal tea using {helper}'s {item}.",
+                diary = "Used {helper}'s {item} to tide the herb stall over.",
+                questNote = "{giver} brewed a substitute herbal blend using {helper}'s {item}."
             });
 
             foreach (var c in new[] { "smithy_wood", "smithy_slats", "otto_crates", "garden_roses", "mabel_twine", "mabel_wool",
@@ -669,6 +695,13 @@ namespace TownPrototype
                 questTitle = "The Old Smith's Hammer",
                 questDescription = "Master Bram is retiring and wants to hand his favourite hammer down to Rowan, but he left it somewhere after mending the inn's door. He thinks it was by the woodshed."
             });
+            Goals.Add(new GoalDefinition
+            {
+                npcId = "clara", id = "restock_herbs", description = "Restock herbs during the Western Wilds shortage", needTag = "ridge_herb", dormant = true,
+                suppliedFlag = "ridge_herbs_delivered", substituteFlag = "herbs_substitute", deadlineDays = 2,
+                questTitle = "Wild Herbs from the Ridge",
+                questDescription = "A cold snap cut herb yields in the West Wilds. Gather sunlit ridge herbs from the northwest slope and bring them to Clara."
+            });
         }
 
         static void BuildRules()
@@ -807,6 +840,7 @@ namespace TownPrototype
             clara.AddSkill("herbalism", 3f);
             clara.AddSkill("gardening", 1.5f);
             clara.AddRelationship("mabel", 15);
+            clara.AddRelationship("otto", 14);
             clara.AddRelationship("wren", 14);
             clara.AddRelationship("theo", 10);
             clara.AddRelationship("rowan", 10);
@@ -818,6 +852,7 @@ namespace TownPrototype
             theo.AddSkill("woodcraft", 3f);
             theo.AddSkill("smithing", 1f);
             theo.AddRelationship("rowan", 15);
+            theo.AddRelationship("otto", 22);
             theo.AddRelationship("clara", 10);
             theo.AddRelationship("hugo", 12);
             theo.AddRelationship(PlayerId, 0);
@@ -831,6 +866,7 @@ namespace TownPrototype
             mabel.AddRelationship("hugo", 18);
             mabel.AddRelationship("wren", 20);
             mabel.AddRelationship("bram", 25);
+            mabel.AddRelationship("clara", 15);
             otto.AddRelationship("hugo", 32);
             otto.AddRelationship("wren", 15);
             otto.AddRelationship("bram", 30);
@@ -856,6 +892,7 @@ namespace TownPrototype
             w.SetCounter("mabel_flowers", 8);
             w.SetCounter("otto_stock", 5);
             LifeSimulation.InitializeNewWorld(w);
+            WorldDao.EnsureInitialized(w);
             w.Log("New game started.");
             return w;
         }
@@ -886,8 +923,8 @@ namespace TownPrototype
             var bramProfile = P("bram", 69, 3, 84, 0f, false, 0, "bram_home", "forge", "#D8D4CC", "#3B4A5C", "metalwork", "fishing", "stories");
             bramProfile.awayUntilDay = 5;
             bramProfile.lunchAtInn = true;
-            P("clara", 22, 14, 88, 0.55f, true, 2, "clara_home", "apothecary", "#5A3825", "#5C8F6E", "herbs", "woodcraft", "fishing");
-            P("theo", 25, 22, 86, 0.52f, true, 2, "theo_home", "carpentry", "#8B5A2B", "#6A5C88", "woodcraft", "herbs", "music");
+            P("clara", 22, 14, 88, 0.55f, true, 2, "clara_home", "apothecary", "#A35224", "#34D399", "herbs", "woodcraft", "fishing");
+            P("theo", 25, 22, 86, 0.52f, true, 2, "theo_home", "carpentry", "#D48035", "#60A5FA", "woodcraft", "herbs", "music");
 
             Homes.Add(new HomeDefinition("player_home", "your cottage", 1));
             Homes.Add(new HomeDefinition("rowan_home", "Rowan's cottage", 3));

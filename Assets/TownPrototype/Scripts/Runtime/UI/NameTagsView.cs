@@ -27,11 +27,18 @@ namespace TownPrototype
             public CanvasGroup group;
             public Text title;
             public Text activity;
+            public string lastTitle;
+            public string lastActivity;
+            public bool lastShowActivity;
+            public int lastSiblingIndex = -1;
+            public float lastAlpha = -1f;
         }
 
         readonly Dictionary<NpcAgent, Tag> tags = new Dictionary<NpcAgent, Tag>();
         RectTransform area;
         Canvas canvas;
+        Camera cachedCam;
+        bool languageDirty;
 
         void Awake()
         {
@@ -40,14 +47,33 @@ namespace TownPrototype
             if (tagTemplate != null) tagTemplate.gameObject.SetActive(false);
         }
 
+        void OnEnable() => GameLocalization.Changed += OnLanguageChanged;
+        void OnDisable() => GameLocalization.Changed -= OnLanguageChanged;
+
+        void OnLanguageChanged()
+        {
+            languageDirty = true;
+            foreach (var kv in tags)
+            {
+                if (kv.Value?.rect != null)
+                {
+                    kv.Value.lastTitle = null;
+                    kv.Value.lastActivity = null;
+                    GameLocalization.ApplyFontToHierarchy(kv.Value.rect);
+                }
+            }
+        }
+
         void LateUpdate()
         {
-            var cam = Camera.main;
+            if (cachedCam == null) cachedCam = Camera.main;
+            var cam = cachedCam;
             var gm = GameManager.Instance;
             bool hideAll = !visible || cam == null || tagTemplate == null || gm == null || !gm.IsReady ||
                            gm.IsPausedOrMenu || (gm.Dialogue != null && gm.Dialogue.IsOpen) || gm.IsBusy;
             bool topDown = gm != null && gm.cameraRig != null && gm.cameraRig.IsTopDown;
             Vector3 viewer = gm != null && gm.Player != null ? gm.Player.transform.position : (cam != null ? cam.transform.position : Vector3.zero);
+            var uiCam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
 
             foreach (var agent in NpcAgent.All)
             {
@@ -55,6 +81,7 @@ namespace TownPrototype
                 var tag = Get(agent);
                 if (tag == null) continue;
                 float alpha = 0f;
+                int desiredSibling = tag.lastSiblingIndex;
                 if (!hideAll && !agent.IsHidden && agent.CanTalk)
                 {
                     Vector3 head = agent.transform.position + Vector3.up * heightAboveFeet;
@@ -63,30 +90,56 @@ namespace TownPrototype
                     {
                         float d = Vector3.Distance(viewer, agent.transform.position);
                         alpha = topDown ? 1f : 1f - Mathf.Clamp01((d - fullyVisibleDistance) / Mathf.Max(0.01f, fadeOutDistance));
-                        var uiCam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
-                        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(area, screen, uiCam, out var local))
+                        if (alpha > 0.01f && RectTransformUtility.ScreenPointToLocalPointInRectangle(area, screen, uiCam, out var local))
                             tag.rect.anchoredPosition = local;
-                        // Nearer tags draw on top.
-                        tag.rect.SetSiblingIndex(Mathf.Clamp(Mathf.RoundToInt(100f - d), 0, area.childCount - 1));
+                        desiredSibling = Mathf.Clamp(Mathf.RoundToInt(100f - d), 0, Mathf.Max(0, area.childCount - 1));
                     }
                 }
-                if (tag.group != null) tag.group.alpha = alpha;
                 bool on = alpha > 0.01f;
                 if (tag.rect.gameObject.activeSelf != on) tag.rect.gameObject.SetActive(on);
                 if (!on) continue;
 
+                if (tag.group != null && Mathf.Abs(tag.lastAlpha - alpha) > 0.01f)
+                {
+                    tag.group.alpha = alpha;
+                    tag.lastAlpha = alpha;
+                }
+                if (desiredSibling >= 0 && desiredSibling != tag.lastSiblingIndex)
+                {
+                    tag.rect.SetSiblingIndex(desiredSibling);
+                    tag.lastSiblingIndex = desiredSibling;
+                }
+
                 var def = TownDatabase.GetNpc(agent.npcId);
-                if (tag.title != null) tag.title.text = def != null ? $"<b>{TownDatabase.NpcName(def.id)}</b>  ·  {GameManager.RoleOf(def.id)}" : agent.npcId;
+                string titleStr = def != null ? $"<b>{TownDatabase.NpcName(def.id)}</b>  ·  {GameManager.RoleOf(def.id)}" : agent.npcId;
+                if (tag.title != null && (languageDirty || titleStr != tag.lastTitle))
+                {
+                    tag.title.text = titleStr;
+                    tag.lastTitle = titleStr;
+                }
                 if (tag.activity != null)
                 {
-                    tag.activity.gameObject.SetActive(showActivity);
-                    tag.activity.text = agent.IsMoving && agent.CurrentLocation != null
-                        ? (GameLocalization.IsChinese
-                            ? $"前往{TownDatabase.LocationName(agent.CurrentLocation)}"
-                            : $"On the way to {TownDatabase.LocationName(agent.CurrentLocation)}")
-                        : ActivityCatalog.Label(agent.CurrentActivity);
+                    if (tag.lastShowActivity != showActivity)
+                    {
+                        tag.activity.gameObject.SetActive(showActivity);
+                        tag.lastShowActivity = showActivity;
+                    }
+                    if (showActivity)
+                    {
+                        string actStr = agent.IsMoving && agent.CurrentLocation != null
+                            ? (GameLocalization.IsChinese
+                                ? $"前往{TownDatabase.LocationName(agent.CurrentLocation)}"
+                                : $"On the way to {TownDatabase.LocationName(agent.CurrentLocation)}")
+                            : ActivityCatalog.Label(agent.CurrentActivity);
+                        if (languageDirty || actStr != tag.lastActivity)
+                        {
+                            tag.activity.text = actStr;
+                            tag.lastActivity = actStr;
+                        }
+                    }
                 }
             }
+            languageDirty = false;
         }
 
         Tag Get(NpcAgent agent)
@@ -102,6 +155,7 @@ namespace TownPrototype
                 group = copy.GetComponent<CanvasGroup>(),
                 title = FindText(copy, "Title"),
                 activity = FindText(copy, "Activity"),
+                lastShowActivity = !showActivity,
             };
             tags[agent] = tag;
             return tag;

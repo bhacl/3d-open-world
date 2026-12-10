@@ -49,7 +49,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TownPrototype.Runtime::TownPrototype.GeneratedVisual
   visualId: prop_hammer
-  version: 2
+  version: 4
 --- !u!1 &1722813143583435454
 GameObject:
   m_ObjectHideFlags: 0

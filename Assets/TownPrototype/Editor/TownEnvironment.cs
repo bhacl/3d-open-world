@@ -30,6 +30,7 @@ namespace TownPrototype.EditorTools
             TownSquare(t);
             EastBridge(t);
             Greenery(t);
+            StorybookDecor(t);
             Backdrop(t);
             StreetLamps(t);
             Boundaries(t);
@@ -109,15 +110,18 @@ namespace TownPrototype.EditorTools
 
         // ------------------------------------------------------------------ buildings
 
-        /// <summary>Half-timbered cottage. Local front faces -Z; yaw turns it.</summary>
+        /// <summary>Half-timbered cottage with colorful storybook roof. Local front faces -Z; yaw turns it.</summary>
         internal static Transform Cottage(Transform parent, string name, Vector3 center, float yaw, float w, float d, float h,
-            float[] windowXs, float doorX, bool chimney, float roofScale = 0.42f)
+            float[] windowXs, float doorX, bool chimney, float roofScale = 0.42f, Material roofMat = null, Material roofDarkMat = null, Material wallMat = null)
         {
+            var rMat = roofMat ?? Pal.Roof;
+            var rDark = roofDarkMat ?? Pal.RoofDark;
+            var wMat = wallMat ?? Pal.Wall;
             var root = Kit.Group(name, parent, center, yaw).transform;
             float front = -d * 0.5f;
 
-            Kit.Box(root, "Plinth", Pal.Stone, new Vector3(0f, 0.18f, 0f), new Vector3(w + 0.16f, 0.36f, d + 0.16f));
-            Kit.Box(root, "Walls", Pal.Wall, new Vector3(0f, h * 0.5f, 0f), new Vector3(w, h, d), default, true);
+            Kit.Box(root, "Plinth", Pal.StoneLight, new Vector3(0f, 0.18f, 0f), new Vector3(w + 0.18f, 0.36f, d + 0.18f));
+            Kit.Box(root, "Walls", wMat, new Vector3(0f, h * 0.5f, 0f), new Vector3(w, h, d), default, true);
 
             foreach (float sx in new[] { -1f, 1f })
                 foreach (float sz in new[] { -1f, 1f })
@@ -134,37 +138,46 @@ namespace TownPrototype.EditorTools
             }
 
             float roofH = d * roofScale;
-            Kit.Piece(root, "Gable", "prism", Pal.Wall, new Vector3(0f, h + roofH * 0.5f, 0f), new Vector3(w, roofH, d));
-            RoofSlabs(root, w, d, h, roofH, 0.35f, 0.4f);
-            Kit.Box(root, "Ridge", Pal.RoofDark, new Vector3(0f, h + roofH + 0.07f, 0f), new Vector3(w + 0.8f, 0.14f, 0.24f));
-            if (chimney) Kit.Box(root, "Chimney", Pal.Brick, new Vector3(w * 0.28f, h + roofH * 0.75f, d * 0.18f), new Vector3(0.55f, roofH * 1.1f, 0.55f));
+            Kit.Piece(root, "Gable", "prism", wMat, new Vector3(0f, h + roofH * 0.5f, 0f), new Vector3(w, roofH, d));
+            RoofSlabs(root, w, d, h, roofH, 0.38f, 0.42f, rMat, rDark);
+            Kit.Box(root, "Ridge", rDark, new Vector3(0f, h + roofH + 0.07f, 0f), new Vector3(w + 0.86f, 0.15f, 0.26f));
+            if (chimney)
+            {
+                var chimPos = new Vector3(w * 0.28f, h + roofH * 0.75f, d * 0.18f);
+                Kit.Box(root, "Chimney", Pal.Brick, chimPos, new Vector3(0.55f, roofH * 1.1f, 0.55f));
+                Kit.Box(root, "ChimneyRim", Pal.StoneLight, chimPos + new Vector3(0f, roofH * 0.56f, 0f), new Vector3(0.66f, 0.12f, 0.66f));
+                Kit.Piece(root, "ChimneyPuffA", "sphere", Pal.CloudWhite, chimPos + new Vector3(0.05f, roofH * 0.92f, 0f), new Vector3(0.36f, 0.30f, 0.36f));
+                Kit.Piece(root, "ChimneyPuffB", "sphere", Pal.CloudWhite, chimPos + new Vector3(0.24f, roofH * 1.24f, 0.1f), new Vector3(0.46f, 0.36f, 0.46f));
+            }
 
             Kit.Box(root, "DoorFrame", Pal.Timber, new Vector3(doorX, 1.02f, front - 0.02f), new Vector3(1.2f, 2.1f, 0.05f));
             Kit.Box(root, "Door", Pal.DoorWood, new Vector3(doorX, 0.98f, front - 0.05f), new Vector3(1.0f, 1.95f, 0.06f));
+            Kit.Piece(root, "DoorKnob", "sphere", Pal.Straw, new Vector3(doorX + 0.34f, 0.96f, front - 0.10f), Vector3.one * 0.10f);
             Kit.Box(root, "DoorStep", Pal.StoneLight, new Vector3(doorX, 0.08f, front - 0.45f), new Vector3(1.3f, 0.16f, 0.7f));
 
             var lights = new List<Light>();
             var panes = new List<Renderer>();
-            var flowerMats = new[] { Pal.FlowerRed, Pal.FlowerYellow, Pal.FlowerPink, Pal.FlowerWhite };
+            var flowerMats = new[] { Pal.FlowerRed, Pal.FlowerYellow, Pal.FlowerPink, Pal.FlowerSky, Pal.FlowerWhite };
             int f = 0;
             foreach (float x in windowXs)
             {
                 Kit.Box(root, "WindowFrame", Pal.Timber, new Vector3(x, 1.65f, front - 0.03f), new Vector3(1.0f, 0.95f, 0.05f));
                 var pane = Kit.Box(root, "WindowPane", Pal.WindowDark, new Vector3(x, 1.65f, front - 0.06f), new Vector3(0.78f, 0.72f, 0.04f));
                 panes.Add(pane.GetComponent<Renderer>());
-                Kit.Box(root, "WindowCross", Pal.Timber, new Vector3(x, 1.65f, front - 0.085f), new Vector3(0.05f, 0.72f, 0.02f));
+                Kit.Box(root, "WindowCrossV", Pal.Wall, new Vector3(x, 1.65f, front - 0.085f), new Vector3(0.05f, 0.72f, 0.02f));
+                Kit.Box(root, "WindowCrossH", Pal.Wall, new Vector3(x, 1.65f, front - 0.085f), new Vector3(0.78f, 0.05f, 0.02f));
                 Kit.Box(root, "ShutterL", Pal.Shutter, new Vector3(x - 0.62f, 1.65f, front - 0.05f), new Vector3(0.26f, 0.9f, 0.04f));
                 Kit.Box(root, "ShutterR", Pal.Shutter, new Vector3(x + 0.62f, 1.65f, front - 0.05f), new Vector3(0.26f, 0.9f, 0.04f));
-                Kit.Box(root, "FlowerBox", Pal.WoodMid, new Vector3(x, 1.12f, front - 0.17f), new Vector3(0.95f, 0.18f, 0.24f));
+                Kit.Box(root, "FlowerBox", Pal.WoodMid, new Vector3(x, 1.12f, front - 0.17f), new Vector3(0.98f, 0.18f, 0.25f));
                 for (int i = 0; i < 4; i++)
-                    Kit.Piece(root, "Flower", "sphere_low", flowerMats[(f++) % flowerMats.Length], new Vector3(x - 0.33f + i * 0.22f, 1.27f, front - 0.17f), new Vector3(0.17f, 0.14f, 0.17f));
+                    Kit.Piece(root, "Flower", "sphere", flowerMats[(f++) % flowerMats.Length], new Vector3(x - 0.33f + i * 0.22f, 1.28f, front - 0.17f), new Vector3(0.20f, 0.18f, 0.20f));
                 lights.Add(Kit.PointLight(root, "WindowLight", new Vector3(x, 1.5f, front - 0.7f), Kit.WarmLight, 1.4f, 4f));
             }
             if (lights.Count > 0) Kit.Evening(root.gameObject, lights, panes);
             return root;
         }
 
-        static void RoofSlabs(Transform root, float w, float d, float h, float roofH, float overhangX, float overhangZ)
+        static void RoofSlabs(Transform root, float w, float d, float h, float roofH, float overhangX, float overhangZ, Material roofMat, Material roofDarkMat)
         {
             float halfRun = d * 0.5f + overhangZ;
             float angle = Mathf.Atan2(roofH, d * 0.5f);
@@ -176,16 +189,15 @@ namespace TownPrototype.EditorTools
                 pivot.SetParent(root, false);
                 pivot.localPosition = new Vector3(0f, h + roofH, 0f);
                 pivot.localRotation = Quaternion.Euler(side * angle * Mathf.Rad2Deg, 0f, 0f);
-                Kit.Box(pivot, "Slab", Pal.Roof, new Vector3(0f, thickness * 0.5f, side * length * 0.5f), new Vector3(w + overhangX * 2f, thickness, length));
-                // Tile courses: thin darker strips for a low-poly tiled look.
+                Kit.Box(pivot, "Slab", roofMat, new Vector3(0f, thickness * 0.5f, side * length * 0.5f), new Vector3(w + overhangX * 2f, thickness, length));
                 for (int i = 1; i < 4; i++)
-                    Kit.Box(pivot, "TileCourse", Pal.RoofDark, new Vector3(0f, thickness + 0.01f, side * length * i / 4f), new Vector3(w + overhangX * 2f, 0.03f, 0.06f));
+                    Kit.Box(pivot, "TileCourse", roofDarkMat, new Vector3(0f, thickness + 0.01f, side * length * i / 4f), new Vector3(w + overhangX * 2f, 0.03f, 0.06f));
             }
         }
 
         static void PlayerCottage(Transform root)
         {
-            Cottage(root, "Cottage_Player", new Vector3(-24f, 0f, 9f), 0f, 7f, 5f, 3f, new[] { -2.1f, 2.1f }, 0f, true);
+            Cottage(root, "Cottage_Player", new Vector3(-24f, 0f, 9f), 0f, 7f, 5f, 3f, new[] { -2.1f, 2.1f }, 0f, true, 0.44f, Pal.RoofSky, Pal.RoofSkyDark, Pal.Wall);
             var door = Kit.Group("SleepAtHome", root, new Vector3(-24f, 0f, 5.8f));
             var i = door.AddComponent<Interactable>();
             i.kind = InteractionKind.Sleep;
@@ -199,13 +211,13 @@ namespace TownPrototype.EditorTools
 
         static void RowanCottage(Transform root)
         {
-            Cottage(root, "Cottage_Rowan", new Vector3(-13.5f, 0f, 9f), 0f, 6f, 5f, 2.9f, new[] { -1.8f, 1.8f }, 0f, true);
+            Cottage(root, "Cottage_Rowan", new Vector3(-13.5f, 0f, 9f), 0f, 6f, 5f, 2.9f, new[] { -1.8f, 1.8f }, 0f, true, 0.42f, Pal.Roof, Pal.RoofDark, Pal.WallPeach);
             Bush(root, new Vector3(-16.2f, 0f, 6.0f), 0.8f, Pal.LeafB);
         }
 
         static void OttoHouse(Transform root)
         {
-            Cottage(root, "House_Otto", new Vector3(24.5f, 0f, 9f), 0f, 6f, 5f, 2.9f, new[] { -1.8f, 1.8f }, 0f, true);
+            Cottage(root, "House_Otto", new Vector3(24.5f, 0f, 9f), 0f, 6f, 5f, 2.9f, new[] { -1.8f, 1.8f }, 0f, true, 0.42f, Pal.RoofMint, Pal.RoofMintDark, Pal.Wall);
             FlowerPatch(root, new Vector3(22f, 0f, 5.2f), 1.4f, 0.7f);
         }
 
@@ -326,7 +338,7 @@ namespace TownPrototype.EditorTools
         static void Shop(Transform root)
         {
             var s = Kit.Group("Shop_GeneralGoods", root).transform;
-            Cottage(s, "ShopBuilding", new Vector3(14f, 0f, 9.5f), 0f, 8f, 5f, 3.2f, new[] { -2.6f, 2.6f }, 0f, true);
+            Cottage(s, "ShopBuilding", new Vector3(14f, 0f, 9.5f), 0f, 8f, 5f, 3.2f, new[] { -2.6f, 2.6f }, 0f, true, 0.42f, Pal.RoofHoney, Pal.RoofHoneyDark, Pal.WallPeach);
 
             // Striped awning (cut away while the player is close, so Otto stays visible behind the counter).
             var awning = new List<Renderer>();
@@ -364,7 +376,7 @@ namespace TownPrototype.EditorTools
         static void MabelGarden(Transform root)
         {
             var g = Kit.Group("MabelGarden", root).transform;
-            Cottage(root, "Cottage_Mabel", new Vector3(-25.8f, 0f, -10f), -90f, 6f, 5f, 2.9f, new[] { -1.7f, 1.7f }, 0f, true);
+            Cottage(root, "Cottage_Mabel", new Vector3(-25.8f, 0f, -10f), -90f, 6f, 5f, 2.9f, new[] { -1.7f, 1.7f }, 0f, true, 0.44f, Pal.RoofBerry, Pal.RoofBerryDark, Pal.WallPeach);
 
             // Fence with a gate gap at x = -13.
             Fence(g, new Vector3(-21.5f, 0f, -4.2f), new Vector3(-13.8f, 0f, -4.2f));
@@ -609,8 +621,8 @@ namespace TownPrototype.EditorTools
                 new Vector3(0.2f, 0f, -12.5f), new Vector3(-3.2f, 0f, -14.2f), new Vector3(-29.5f, 0f, 5.2f),
                 // (27.5, -12) and (23.5, -6.5) made way for the inn; see TownLife.RemovedTrees.
             };
-            var leaves = new[] { Pal.LeafA, Pal.LeafB, Pal.LeafC };
-            for (int i = 0; i < trees.Length; i++) PlantTree(g, trees[i], 0.9f + (i % 3) * 0.15f, leaves[i % 3]);
+            var leaves = new[] { Pal.LeafA, Pal.BlossomA, Pal.LeafC, Pal.LeafB, Pal.BlossomB };
+            for (int i = 0; i < trees.Length; i++) PlantTree(g, trees[i], 0.95f + (i % 3) * 0.16f, leaves[i % leaves.Length]);
 
             for (int i = 0; i < 7; i++)
             {
@@ -655,29 +667,84 @@ namespace TownPrototype.EditorTools
                 Kit.Box(b, "FarField", i % 2 == 0 ? Pal.Soil : Pal.GrassDark, new Vector3(-48f, 0.04f, -24f + i * 6.5f), new Vector3(14f, 0.08f, 3.6f));
         }
 
+        /// <summary>Fluffy stylized sky clouds, festive street bunting banners and bright flower edges.</summary>
+        static void StorybookDecor(Transform root)
+        {
+            var d = Kit.Group("StorybookDecor", root).transform;
+
+            // Fluffy drifting stylized clouds high overhead
+            var cloudSpots = new[]
+            {
+                new Vector3(-36f, 26f, 34f), new Vector3(-8f, 30f, 44f), new Vector3(24f, 27f, 38f),
+                new Vector3(54f, 29f, 26f), new Vector3(-48f, 25f, -22f), new Vector3(8f, 32f, -38f),
+                new Vector3(42f, 26f, -30f), new Vector3(-22f, 28f, -44f),
+            };
+            for (int i = 0; i < cloudSpots.Length; i++)
+            {
+                var c = Kit.Group("Cloud_" + i, d, cloudSpots[i]).transform;
+                float s = 1.1f + (i % 3) * 0.35f;
+                Kit.Piece(c, "PuffMid", "sphere", Pal.CloudWhite, Vector3.zero, new Vector3(5.8f, 2.6f, 3.6f) * s);
+                Kit.Piece(c, "PuffL", "sphere", Pal.CloudWhite, new Vector3(-2.6f, -0.35f, 0.3f) * s, new Vector3(3.8f, 2.0f, 3.0f) * s);
+                Kit.Piece(c, "PuffR", "sphere", Pal.CloudWhite, new Vector3(2.8f, -0.25f, -0.2f) * s, new Vector3(4.0f, 2.1f, 3.0f) * s);
+                Kit.Piece(c, "PuffTop", "sphere", Pal.CloudWhite, new Vector3(0.4f, 1.1f, 0.1f) * s, new Vector3(3.4f, 2.0f, 2.6f) * s);
+            }
+
+            // Festive colorful bunting garland along the sunny town lane (high above head clearance)
+            var pennantMats = new[] { Pal.FlowerRed, Pal.FlowerYellow, Pal.FlowerSky, Pal.FlowerPink, Pal.LeafA, Pal.FlowerLilac };
+            var spans = new[] { (-18f, -6.5f), (-6.5f, 7.5f), (7.5f, 20.5f) };
+            int pIdx = 0;
+            foreach (var (x0, x1) in spans)
+            {
+                int count = 11;
+                for (int i = 0; i <= count; i++)
+                {
+                    float t = (float)i / count;
+                    float x = Mathf.Lerp(x0, x1, t);
+                    float sag = Mathf.Sin(t * Mathf.PI) * 0.55f;
+                    float y = 3.65f - sag;
+                    if (i < count)
+                        Kit.Piece(d, "StreetPennant", "cone", pennantMats[pIdx++ % pennantMats.Length],
+                            new Vector3(x + 0.5f, y - 0.14f, 3.45f), new Vector3(0.28f, 0.34f, 0.06f), new Vector3(180f, 0f, 0f));
+                }
+            }
+
+            // Bright cheerful wildflower clusters along the sunny street curbs
+            FlowerPatch(d, new Vector3(-19.5f, 0f, 3.55f), 2.4f, 0.45f);
+            FlowerPatch(d, new Vector3(-9.8f, 0f, 3.55f), 2.2f, 0.45f);
+            FlowerPatch(d, new Vector3(6.0f, 0f, 3.55f), 2.0f, 0.45f);
+            FlowerPatch(d, new Vector3(19.0f, 0f, 3.55f), 2.4f, 0.45f);
+        }
+
         internal static void PlantTree(Transform parent, Vector3 position, float size, Material leaf)
         {
             var t = Kit.Group("Tree", parent, position).transform;
-            Kit.Piece(t, "Trunk", "cylinder", Pal.Bark, new Vector3(0f, 0.9f * size, 0f), new Vector3(0.38f * size, 1.8f * size, 0.38f * size), default, true);
-            Kit.Piece(t, "Leaves", "sphere_low", leaf, new Vector3(0f, 2.5f * size, 0f), new Vector3(2.3f, 2.0f, 2.3f) * size);
-            Kit.Piece(t, "Leaves", "sphere_low", leaf, new Vector3(0.5f * size, 3.3f * size, 0.2f * size), new Vector3(1.5f, 1.3f, 1.5f) * size);
+            Kit.Piece(t, "Trunk", "cylinder", Pal.Bark, new Vector3(0f, 0.9f * size, 0f), new Vector3(0.42f * size, 1.85f * size, 0.42f * size), default, true);
+            Kit.Piece(t, "LeavesMain", "sphere", leaf, new Vector3(0f, 2.55f * size, 0f), new Vector3(2.45f, 2.05f, 2.45f) * size);
+            Kit.Piece(t, "LeavesSideA", "sphere", leaf, new Vector3(0.65f * size, 3.25f * size, 0.28f * size), new Vector3(1.65f, 1.45f, 1.65f) * size);
+            Kit.Piece(t, "LeavesSideB", "sphere", leaf, new Vector3(-0.62f * size, 2.95f * size, -0.35f * size), new Vector3(1.55f, 1.35f, 1.55f) * size);
+            Kit.Piece(t, "LeavesCrown", "sphere", leaf == Pal.BlossomA ? Pal.BlossomB : Pal.LeafC,
+                new Vector3(0.08f * size, 3.65f * size, -0.05f * size), new Vector3(1.30f, 1.05f, 1.30f) * size);
         }
 
         internal static void Bush(Transform parent, Vector3 position, float size, Material leaf)
         {
-            Kit.Piece(parent, "Bush", "sphere_low", leaf, position + new Vector3(0f, 0.35f * size, 0f), new Vector3(1.1f, 0.8f, 1.0f) * size);
+            var b = Kit.Group("Bush", parent, position).transform;
+            Kit.Piece(b, "PuffA", "sphere", leaf, new Vector3(0f, 0.36f * size, 0f), new Vector3(1.15f, 0.85f, 1.05f) * size);
+            Kit.Piece(b, "PuffB", "sphere", Pal.LeafC, new Vector3(0.32f * size, 0.45f * size, 0.16f * size), new Vector3(0.62f, 0.52f, 0.62f) * size);
+            Kit.Piece(b, "BerryA", "sphere", Pal.FlowerPink, new Vector3(-0.28f * size, 0.56f * size, -0.25f * size), Vector3.one * 0.16f * size);
+            Kit.Piece(b, "BerryB", "sphere", Pal.FlowerYellow, new Vector3(0.24f * size, 0.62f * size, -0.18f * size), Vector3.one * 0.15f * size);
         }
 
         internal static void FlowerPatch(Transform parent, Vector3 corner, float width, float depth, bool local = false)
         {
-            var mats = new[] { Pal.FlowerRed, Pal.FlowerYellow, Pal.FlowerWhite, Pal.FlowerPink, Pal.FlowerLilac };
+            var mats = new[] { Pal.FlowerRed, Pal.FlowerYellow, Pal.FlowerWhite, Pal.FlowerPink, Pal.FlowerLilac, Pal.FlowerSky };
             int n = 0;
-            for (float x = 0f; x <= width; x += 0.3f)
-                for (float z = 0f; z <= depth; z += 0.3f)
+            for (float x = 0f; x <= width; x += 0.34f)
+                for (float z = 0f; z <= depth; z += 0.34f)
                 {
-                    var p = corner + new Vector3(x, 0.15f, z);
-                    var go = Kit.Piece(parent, "Flower", "sphere_low", mats[n++ % mats.Length], p, new Vector3(0.18f, 0.16f, 0.18f));
-                    if (!local) go.transform.position = p; // world-space corner
+                    var p = corner + new Vector3(x, 0.16f, z);
+                    var go = Kit.Piece(parent, "Flower", "sphere", mats[n++ % mats.Length], p, new Vector3(0.22f, 0.18f, 0.22f));
+                    if (!local) go.transform.position = p;
                 }
         }
 

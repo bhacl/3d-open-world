@@ -149,55 +149,63 @@ namespace TownPrototype
                 return;
             }
 
-            var coat = MakeMat(new Color(0.76f, 0.50f, 0.30f));
-            var mane = MakeMat(new Color(0.28f, 0.17f, 0.10f));
-            var saddle = MakeMat(new Color(0.65f, 0.23f, 0.18f));
-            var cream = MakeMat(new Color(0.95f, 0.89f, 0.78f));
-            var dark = MakeMat(new Color(0.14f, 0.10f, 0.08f));
+            var coat = MakeMat(new Color(0.96f, 0.75f, 0.48f), 0.24f);
+            var mane = MakeMat(new Color(1.00f, 0.94f, 0.78f), 0.26f);
+            var saddle = MakeMat(new Color(0.94f, 0.36f, 0.32f), 0.28f);
+            var gold = MakeMat(new Color(1.00f, 0.84f, 0.32f), 0.55f);
+            var cream = MakeMat(new Color(1.00f, 0.96f, 0.88f), 0.20f);
+            var blush = MakeMat(new Color(1.00f, 0.58f, 0.68f), 0.20f);
+            var dark = MakeMat(new Color(0.16f, 0.11f, 0.14f), 0.85f);
+            var shine = MakeMat(Color.white, 0.95f);
 
             bodyRoot = new GameObject("PonyBody").transform;
             bodyRoot.SetParent(transform, false);
 
-            // Chubby Q-style pony torso
-            Part(bodyRoot, "Torso", PrimitiveType.Cube, coat, new Vector3(0f, 0.66f, 0f), new Vector3(0.56f, 0.44f, 1.05f));
-            Part(bodyRoot, "Belly", PrimitiveType.Sphere, cream, new Vector3(0f, 0.56f, 0.02f), new Vector3(0.52f, 0.34f, 0.88f));
-            Part(bodyRoot, "Saddle", PrimitiveType.Cube, saddle, new Vector3(0f, 0.89f, -0.02f), new Vector3(0.60f, 0.10f, 0.48f));
-            Part(bodyRoot, "SaddleTrim", PrimitiveType.Cube, cream, new Vector3(0f, 0.94f, -0.22f), new Vector3(0.52f, 0.08f, 0.08f));
+            // Plump, rounded Q-chibi honey-cream pony torso
+            Part(bodyRoot, "Torso", PrimitiveType.Sphere, coat, new Vector3(0f, 0.68f, 0f), new Vector3(0.68f, 0.54f, 1.12f));
+            Part(bodyRoot, "Belly", PrimitiveType.Sphere, cream, new Vector3(0f, 0.58f, 0.02f), new Vector3(0.56f, 0.36f, 0.90f));
+            Part(bodyRoot, "Saddle", PrimitiveType.Sphere, saddle, new Vector3(0f, 0.87f, -0.02f), new Vector3(0.64f, 0.18f, 0.56f));
+            Part(bodyRoot, "SaddleGoldTrim", PrimitiveType.Cube, gold, new Vector3(0f, 0.92f, -0.22f), new Vector3(0.46f, 0.08f, 0.08f));
 
-            // Head & ears
+            // Cute big chibi pony head, sparkling eyes, pink blush & fluffy mane!
             headPivot = new GameObject("HeadPivot").transform;
             headPivot.SetParent(bodyRoot, false);
-            headPivot.localPosition = new Vector3(0f, 0.82f, 0.44f);
-            Part(headPivot, "Neck", PrimitiveType.Cube, coat, new Vector3(0f, 0.14f, 0.08f), new Vector3(0.30f, 0.36f, 0.28f), new Vector3(22f, 0f, 0f));
-            Part(headPivot, "Head", PrimitiveType.Cube, coat, new Vector3(0f, 0.34f, 0.24f), new Vector3(0.34f, 0.30f, 0.44f));
-            Part(headPivot, "Snout", PrimitiveType.Cube, cream, new Vector3(0f, 0.28f, 0.48f), new Vector3(0.24f, 0.20f, 0.18f));
-            Part(headPivot, "Mane", PrimitiveType.Cube, mane, new Vector3(0f, 0.32f, 0.02f), new Vector3(0.14f, 0.44f, 0.22f), new Vector3(18f, 0f, 0f));
-            Part(headPivot, "Forelock", PrimitiveType.Cube, mane, new Vector3(0f, 0.49f, 0.28f), new Vector3(0.18f, 0.08f, 0.18f));
-            Part(headPivot, "EarL", PrimitiveType.Cube, coat, new Vector3(-0.12f, 0.54f, 0.16f), new Vector3(0.08f, 0.16f, 0.08f));
-            Part(headPivot, "EarR", PrimitiveType.Cube, coat, new Vector3(0.12f, 0.54f, 0.16f), new Vector3(0.08f, 0.16f, 0.08f));
-            Part(headPivot, "EyeL", PrimitiveType.Sphere, dark, new Vector3(-0.17f, 0.38f, 0.34f), Vector3.one * 0.07f);
-            Part(headPivot, "EyeR", PrimitiveType.Sphere, dark, new Vector3(0.17f, 0.38f, 0.34f), Vector3.one * 0.07f);
+            headPivot.localPosition = new Vector3(0f, 0.84f, 0.44f);
+            Part(headPivot, "Neck", PrimitiveType.Capsule, coat, new Vector3(0f, 0.14f, 0.06f), new Vector3(0.32f, 0.24f, 0.32f), new Vector3(22f, 0f, 0f));
+            Part(headPivot, "Head", PrimitiveType.Sphere, coat, new Vector3(0f, 0.36f, 0.24f), new Vector3(0.44f, 0.38f, 0.50f));
+            Part(headPivot, "Snout", PrimitiveType.Sphere, cream, new Vector3(0f, 0.28f, 0.46f), new Vector3(0.30f, 0.24f, 0.22f));
+            Part(headPivot, "ManeTop", PrimitiveType.Sphere, mane, new Vector3(0f, 0.53f, 0.22f), new Vector3(0.24f, 0.16f, 0.26f));
+            Part(headPivot, "ManeBack", PrimitiveType.Sphere, mane, new Vector3(0f, 0.34f, 0.02f), new Vector3(0.22f, 0.38f, 0.24f), new Vector3(18f, 0f, 0f));
+            Part(headPivot, "EarL", PrimitiveType.Sphere, coat, new Vector3(-0.15f, 0.56f, 0.16f), new Vector3(0.11f, 0.20f, 0.09f), new Vector3(0f, 0f, 16f));
+            Part(headPivot, "EarR", PrimitiveType.Sphere, coat, new Vector3(0.15f, 0.56f, 0.16f), new Vector3(0.11f, 0.20f, 0.09f), new Vector3(0f, 0f, -16f));
+            Part(headPivot, "EyeL", PrimitiveType.Sphere, dark, new Vector3(-0.19f, 0.39f, 0.34f), new Vector3(0.085f, 0.105f, 0.065f));
+            Part(headPivot, "EyeR", PrimitiveType.Sphere, dark, new Vector3(0.19f, 0.39f, 0.34f), new Vector3(0.085f, 0.105f, 0.065f));
+            Part(headPivot, "EyeShineL", PrimitiveType.Sphere, shine, new Vector3(-0.21f, 0.42f, 0.37f), Vector3.one * 0.032f);
+            Part(headPivot, "EyeShineR", PrimitiveType.Sphere, shine, new Vector3(0.21f, 0.42f, 0.37f), Vector3.one * 0.032f);
+            Part(headPivot, "BlushL", PrimitiveType.Sphere, blush, new Vector3(-0.19f, 0.31f, 0.38f), new Vector3(0.08f, 0.048f, 0.04f));
+            Part(headPivot, "BlushR", PrimitiveType.Sphere, blush, new Vector3(0.19f, 0.31f, 0.38f), new Vector3(0.08f, 0.048f, 0.04f));
 
-            // Tail
+            // Fluffy rounded pony tail
             tailPivot = new GameObject("TailPivot").transform;
             tailPivot.SetParent(bodyRoot, false);
             tailPivot.localPosition = new Vector3(0f, 0.72f, -0.52f);
-            Part(tailPivot, "Tail", PrimitiveType.Cube, mane, new Vector3(0f, -0.18f, -0.06f), new Vector3(0.14f, 0.38f, 0.14f), new Vector3(-18f, 0f, 0f));
+            Part(tailPivot, "TailPuff", PrimitiveType.Sphere, mane, new Vector3(0f, -0.14f, -0.08f), new Vector3(0.22f, 0.38f, 0.22f), new Vector3(-24f, 0f, 0f));
 
-            // 4 legs
-            legFL = MakeLeg(bodyRoot, "LegFL", new Vector3(-0.18f, 0.48f, 0.34f), coat, dark);
-            legFR = MakeLeg(bodyRoot, "LegFR", new Vector3(0.18f, 0.48f, 0.34f), coat, dark);
-            legBL = MakeLeg(bodyRoot, "LegBL", new Vector3(-0.18f, 0.48f, -0.34f), coat, dark);
-            legBR = MakeLeg(bodyRoot, "LegBR", new Vector3(0.18f, 0.48f, -0.34f), coat, dark);
+            // 4 cute rounded pony legs
+            legFL = MakeLeg(bodyRoot, "LegFL", new Vector3(-0.19f, 0.48f, 0.32f), coat, cream, dark);
+            legFR = MakeLeg(bodyRoot, "LegFR", new Vector3(0.19f, 0.48f, 0.32f), coat, cream, dark);
+            legBL = MakeLeg(bodyRoot, "LegBL", new Vector3(-0.19f, 0.48f, -0.32f), coat, cream, dark);
+            legBR = MakeLeg(bodyRoot, "LegBR", new Vector3(0.19f, 0.48f, -0.32f), coat, cream, dark);
         }
 
-        static Transform MakeLeg(Transform parent, string name, Vector3 pivotPos, Material coat, Material hoof)
+        static Transform MakeLeg(Transform parent, string name, Vector3 pivotPos, Material coat, Material sock, Material hoof)
         {
             var pivot = new GameObject(name).transform;
             pivot.SetParent(parent, false);
             pivot.localPosition = pivotPos;
-            Part(pivot, "Upper", PrimitiveType.Cube, coat, new Vector3(0f, -0.20f, 0f), new Vector3(0.14f, 0.40f, 0.14f));
-            Part(pivot, "Hoof", PrimitiveType.Cube, hoof, new Vector3(0f, -0.43f, 0f), new Vector3(0.15f, 0.09f, 0.16f));
+            Part(pivot, "Upper", PrimitiveType.Capsule, coat, new Vector3(0f, -0.18f, 0f), new Vector3(0.15f, 0.22f, 0.15f));
+            Part(pivot, "Sock", PrimitiveType.Sphere, sock, new Vector3(0f, -0.35f, 0f), new Vector3(0.16f, 0.14f, 0.16f));
+            Part(pivot, "Hoof", PrimitiveType.Sphere, hoof, new Vector3(0f, -0.43f, 0.01f), new Vector3(0.16f, 0.10f, 0.18f));
             return pivot;
         }
 
@@ -213,12 +221,12 @@ namespace TownPrototype
             go.GetComponent<MeshRenderer>().sharedMaterial = mat;
         }
 
-        static Material MakeMat(Color color)
+        static Material MakeMat(Color color, float smoothness = 0.24f)
         {
-            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var shader = Shader.Find("TownPrototype/ChibiToon") ?? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             var m = new Material(shader) { color = color };
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
-            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.12f);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
             return m;
         }
     }

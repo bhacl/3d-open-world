@@ -22,6 +22,8 @@ namespace TownPrototype
         int openedFrame = -1;
 
         public bool IsOpen => mode != Mode.Closed;
+        internal bool CanDismiss => mode == Mode.Lines || mode == Mode.Choices;
+        internal bool CanAdvance => mode == Mode.Lines;
         /// <summary>Frame on which the window last closed (so the same key press can't reopen it).</summary>
         public int ClosedFrame { get; private set; } = -1;
 
@@ -109,6 +111,7 @@ namespace TownPrototype
                     string hint = GameLocalization.IsChinese
                         ? $"[1-{labels.Count}] 或点击选择     [Esc] 离开"
                         : $"[1-{labels.Count}] or click to choose     [Esc] Walk away";
+                    if (manager != null && manager.TouchControls != null) hint = GameLocalization.T("Tap an option", "轻点选项");
                     window.Show(speaker, role, lines[lineIndex], hint);
                     window.SetChoices(labels, OnChoice);
                 }
@@ -121,6 +124,7 @@ namespace TownPrototype
                     string hint = last
                         ? GameLocalization.T("[Space] Close", "[空格] 关闭")
                         : GameLocalization.T("[Space] Continue", "[空格] 继续");
+                    if (manager != null && manager.TouchControls != null) hint = string.Empty;
                     window.Show(speaker, role, lines[lineIndex], hint);
                     window.SetChoices(null, null);
                 }

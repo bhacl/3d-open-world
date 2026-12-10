@@ -148,6 +148,7 @@ namespace TownPrototype
                 w.Touch();
             }
             TownDatabase.SyncResidents(w);
+            WorldDao.EnsureInitialized(w);
         }
 
         // ------------------------------------------------------------------ queries

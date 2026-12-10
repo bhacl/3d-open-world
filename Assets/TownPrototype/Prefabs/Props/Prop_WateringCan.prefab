@@ -49,7 +49,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TownPrototype.Runtime::TownPrototype.GeneratedVisual
   visualId: prop_watering_can
-  version: 2
+  version: 4
 --- !u!1 &1169713069471292293
 GameObject:
   m_ObjectHideFlags: 0

@@ -54,6 +54,7 @@ namespace TownPrototype.EditorTools
             {
                 TownAssets.ClearCaches();
                 TownAssets.EnsureFolders();
+                TownAssets.RebuildAllStylizedArt();
 
                 if (interactive) EditorUtility.DisplayProgressBar("Town Prototype", "Rebuilding character and prop prefabs...", 0.1f);
                 UpdateVisualPrefabs(report);
@@ -69,6 +70,7 @@ namespace TownPrototype.EditorTools
                 UpdateResidents(scene, day1, report);
                 UpdatePlayer(scene, report);
                 UpdateHud(scene, report);
+                OptimizeSceneRendering(scene, report);
 
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
@@ -160,6 +162,17 @@ namespace TownPrototype.EditorTools
             if (counter != null) TownStory.BuildCounter(counter);
 
             int from = env.generatorVersion;
+            if (from < 5)
+            {
+                // Full Chibi Storybook art refresh: colorful roofs, sakura trees, clouds, street bunting & bright honey cobbles.
+                TownStory.ClearChildren(env.transform);
+                var fresh = TownEnvironment.Build();
+                while (fresh.transform.childCount > 0) fresh.transform.GetChild(0).SetParent(env.transform, true);
+                Object.DestroyImmediate(fresh);
+                env.generatorVersion = TownSceneBuilder.GeneratorVersion;
+                report.AppendLine("[Environment] upgraded to vibrant Chibi Storybook style (colorful roofs, sakura trees, clouds, bunting & smooth meshes).");
+                return;
+            }
             if (from < 2)
             {
                 // One-off changes from the first build.
@@ -395,6 +408,105 @@ namespace TownPrototype.EditorTools
                 added.Add(UiPrefabs.MorningReport);
             }
             report.AppendLine(added.Count > 0 ? $"[UI] added {string.Join(", ", added)} to {canvas.name}; nothing else changed." : "[UI] unchanged.");
+        }
+
+        /// <summary>
+        /// Marks non-moving architecture &amp; decor for Unity Static Batching and disables redundant shadow casting
+        /// on flat ground, cobblestones, water, clouds, bunting, flowers and tiny trinkets so Desktop &amp; WebGL hit high FPS.
+        /// </summary>
+        public static void OptimizeSceneRendering(Scene scene, StringBuilder report)
+        {
+            var dynamicRenderers = new HashSet<Renderer>();
+            foreach (var el in Object.FindObjectsByType<EveningLight>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (el != null && el.renderers != null)
+                    foreach (var r in el.renderers) if (r != null) dynamicRenderers.Add(r);
+
+            string[] sectionKeys = { "Environment", "Life", "OpenWorld" };
+            int staticCount = 0;
+            int shadowOffCount = 0;
+
+            foreach (var key in sectionKeys)
+            {
+                var root = TownSceneBuilder.FindSection(scene, key);
+                if (root == null) continue;
+                var renderers = root.GetComponentsInChildren<MeshRenderer>(true);
+                foreach (var mr in renderers)
+                {
+                    if (mr == null) continue;
+                    bool isDynamic = dynamicRenderers.Contains(mr) || HasDynamicAncestor(mr.transform, root.transform);
+                    if (!isDynamic)
+                    {
+                        var flags = GameObjectUtility.GetStaticEditorFlags(mr.gameObject);
+                        if ((flags & StaticEditorFlags.BatchingStatic) == 0)
+                            GameObjectUtility.SetStaticEditorFlags(mr.gameObject, flags | StaticEditorFlags.BatchingStatic);
+                        staticCount++;
+                    }
+
+                    if (ShouldSkipShadowCasting(mr, isDynamic))
+                    {
+                        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                        shadowOffCount++;
+                    }
+                    else
+                    {
+                        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                    }
+                }
+            }
+
+            report?.AppendLine($"[Performance] Static-batched {staticCount} renderers; culled {shadowOffCount} redundant ground/decor shadow casters.");
+        }
+
+        static bool HasDynamicAncestor(Transform t, Transform stopAt)
+        {
+            var cur = t;
+            while (cur != null && cur != stopAt)
+            {
+                if (cur.GetComponent<WorldStateVisibility>() != null ||
+                    cur.GetComponent<FarmPlot>() != null ||
+                    cur.GetComponent<GatherNode>() != null ||
+                    cur.GetComponent<WildMonster>() != null ||
+                    cur.GetComponent<NpcAgent>() != null ||
+                    cur.GetComponent<PlayerController>() != null ||
+                    cur.GetComponent<MountController>() != null ||
+                    cur.GetComponent<Interactable>() != null ||
+                    cur.GetComponent<EveningLight>() != null)
+                    return true;
+                cur = cur.parent;
+            }
+            return false;
+        }
+
+        static bool ShouldSkipShadowCasting(MeshRenderer mr, bool isDynamic)
+        {
+            // Never strip shadows from characters, monsters, or mount
+            if (mr.GetComponentInParent<WildMonster>() != null ||
+                mr.GetComponentInParent<NpcAgent>() != null ||
+                mr.GetComponentInParent<PlayerController>() != null ||
+                mr.GetComponentInParent<MountController>() != null)
+                return false;
+
+            string n = mr.name.ToLowerInvariant();
+            string pn = mr.transform.parent != null ? mr.transform.parent.name.ToLowerInvariant() : string.Empty;
+
+            // Ground, cobbles, water, paths, lawns, clouds, smoke, bunting, flowers, window panes & knobs never need cast shadows
+            if (n.Contains("ground") || n.Contains("cobble") || n.Contains("water") || n.Contains("river") ||
+                n.Contains("stream") || n.Contains("grass") || n.Contains("meadow") || n.Contains("lawn") ||
+                n.Contains("path") || n.Contains("road") || n.Contains("soil") || n.Contains("dirt") ||
+                n.Contains("cloud") || n.Contains("smoke") || n.Contains("bunting") || n.Contains("pennant") ||
+                n.Contains("flower") || n.Contains("petal") || n.Contains("bloom") || n.Contains("bud") ||
+                n.Contains("pane") || n.Contains("glass") || n.Contains("knob") || n.Contains("cord") ||
+                n.Contains("rug") || n.Contains("mat") || n.Contains("strip") || n.Contains("puddle") ||
+                pn.Contains("cloud") || pn.Contains("bunting") || pn.Contains("flower") || pn.Contains("cobble"))
+                return true;
+
+            // High sky objects (> 9m) shouldn't cast shadows down onto the town
+            if (mr.bounds.center.y > 9.0f) return true;
+
+            // Tiny static props (< 0.42m diagonal) barely show in 1024/2048 shadow maps anyway
+            if (!isDynamic && mr.bounds.size.magnitude < 0.42f) return true;
+
+            return false;
         }
     }
 }

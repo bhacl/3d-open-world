@@ -165,16 +165,33 @@ namespace TownPrototype
 
         public async Task<DialogueModel> BeginDialogueAsync(string npcId)
         {
+            WorldDao.EnsureInitialized(World);
+            WorldDao.MarkNpcEventsDiscovered(World, npcId);
+            if (WorldDao.TryNotifyWeddingGuest(World, npcId, out var notifyToast))
+                RaiseNotify(notifyToast);
+
             var request = new DialogueRequest { npcId = npcId, snapshot = World.Clone() };
             var rejected = new List<string>();
             DialogueSuggestion suggestion = null;
-            try { suggestion = await Primary.SuggestDialogueAsync(request); }
+            bool handledByGateway = false;
+            try
+            {
+                if (Primary is OpenAiCompatibleContentProvider aiProvider)
+                {
+                    handledByGateway = true;
+                    suggestion = await aiProvider.RequestPlayerDialogueAsync(World, request, Validator);
+                }
+                else
+                {
+                    suggestion = await Primary.SuggestDialogueAsync(request);
+                }
+            }
             catch (Exception ex) { rejected.Add($"Provider failed: {ex.Message}"); }
 
             bool fallback = false;
             if (suggestion == null || !Validator.ValidateDialogue(suggestion, request, World, rejected))
             {
-                fallback = true;
+                fallback = Primary != Local;
                 suggestion = Primary != Local ? Local.SuggestDialogue(request) : null;
                 var localErrors = new List<string>();
                 if (suggestion == null || !Validator.ValidateDialogue(suggestion, request, World, localErrors))

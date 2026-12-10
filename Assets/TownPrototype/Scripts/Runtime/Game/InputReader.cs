@@ -11,9 +11,15 @@ namespace TownPrototype
     {
         static Keyboard K => Keyboard.current;
         static Mouse M => Mouse.current;
+        static TouchControlsView Touch => GameManager.Instance != null ? GameManager.Instance.TouchControls : null;
+        static bool TouchPressed(TouchAction action) => Touch != null && Touch.Pressed(action);
+
+        public static Vector2 ConsumeTouchLook() => Touch != null ? Touch.ConsumeLook() : Vector2.zero;
+        public static float ConsumeTouchZoom() => Touch != null ? Touch.ConsumeZoom() : 0f;
 
         public static Vector2 Move()
         {
+            if (Touch != null && Touch.Move != Vector2.zero) return Touch.Move;
             var v = Vector2.zero;
             var k = K;
             if (k != null)
@@ -32,19 +38,20 @@ namespace TownPrototype
             return Vector2.ClampMagnitude(v, 1f);
         }
 
-        public static bool Run() => K != null && (K.leftShiftKey.isPressed || K.rightShiftKey.isPressed);
+        public static bool Run() => (Touch != null && Touch.IsRunning) || (K != null && (K.leftShiftKey.isPressed || K.rightShiftKey.isPressed));
 
-        public static bool InteractPressed() => K != null && (K.eKey.wasPressedThisFrame || K.fKey.wasPressedThisFrame);
+        public static bool InteractPressed() => TouchPressed(TouchAction.Interact) || (K != null && (K.eKey.wasPressedThisFrame || K.fKey.wasPressedThisFrame));
 
         public static bool AdvancePressed()
         {
+            if (TouchPressed(TouchAction.Advance)) return true;
             if (K != null && (K.spaceKey.wasPressedThisFrame || K.enterKey.wasPressedThisFrame ||
                               K.numpadEnterKey.wasPressedThisFrame || K.eKey.wasPressedThisFrame))
                 return true;
-            return M != null && M.leftButton.wasPressedThisFrame;
+            return Touch == null && M != null && M.leftButton.wasPressedThisFrame;
         }
 
-        public static bool CancelPressed() => K != null && K.escapeKey.wasPressedThisFrame;
+        public static bool CancelPressed() => TouchPressed(TouchAction.Pause) || TouchPressed(TouchAction.Cancel) || (K != null && K.escapeKey.wasPressedThisFrame);
 
         /// <summary>Returns 0-3 when a number key 1-4 was pressed this frame, otherwise -1.</summary>
         public static int ChoicePressed()
@@ -58,7 +65,7 @@ namespace TownPrototype
             return -1;
         }
 
-        public static bool QuestLogPressed() => K != null && (K.jKey.wasPressedThisFrame || K.tabKey.wasPressedThisFrame);
+        public static bool QuestLogPressed() => TouchPressed(TouchAction.QuestLog) || (K != null && (K.jKey.wasPressedThisFrame || K.tabKey.wasPressedThisFrame));
         public static bool HelpPressed() => K != null && K.f1Key.wasPressedThisFrame;
         public static bool SavePressed() => K != null && K.f5Key.wasPressedThisFrame;
         public static bool LoadPressed() => K != null && K.f9Key.wasPressedThisFrame;
@@ -77,14 +84,15 @@ namespace TownPrototype
         }
 
         public static bool OrbitHeld() => M != null && M.rightButton.isPressed;
-        public static bool ToggleViewPressed() => K != null && K.vKey.wasPressedThisFrame;
+        public static bool ToggleViewPressed() => TouchPressed(TouchAction.ToggleView) || (K != null && K.vKey.wasPressedThisFrame);
+        public static bool WaypointCyclePressed() => K != null && K.gKey.wasPressedThisFrame;
         public static bool NameTagsPressed() => K != null && K.hKey.wasPressedThisFrame;
         public static bool YesterdayPressed() => K != null && K.yKey.wasPressedThisFrame;
         public static bool TownBookPressed() => K != null && K.bKey.wasPressedThisFrame;
-        public static bool InventoryPressed() => K != null && K.iKey.wasPressedThisFrame;
-        public static bool MountPressed() => K != null && K.mKey.wasPressedThisFrame;
-        public static bool DodgePressed() => K != null && K.spaceKey.wasPressedThisFrame;
-        public static bool AttackPressed() => M != null && M.leftButton.wasPressedThisFrame;
+        public static bool InventoryPressed() => TouchPressed(TouchAction.Inventory) || (K != null && K.iKey.wasPressedThisFrame);
+        public static bool MountPressed() => TouchPressed(TouchAction.Mount) || (K != null && K.mKey.wasPressedThisFrame);
+        public static bool DodgePressed() => TouchPressed(TouchAction.Dodge) || (K != null && K.spaceKey.wasPressedThisFrame);
+        public static bool AttackPressed() => TouchPressed(TouchAction.Attack) || (Touch == null && M != null && M.leftButton.wasPressedThisFrame);
 
         /// <summary>F6 lets a week pass, Shift+F6 a season (one life-year), Ctrl+F6 a whole year. 0 if not pressed.</summary>
         public static int FastForwardDaysPressed()
@@ -95,8 +103,8 @@ namespace TownPrototype
             return GameCalendar.DaysPerWeek;
         }
         public static bool CapturePressed() => K != null && K.f12Key.wasPressedThisFrame;
-        public static bool DismissPressed() => K != null && (K.enterKey.wasPressedThisFrame || K.spaceKey.wasPressedThisFrame ||
-                                                             K.escapeKey.wasPressedThisFrame);
+        public static bool DismissPressed() => TouchPressed(TouchAction.Cancel) || (K != null && (K.enterKey.wasPressedThisFrame || K.spaceKey.wasPressedThisFrame ||
+                                                             K.escapeKey.wasPressedThisFrame));
         /// <summary>Hold Left Alt to get the mouse cursor back in the third-person view.</summary>
         public static bool FreeCursorHeld() => K != null && K.leftAltKey.isPressed;
         public static bool LeftClickPressed() => M != null && M.leftButton.wasPressedThisFrame;

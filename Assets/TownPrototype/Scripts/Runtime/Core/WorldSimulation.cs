@@ -103,6 +103,7 @@ namespace TownPrototype
             w.AdvanceFarmsOvernight();
             w.day += 1;
             w.minute = GameClock.DayStartMinute;
+            WorldDao.OnNewDay(w);
             w.Log("A new day begins.");
         }
     }

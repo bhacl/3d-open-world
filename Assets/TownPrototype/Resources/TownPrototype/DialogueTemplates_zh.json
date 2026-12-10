@@ -985,6 +985,120 @@
       "lines": [
         "东桥通车啦！城里的货车总算能开进镇了，我铺子里也进了不少稀有种子和好货，快看看吧！"
       ]
+    },
+    {
+      "id": "clara_offer_restock_herbs",
+      "lines": [
+        "一阵倒春寒扫过{loc:west_wilds}，西边的野生药草产量一夜之间少了一半。",
+        "我一早跑去问过{npc:mabel}和{npc:otto}，听说{loc:north_ridge}上还有避风向阳的{item:ridge_herbs}。你能帮我采一些回来吗？"
+      ],
+      "choices": [
+        {
+          "label": "我去帮你采向阳高地草药。",
+          "response": [
+            "太感谢了！沿着西林小径穿过木牌坊，往西北方向的{loc:north_ridge}走就能找到。"
+          ]
+        },
+        {
+          "label": "抱歉，我现在抽不开身。",
+          "response": [
+            "没关系，我再问问{npc:mabel}能不能借点花园干薄荷先顶几天，等西边草药长回来。"
+          ]
+        },
+        {
+          "label": "先告辞了"
+        }
+      ]
+    },
+    {
+      "id": "clara_herbs_waiting",
+      "lines": [
+        "{item:ridge_herbs}长在西林牌坊西北边的{loc:north_ridge}上，路上记得小心史莱姆！"
+      ]
+    },
+    {
+      "id": "clara_has_ridge_herbs",
+      "lines": [
+        "你真的找到{item:ridge_herbs}了！闻起来暖洋洋的，一点都没受倒春寒影响！"
+      ],
+      "choices": [
+        {
+          "label": "给你，把草药架补满吧。",
+          "response": [
+            "你可帮了我大忙！我这就挂上晒架，草药铺也能恢复正常营业啦。"
+          ]
+        },
+        {
+          "label": "先等等。"
+        }
+      ]
+    },
+    {
+      "id": "clara_herb_helped",
+      "lines": [
+        "多亏你从{loc:north_ridge}带回来的{item:ridge_herbs}，我的草药晒架又挂得满满当当了！",
+        "西林荒野也渐渐回暖了，什么时候需要疗伤膏尽管来找我。"
+      ]
+    },
+    {
+      "id": "clara_herb_self_solved",
+      "lines": [
+        "你不在的这几天，{npc:mabel}慷慨地分给我不少{item:garden_mint}和干花瓣，帮我撑过了草药短缺。",
+        "我俩一起调配的替代草药茶大受欢迎，现在每周都会坐在一起交流配方呢！"
+      ]
+    },
+    {
+      "id": "mabel_herb_shortage",
+      "lines": [
+        "{npc:clara}一早急匆匆跑来花园门口，说倒春寒把{loc:west_wilds}的药草冻减产了。",
+        "我跟她说{loc:north_ridge}向阳背风或许还能采到；要是过两天还凑不够，我把花园里的{item:garden_mint}分她一些。"
+      ]
+    },
+    {
+      "id": "mabel_herb_self_solved",
+      "lines": [
+        "听说没？{npc:clara}用我的{item:garden_mint}配玫瑰花瓣渡过了药草短缺。",
+        "泡出来的茶清香扑鼻！一场倒春寒反倒让街坊走得更近了。"
+      ]
+    },
+    {
+      "id": "otto_herb_clue",
+      "lines": [
+        "{npc:clara}刚才来铺子里打听{loc:west_wilds}草药减产的事，急得直转圈。",
+        "你若打算帮忙，出西边木牌坊后往西北走去{loc:north_ridge}瞧瞧，那块坡地向阳暖和。"
+      ]
+    },
+    {
+      "id": "hugo_guests_notified",
+      "lines": [
+        "多亏你帮忙通知亲友，整条街都知道我们要结婚啦！半个镇子的人都跑来祝贺我和{npc:wren}。",
+        "周日在{loc:square}肯定热闹极了——我得再多烤两盘热派！"
+      ]
+    },
+    {
+      "id": "wren_guests_notified",
+      "lines": [
+        "听说你帮我们把婚讯传遍了整条街，连{npc:otto}都想推销我买彩带。",
+        "……谢谢你。看到大家替周日高兴，好像也没那么让人紧张了。"
+      ]
+    },
+    {
+      "id": "clara_wedding_prep",
+      "lines": [
+        "{npc:hugo}和{npc:wren}这周日要在{loc:square}举办婚礼啦！我正在晒香草，准备婚礼当天给宾客煮花草茶。"
+      ]
+    },
+    {
+      "id": "theo_wedding_prep",
+      "lines": [
+        "听说{npc:hugo}和{npc:wren}订婚了！我正忙着把{loc:square}的木拱门加固打磨一番，周日一定漂漂亮亮的。"
+      ]
+    },
+    {
+      "id": "clara_couple_married",
+      "lines": [
+        "周日在{loc:square}的婚礼真温馨呀！{npc:wren}已经搬进旅店和{npc:hugo}一起住了，整条街都还洋溢着喜气呢。"
+      ]
     }
   ],
   "news": [
@@ -1011,6 +1125,10 @@
     {
       "id": "news_market_day",
       "text": "周六集市上午十点在{loc:square}开市：现烤面包、童叟无欺，还有雨果的招牌热派！"
+    },
+    {
+      "id": "news_herb_shortage",
+      "text": "药草短缺通告：倒春寒导致{loc:west_wilds}药草减产，{npc:clara}正征集{loc:north_ridge}的{item:ridge_herbs}。"
     }
   ]
 }

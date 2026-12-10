@@ -350,4 +350,4 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TownPrototype.Runtime::TownPrototype.GeneratedVisual
   visualId: prop_quill
-  version: 2
+  version: 4

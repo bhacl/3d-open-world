@@ -1619,6 +1619,187 @@
       "lines": [
         "The East Bridge is open again! City carts are rolling back in, so I've stocked fresh moonflower seeds and supplies at the shop!"
       ]
+    },
+    {
+      "id": "clara_offer_restock_herbs",
+      "speaker": "clara",
+      "priority": 100,
+      "topic": "quest_offer",
+      "conditions": "flag:herb_shortage_active & !item:ridge_herbs & quest:side_clara_restock_herbs!=Declined & quest:side_clara_restock_herbs!=Accepted",
+      "repeatable": true,
+      "offerQuest": "side_clara_restock_herbs",
+      "lines": [
+        "That cold snap swept right through {loc:west_wilds}—my herb yields dropped in half overnight.",
+        "I've been checking with {npc:mabel} and {npc:otto} all morning, and there's still a patch of {item:ridge_herbs} growing up on {loc:north_ridge}. Could you gather some for me?"
+      ],
+      "choices": [
+        {
+          "label": "I'll gather ridge herbs for you.",
+          "action": "accept_quest:side_clara_restock_herbs",
+          "response": [
+            "Thank you! Follow the west trail past the wooden archway, then head northwest up to {loc:north_ridge}."
+          ]
+        },
+        {
+          "label": "Sorry, I can't right now.",
+          "action": "decline_quest:side_clara_restock_herbs",
+          "response": [
+            "No worries—I'll ask {npc:mabel} if she can spare some dried mint from her garden until the wilds recover."
+          ]
+        },
+        {
+          "label": "Walk away",
+          "action": "close"
+        }
+      ],
+      "effects": [
+        "flag:+clue_ridge_herbs"
+      ]
+    },
+    {
+      "id": "clara_herbs_waiting",
+      "speaker": "clara",
+      "priority": 92,
+      "topic": "progress",
+      "conditions": "flag:herb_shortage_active & quest:side_clara_restock_herbs==Accepted & !item:ridge_herbs",
+      "repeatable": true,
+      "lines": [
+        "The {item:ridge_herbs} grow on {loc:north_ridge}, just northwest of the west trail archway. Watch out for slimes along the path!"
+      ]
+    },
+    {
+      "id": "clara_has_ridge_herbs",
+      "speaker": "clara",
+      "priority": 110,
+      "topic": "quest_offer",
+      "conditions": "item:ridge_herbs & !flag:ridge_herbs_delivered & quest:side_clara_restock_herbs",
+      "repeatable": true,
+      "lines": [
+        "You found {item:ridge_herbs}! They smell fresh and warm—not touched by the frost at all!"
+      ],
+      "choices": [
+        {
+          "label": "Here, restock your herb rack.",
+          "action": "deliver_quest:side_clara_restock_herbs",
+          "response": [
+            "You saved my whole season! I'll hang these on the rack right away and return to my normal hours."
+          ]
+        },
+        {
+          "label": "Not yet.",
+          "action": "close"
+        }
+      ]
+    },
+    {
+      "id": "clara_herb_helped",
+      "speaker": "clara",
+      "priority": 92,
+      "topic": "progress",
+      "conditions": "flag:herb_shortage_helped",
+      "lines": [
+        "Thanks to the {item:ridge_herbs} you brought from {loc:north_ridge}, my drying rack is full again!",
+        "The West Wilds are warming back up too. Come by anytime if you need salves."
+      ]
+    },
+    {
+      "id": "clara_herb_self_solved",
+      "speaker": "clara",
+      "priority": 92,
+      "topic": "progress",
+      "conditions": "flag:herb_shortage_self_solved",
+      "lines": [
+        "While you were away, {npc:mabel} shared her {item:garden_mint} and dried petals with me so the herb stall could stay open.",
+        "Our substitute herbal infusion turned out surprisingly popular—and now {npc:mabel} and I trade recipes every week!"
+      ]
+    },
+    {
+      "id": "mabel_herb_shortage",
+      "speaker": "mabel",
+      "priority": 75,
+      "topic": "clue",
+      "conditions": "flag:herb_shortage_active",
+      "lines": [
+        "Poor {npc:clara} stopped by the garden gate this morning—the cold snap hit {loc:west_wilds} hard.",
+        "I told her sunny patches up on {loc:north_ridge} usually escape the frost, and if she's still short in a couple of days she's welcome to my {item:garden_mint}."
+      ]
+    },
+    {
+      "id": "mabel_herb_self_solved",
+      "speaker": "mabel",
+      "priority": 82,
+      "topic": "news",
+      "conditions": "flag:herb_shortage_self_solved",
+      "lines": [
+        "Did you hear? {npc:clara} weathered the herb shortage using my {item:garden_mint} and rose petals.",
+        "A lovely cup of tea it makes, too! Funny how a bit of frost brings neighbours closer."
+      ]
+    },
+    {
+      "id": "otto_herb_clue",
+      "speaker": "otto",
+      "priority": 75,
+      "topic": "clue",
+      "conditions": "flag:herb_shortage_active & !flag:ridge_herbs_taken",
+      "lines": [
+        "{npc:clara} came by looking worried about the herb shortage in {loc:west_wilds}.",
+        "If you're heading out there, try {loc:north_ridge} just northwest of the west gate—the sun hits that slope first."
+      ],
+      "effects": [
+        "flag:+clue_ridge_herbs"
+      ]
+    },
+    {
+      "id": "hugo_guests_notified",
+      "speaker": "hugo",
+      "priority": 88,
+      "topic": "progress",
+      "conditions": "engaged:hugo & flag:wedding_guests_notified",
+      "lines": [
+        "Word's already all down the street thanks to you! Half the town popped in to wish {npc:wren} and me well.",
+        "Sunday in {loc:square} is going to be packed—better bake two more trays of pies!"
+      ]
+    },
+    {
+      "id": "wren_guests_notified",
+      "speaker": "wren",
+      "priority": 90,
+      "topic": "progress",
+      "conditions": "engaged:wren & flag:wedding_guests_notified",
+      "lines": [
+        "Heard you've been spreading our wedding news down the street. Even {npc:otto} tried to sell me ribbons.",
+        "...Thank you. Seeing everyone smile about Sunday makes it a little less terrifying."
+      ]
+    },
+    {
+      "id": "clara_wedding_prep",
+      "speaker": "clara",
+      "priority": 84,
+      "topic": "news",
+      "conditions": "engaged:hugo",
+      "lines": [
+        "{npc:hugo} and {npc:wren} are getting married this Sunday in {loc:square}! I'm drying sweet herbs to brew wedding tea for the guests."
+      ]
+    },
+    {
+      "id": "theo_wedding_prep",
+      "speaker": "theo",
+      "priority": 84,
+      "topic": "news",
+      "conditions": "engaged:hugo",
+      "lines": [
+        "I heard about {npc:hugo} and {npc:wren}'s engagement! I'm tightening the timber arch in {loc:square} so it looks spotless by Sunday."
+      ]
+    },
+    {
+      "id": "clara_couple_married",
+      "speaker": "clara",
+      "priority": 82,
+      "topic": "news",
+      "conditions": "married:hugo & ago:wedding_hugo_wren<=6",
+      "lines": [
+        "What a warm wedding in {loc:square}! {npc:wren} moved right into the inn with {npc:hugo}, and the whole street still feels festive."
+      ]
     }
   ],
   "news": [
@@ -1657,6 +1838,12 @@
       "source": "otto",
       "conditions": "weekday==Sat",
       "text": "Saturday market in {loc:square} from ten. Fresh bread, honest scales, and Hugo's pies."
+    },
+    {
+      "id": "news_herb_shortage",
+      "source": "clara",
+      "conditions": "flag:herb_shortage_active",
+      "text": "Herb shortage notice: cold snap cut yields in {loc:west_wilds}. {npc:clara} is seeking {item:ridge_herbs} from {loc:north_ridge}."
     }
   ]
 }

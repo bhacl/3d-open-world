@@ -19,8 +19,26 @@ namespace TownPrototype
 
         Button shopButton, giftButton;
         Text shopBtnLabel, giftBtnLabel;
+        bool fitTouchWidth;
 
         public bool IsVisible => panel != null && panel.activeSelf;
+
+        internal void FitTouchWidth()
+        {
+            fitTouchWidth = true;
+            FitToParent();
+        }
+
+        void OnRectTransformDimensionsChange()
+        {
+            if (fitTouchWidth) FitToParent();
+        }
+
+        void FitToParent()
+        {
+            if (transform is RectTransform window && transform.parent is RectTransform parent && window.rect.width > 0f)
+                window.localScale = Vector3.one * Mathf.Clamp((parent.rect.width - 36f) / window.rect.width, 0.3f, 1f);
+        }
 
         void Awake()
         {

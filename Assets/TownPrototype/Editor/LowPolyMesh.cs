@@ -5,97 +5,178 @@ using UnityEngine.Rendering;
 namespace TownPrototype.EditorTools
 {
     /// <summary>
-    /// Flat-shaded low-poly unit meshes. Every mesh fits a 1x1x1 box centred on the origin, so a transform's
-    /// scale is its size in metres. Triangles are oriented outward automatically (all shapes are convex).
+    /// Stylized smooth-rounded &amp; crisp unit meshes for the cute Chibi storybook art style.
+    /// Every mesh fits a 1x1x1 box centred on the origin, so a transform's scale is its size in metres.
+    /// Curved shapes (Sphere, Dome, Cylinder, Cone, Torus) use silky smooth vertex normals so chibi heads,
+    /// rosy cheeks, plush trees, hats, and flowers look soft and refined instead of jagged low-poly facets.
     /// </summary>
     public static class LowPolyMesh
     {
         public static Mesh Box() => Convex("LP_Box", BoxPoints(), BoxTriangles());
 
-        /// <summary>Icosphere, diameter 1.</summary>
+        /// <summary>Silky smooth UV sphere, diameter 1 (balanced tessellation for crisp silhouettes &amp; high FPS).</summary>
         public static Mesh Sphere(int subdivisions, string name)
         {
+            int segs = subdivisions >= 2 ? 14 : 10;
+            int rings = subdivisions >= 2 ? 9 : 6;
             var verts = new List<Vector3>();
+            var norms = new List<Vector3>();
             var tris = new List<int>();
-            float t = (1f + Mathf.Sqrt(5f)) / 2f;
-            void V(float x, float y, float z) => verts.Add(new Vector3(x, y, z).normalized * 0.5f);
-            V(-1, t, 0); V(1, t, 0); V(-1, -t, 0); V(1, -t, 0);
-            V(0, -1, t); V(0, 1, t); V(0, -1, -t); V(0, 1, -t);
-            V(t, 0, -1); V(t, 0, 1); V(-t, 0, -1); V(-t, 0, 1);
-            int[] faces =
+
+            for (int r = 0; r <= rings; r++)
             {
-                0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11,
-                1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8,
-                3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9,
-                4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1
-            };
-            tris.AddRange(faces);
-            for (int s = 0; s < subdivisions; s++)
-            {
-                var next = new List<int>();
-                var cache = new Dictionary<long, int>();
-                int Mid(int a, int b)
+                float v = (float)r / rings;
+                float phi = v * Mathf.PI;
+                float y = Mathf.Cos(phi) * 0.5f;
+                float ringR = Mathf.Sin(phi) * 0.5f;
+                for (int s = 0; s <= segs; s++)
                 {
-                    long key = a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
-                    if (cache.TryGetValue(key, out int idx)) return idx;
-                    verts.Add(((verts[a] + verts[b]) * 0.5f).normalized * 0.5f);
-                    idx = verts.Count - 1;
-                    cache[key] = idx;
-                    return idx;
+                    float theta = (float)s / segs * Mathf.PI * 2f;
+                    var p = new Vector3(Mathf.Cos(theta) * ringR, y, Mathf.Sin(theta) * ringR);
+                    verts.Add(p);
+                    norms.Add(p.normalized);
                 }
-                for (int i = 0; i < tris.Count; i += 3)
-                {
-                    int a = tris[i], b = tris[i + 1], c = tris[i + 2];
-                    int ab = Mid(a, b), bc = Mid(b, c), ca = Mid(c, a);
-                    next.AddRange(new[] { a, ab, ca, b, bc, ab, c, ca, bc, ab, bc, ca });
-                }
-                tris = next;
             }
-            return Convex(name, verts, tris);
+
+            int stride = segs + 1;
+            for (int r = 0; r < rings; r++)
+            {
+                for (int s = 0; s < segs; s++)
+                {
+                    int a = r * stride + s;
+                    int b = a + 1;
+                    int c = a + stride;
+                    int d = c + 1;
+                    if (r > 0) { tris.Add(a); tris.Add(b); tris.Add(c); }
+                    if (r < rings - 1) { tris.Add(b); tris.Add(d); tris.Add(c); }
+                }
+            }
+
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(verts);
+            mesh.SetNormals(norms);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
-        /// <summary>Upright n-sided cylinder, diameter 1, height 1.</summary>
+        /// <summary>Smooth-sided upright cylinder with crisp flat caps, diameter 1, height 1.</summary>
         public static Mesh Cylinder(int sides, string name)
         {
+            int sCount = Mathf.Max(10, sides);
             var verts = new List<Vector3>();
+            var norms = new List<Vector3>();
             var tris = new List<int>();
-            for (int i = 0; i < sides; i++)
+
+            // Smooth side wall
+            int sideStart = verts.Count;
+            for (int i = 0; i <= sCount; i++)
             {
-                float a = i * Mathf.PI * 2f / sides;
-                verts.Add(new Vector3(Mathf.Cos(a) * 0.5f, -0.5f, Mathf.Sin(a) * 0.5f));
-                verts.Add(new Vector3(Mathf.Cos(a) * 0.5f, 0.5f, Mathf.Sin(a) * 0.5f));
+                float a = i * Mathf.PI * 2f / sCount;
+                float cx = Mathf.Cos(a), cz = Mathf.Sin(a);
+                var n = new Vector3(cx, 0f, cz);
+                verts.Add(new Vector3(cx * 0.5f, -0.5f, cz * 0.5f)); norms.Add(n);
+                verts.Add(new Vector3(cx * 0.5f, 0.5f, cz * 0.5f)); norms.Add(n);
             }
-            int bottomCenter = verts.Count; verts.Add(new Vector3(0f, -0.5f, 0f));
-            int topCenter = verts.Count; verts.Add(new Vector3(0f, 0.5f, 0f));
-            for (int i = 0; i < sides; i++)
+            for (int i = 0; i < sCount; i++)
             {
-                int j = (i + 1) % sides;
-                int b0 = i * 2, t0 = i * 2 + 1, b1 = j * 2, t1 = j * 2 + 1;
+                int b0 = sideStart + i * 2;
+                int t0 = b0 + 1;
+                int b1 = b0 + 2;
+                int t1 = b0 + 3;
                 tris.AddRange(new[] { b0, t0, t1, b0, t1, b1 });
-                tris.AddRange(new[] { topCenter, t1, t0 });
-                tris.AddRange(new[] { bottomCenter, b0, b1 });
             }
-            return Convex(name, verts, tris);
+
+            // Top cap
+            int topCenter = verts.Count;
+            verts.Add(new Vector3(0f, 0.5f, 0f)); norms.Add(Vector3.up);
+            int topRing = verts.Count;
+            for (int i = 0; i < sCount; i++)
+            {
+                float a = i * Mathf.PI * 2f / sCount;
+                verts.Add(new Vector3(Mathf.Cos(a) * 0.5f, 0.5f, Mathf.Sin(a) * 0.5f));
+                norms.Add(Vector3.up);
+            }
+            for (int i = 0; i < sCount; i++)
+            {
+                int j = (i + 1) % sCount;
+                tris.AddRange(new[] { topCenter, topRing + j, topRing + i });
+            }
+
+            // Bottom cap
+            int botCenter = verts.Count;
+            verts.Add(new Vector3(0f, -0.5f, 0f)); norms.Add(Vector3.down);
+            int botRing = verts.Count;
+            for (int i = 0; i < sCount; i++)
+            {
+                float a = i * Mathf.PI * 2f / sCount;
+                verts.Add(new Vector3(Mathf.Cos(a) * 0.5f, -0.5f, Mathf.Sin(a) * 0.5f));
+                norms.Add(Vector3.down);
+            }
+            for (int i = 0; i < sCount; i++)
+            {
+                int j = (i + 1) % sCount;
+                tris.AddRange(new[] { botCenter, botRing + i, botRing + j });
+            }
+
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(verts);
+            mesh.SetNormals(norms);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
-        /// <summary>n-sided cone, base diameter 1 at y=-0.5, apex at y=+0.5.</summary>
+        /// <summary>Smooth-sided cone, base diameter 1 at y=-0.5, apex at y=+0.5.</summary>
         public static Mesh Cone(int sides, string name)
         {
+            int sCount = Mathf.Max(10, sides);
             var verts = new List<Vector3>();
+            var norms = new List<Vector3>();
             var tris = new List<int>();
-            for (int i = 0; i < sides; i++)
+
+            float slopeY = 0.5f;
+            for (int i = 0; i < sCount; i++)
             {
-                float a = i * Mathf.PI * 2f / sides;
+                float a0 = i * Mathf.PI * 2f / sCount;
+                float a1 = (i + 1) * Mathf.PI * 2f / sCount;
+                float am = (a0 + a1) * 0.5f;
+                var p0 = new Vector3(Mathf.Cos(a0) * 0.5f, -0.5f, Mathf.Sin(a0) * 0.5f);
+                var p1 = new Vector3(Mathf.Cos(a1) * 0.5f, -0.5f, Mathf.Sin(a1) * 0.5f);
+                var apex = new Vector3(0f, 0.5f, 0f);
+                var n0 = new Vector3(Mathf.Cos(a0), slopeY, Mathf.Sin(a0)).normalized;
+                var n1 = new Vector3(Mathf.Cos(a1), slopeY, Mathf.Sin(a1)).normalized;
+                var nm = new Vector3(Mathf.Cos(am), slopeY, Mathf.Sin(am)).normalized;
+
+                int idx = verts.Count;
+                verts.Add(p0); norms.Add(n0);
+                verts.Add(apex); norms.Add(nm);
+                verts.Add(p1); norms.Add(n1);
+                tris.AddRange(new[] { idx, idx + 1, idx + 2 });
+            }
+
+            // Bottom cap
+            int center = verts.Count;
+            verts.Add(new Vector3(0f, -0.5f, 0f)); norms.Add(Vector3.down);
+            int ringStart = verts.Count;
+            for (int i = 0; i < sCount; i++)
+            {
+                float a = i * Mathf.PI * 2f / sCount;
                 verts.Add(new Vector3(Mathf.Cos(a) * 0.5f, -0.5f, Mathf.Sin(a) * 0.5f));
+                norms.Add(Vector3.down);
             }
-            int apex = verts.Count; verts.Add(new Vector3(0f, 0.5f, 0f));
-            int center = verts.Count; verts.Add(new Vector3(0f, -0.5f, 0f));
-            for (int i = 0; i < sides; i++)
+            for (int i = 0; i < sCount; i++)
             {
-                int j = (i + 1) % sides;
-                tris.AddRange(new[] { i, apex, j, center, i, j });
+                int j = (i + 1) % sCount;
+                tris.AddRange(new[] { center, ringStart + i, ringStart + j });
             }
-            return Convex(name, verts, tris);
+
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(verts);
+            mesh.SetNormals(norms);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         /// <summary>Triangular prism for gables: triangle in the YZ plane (base z=-0.5..0.5 at y=-0.5, apex y=+0.5), extruded along X.</summary>
@@ -116,70 +197,109 @@ namespace TownPrototype.EditorTools
             return Convex("LP_Prism", verts, tris);
         }
 
-        /// <summary>Flat ring in the XZ plane (outer diameter 1, height 0.1): glasses frames, hat-brim edges.</summary>
+        /// <summary>Smooth flat ring in the XZ plane (outer diameter 1, height 0.1): glasses frames, hat-brim edges.</summary>
         public static Mesh Torus(int segments, int tubeSides, string name)
         {
+            int segs = Mathf.Max(16, segments);
+            int tube = Mathf.Max(7, tubeSides);
             const float major = 0.45f, minor = 0.05f;
-            var builder = new FlatMeshBuilder();
-            Vector3 P(int i, int j)
+            var verts = new List<Vector3>();
+            var norms = new List<Vector3>();
+            var tris = new List<int>();
+
+            for (int i = 0; i <= segs; i++)
             {
-                float a = i * Mathf.PI * 2f / segments;
-                float b = j * Mathf.PI * 2f / tubeSides;
-                float r = major + Mathf.Cos(b) * minor;
-                return new Vector3(Mathf.Cos(a) * r, Mathf.Sin(b) * minor, Mathf.Sin(a) * r);
-            }
-            for (int i = 0; i < segments; i++)
-            {
-                float am = (i + 0.5f) * Mathf.PI * 2f / segments;
-                var center = new Vector3(Mathf.Cos(am) * major, 0f, Mathf.Sin(am) * major);
-                for (int j = 0; j < tubeSides; j++)
+                float a = i * Mathf.PI * 2f / segs;
+                float ca = Mathf.Cos(a), sa = Mathf.Sin(a);
+                var center = new Vector3(ca * major, 0f, sa * major);
+                for (int j = 0; j <= tube; j++)
                 {
-                    var a = P(i, j); var b = P(i + 1, j); var c = P(i + 1, j + 1); var d = P(i, j + 1);
-                    builder.AddConvexTriangle(a, b, c, center);
-                    builder.AddConvexTriangle(a, c, d, center);
+                    float b = j * Mathf.PI * 2f / tube;
+                    float r = major + Mathf.Cos(b) * minor;
+                    var p = new Vector3(ca * r, Mathf.Sin(b) * minor, sa * r);
+                    verts.Add(p);
+                    norms.Add((p - center).normalized);
                 }
             }
-            return builder.ToMesh(name);
+
+            int stride = tube + 1;
+            for (int i = 0; i < segs; i++)
+            {
+                for (int j = 0; j < tube; j++)
+                {
+                    int a = i * stride + j;
+                    int b = a + stride;
+                    int c = b + 1;
+                    int d = a + 1;
+                    tris.AddRange(new[] { a, c, b, a, d, c });
+                }
+            }
+
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(verts);
+            mesh.SetNormals(norms);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
-        /// <summary>Dome (half ellipsoid): flat base at y=-0.5, top at y=+0.5, diameter 1. Hair caps, hat crowns.</summary>
+        /// <summary>Silky smooth dome (half ellipsoid): flat base at y=-0.5, top at y=+0.5, diameter 1. Hair caps, hat crowns, skirts.</summary>
         public static Mesh Dome(int segments, int rings, string name)
         {
-            var points = new List<Vector3>();
+            int segs = Mathf.Max(14, segments);
+            int rCount = Mathf.Max(6, rings);
+            var verts = new List<Vector3>();
+            var norms = new List<Vector3>();
             var tris = new List<int>();
-            for (int r = 0; r <= rings; r++)
+
+            for (int r = 0; r <= rCount; r++)
             {
-                float lat = r * Mathf.PI * 0.5f / (rings + 1);
-                for (int i = 0; i < segments; i++)
+                float lat = (float)r / rCount * (Mathf.PI * 0.5f);
+                float y = -0.5f + Mathf.Sin(lat);
+                float rad = Mathf.Cos(lat) * 0.5f;
+                for (int i = 0; i <= segs; i++)
                 {
-                    float a = i * Mathf.PI * 2f / segments + (r % 2) * Mathf.PI / segments;
-                    points.Add(new Vector3(Mathf.Cos(a) * Mathf.Cos(lat) * 0.5f, -0.5f + Mathf.Sin(lat), Mathf.Sin(a) * Mathf.Cos(lat) * 0.5f));
+                    float a = i * Mathf.PI * 2f / segs;
+                    float ca = Mathf.Cos(a), sa = Mathf.Sin(a);
+                    verts.Add(new Vector3(ca * rad, y, sa * rad));
+                    norms.Add(new Vector3(ca * Mathf.Cos(lat), Mathf.Sin(lat), sa * Mathf.Cos(lat)).normalized);
                 }
             }
-            int top = points.Count; points.Add(new Vector3(0f, 0.5f, 0f));
-            int bottom = points.Count; points.Add(new Vector3(0f, -0.5f, 0f));
-            for (int r = 0; r < rings; r++)
+            int stride = segs + 1;
+            for (int r = 0; r < rCount; r++)
             {
-                for (int i = 0; i < segments; i++)
+                for (int i = 0; i < segs; i++)
                 {
-                    int j = (i + 1) % segments;
-                    int a = r * segments + i, b = r * segments + j, c = (r + 1) * segments + i, d = (r + 1) * segments + j;
-                    if (r % 2 == 0) tris.AddRange(new[] { a, b, c, b, d, c });
-                    else tris.AddRange(new[] { a, b, d, a, d, c });
+                    int a = r * stride + i;
+                    int b = a + 1;
+                    int c = a + stride;
+                    int d = c + 1;
+                    tris.AddRange(new[] { a, c, b, b, c, d });
                 }
             }
-            for (int i = 0; i < segments; i++)
+
+            // Flat base cap
+            int botCenter = verts.Count;
+            verts.Add(new Vector3(0f, -0.5f, 0f)); norms.Add(Vector3.down);
+            int botRing = verts.Count;
+            for (int i = 0; i < segs; i++)
             {
-                int j = (i + 1) % segments;
-                tris.AddRange(new[] { rings * segments + i, rings * segments + j, top });
-                tris.AddRange(new[] { i, j, bottom });
+                float a = i * Mathf.PI * 2f / segs;
+                verts.Add(new Vector3(Mathf.Cos(a) * 0.5f, -0.5f, Mathf.Sin(a) * 0.5f));
+                norms.Add(Vector3.down);
             }
-            // The centre used to orient triangles must be inside the dome, not at the base.
-            var builder = new FlatMeshBuilder();
-            var inside = new Vector3(0f, -0.25f, 0f);
-            for (int k = 0; k < tris.Count; k += 3)
-                builder.AddConvexTriangle(points[tris[k]], points[tris[k + 1]], points[tris[k + 2]], inside);
-            return builder.ToMesh(name);
+            for (int i = 0; i < segs; i++)
+            {
+                int j = (i + 1) % segs;
+                tris.AddRange(new[] { botCenter, botRing + i, botRing + j });
+            }
+
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(verts);
+            mesh.SetNormals(norms);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         static List<Vector3> BoxPoints() => new List<Vector3>
@@ -195,7 +315,7 @@ namespace TownPrototype.EditorTools
             0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5,
         };
 
-        /// <summary>Builds a flat-shaded mesh, flipping any triangle that faces the centre.</summary>
+        /// <summary>Builds a crisp flat-shaded mesh, flipping any triangle that faces the centre.</summary>
         static Mesh Convex(string name, List<Vector3> points, List<int> tris)
         {
             var builder = new FlatMeshBuilder();
@@ -205,7 +325,7 @@ namespace TownPrototype.EditorTools
         }
     }
 
-    /// <summary>Accumulates flat-shaded triangles; used for unit meshes and for merged meshes such as cobblestones.</summary>
+    /// <summary>Accumulates triangles for architectural boxes and merged cobblestone meshes.</summary>
     public sealed class FlatMeshBuilder
     {
         readonly List<Vector3> vertices = new List<Vector3>();
@@ -231,7 +351,7 @@ namespace TownPrototype.EditorTools
             indices.Add(start); indices.Add(start + 1); indices.Add(start + 2);
         }
 
-        /// <summary>Adds a hexagonal stone (top and sides) at a position, for merged cobblestone meshes.</summary>
+        /// <summary>Adds a gentle rounded stepping stone at a position, for merged cobblestone meshes.</summary>
         public void AddStone(Vector3 position, float radius, float height, float rotationDegrees, int sides = 6)
         {
             var ring = new Vector3[sides];
@@ -240,12 +360,12 @@ namespace TownPrototype.EditorTools
             for (int i = 0; i < sides; i++)
             {
                 float a = rot + i * Mathf.PI * 2f / sides;
-                float r = radius * (i % 2 == 0 ? 1f : 0.9f);
+                float r = radius * (i % 2 == 0 ? 1f : 0.94f);
                 ring[i] = position + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
-                top[i] = position + new Vector3(Mathf.Cos(a) * r * 0.82f, height, Mathf.Sin(a) * r * 0.82f);
+                top[i] = position + new Vector3(Mathf.Cos(a) * r * 0.86f, height, Mathf.Sin(a) * r * 0.86f);
             }
             Vector3 center = position + new Vector3(0f, height * 0.5f, 0f);
-            Vector3 topCenter = position + new Vector3(0f, height * 1.08f, 0f);
+            Vector3 topCenter = position + new Vector3(0f, height * 1.12f, 0f);
             for (int i = 0; i < sides; i++)
             {
                 int j = (i + 1) % sides;

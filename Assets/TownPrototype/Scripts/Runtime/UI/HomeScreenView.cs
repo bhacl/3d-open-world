@@ -15,7 +15,7 @@ namespace TownPrototype
         GameObject panel;
         Text titleText, subtitleText, aiBadgeText, footerText;
         Button continueBtn;
-        Text continueLabel, newGameLabel, langLabel, aiLabel, quitLabel;
+        Text continueLabel, newGameLabel, qualityLabel, fpsLabel, langLabel, aiLabel, quitLabel;
 
         Action onContinue, onNewGame, onOpenAiSettings, onQuit;
 
@@ -35,39 +35,53 @@ namespace TownPrototype
             RuntimeUiFactory.Panel(panel, new Color(0.11f, 0.085f, 0.065f, 0.56f), raycast: true, shadow: false);
 
             var card = RuntimeUiFactory.Node("Card", panel.transform);
-            RuntimeUiFactory.Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(680f, 640f));
+            RuntimeUiFactory.Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(680f, 754f));
             RuntimeUiFactory.Panel(card, RuntimeUiFactory.Parchment);
 
             // Top decorative header bar
             var header = RuntimeUiFactory.Node("Header", card.transform);
-            RuntimeUiFactory.Place(header, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(652f, 150f));
+            RuntimeUiFactory.Place(header, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(652f, 142f));
             RuntimeUiFactory.Panel(header, RuntimeUiFactory.BrickRed, raycast: false, shadow: false);
 
-            titleText = RuntimeUiFactory.Label(header.transform, "Title", "", 48, RuntimeUiFactory.Cream, TextAnchor.MiddleCenter, FontStyle.Bold);
-            RuntimeUiFactory.Place(titleText.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(620f, 70f));
+            titleText = RuntimeUiFactory.Label(header.transform, "Title", "", 46, RuntimeUiFactory.Cream, TextAnchor.MiddleCenter, FontStyle.Bold);
+            RuntimeUiFactory.Place(titleText.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(620f, 66f));
 
-            subtitleText = RuntimeUiFactory.Label(header.transform, "Subtitle", "", 21, new Color(0.98f, 0.90f, 0.75f, 1f), TextAnchor.MiddleCenter);
-            RuntimeUiFactory.Place(subtitleText.gameObject, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(620f, 52f));
+            subtitleText = RuntimeUiFactory.Label(header.transform, "Subtitle", "", 20, new Color(0.98f, 0.90f, 0.75f, 1f), TextAnchor.MiddleCenter);
+            RuntimeUiFactory.Place(subtitleText.gameObject, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(620f, 48f));
 
             // Button column
             var col = RuntimeUiFactory.Node("Buttons", card.transform);
-            RuntimeUiFactory.Place(col, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -68f), new Vector2(520f, 380f));
+            RuntimeUiFactory.Place(col, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -56f), new Vector2(540f, 504f));
             var vlg = col.AddComponent<VerticalLayoutGroup>();
-            vlg.spacing = 14f;
+            vlg.spacing = 10f;
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
             vlg.childForceExpandWidth = true;
             vlg.childForceExpandHeight = false;
 
-            (continueBtn, continueLabel, _) = RuntimeUiFactory.MakeButton(col.transform, "BtnContinue", "", RuntimeUiFactory.ForestGreen, RuntimeUiFactory.Cream, 58f, 26, () => onContinue?.Invoke());
-            (_, newGameLabel, _) = RuntimeUiFactory.MakeButton(col.transform, "BtnNewGame", "", RuntimeUiFactory.BrickRed, RuntimeUiFactory.Cream, 58f, 26, () => onNewGame?.Invoke());
-            (_, langLabel, _) = RuntimeUiFactory.MakeButton(col.transform, "BtnLang", "", RuntimeUiFactory.ParchmentDark, RuntimeUiFactory.Ink, 54f, 24, () =>
+            (continueBtn, continueLabel, _) = RuntimeUiFactory.MakeButton(col.transform, "BtnContinue", "", RuntimeUiFactory.ForestGreen, RuntimeUiFactory.Cream, 50f, 24, () => onContinue?.Invoke());
+            (_, newGameLabel, _) = RuntimeUiFactory.MakeButton(col.transform, "BtnNewGame", "", RuntimeUiFactory.BrickRed, RuntimeUiFactory.Cream, 50f, 24, () => onNewGame?.Invoke());
+            (_, qualityLabel, _) = RuntimeUiFactory.MakeButton(col.transform, "BtnQuality", "", RuntimeUiFactory.ParchmentDark, RuntimeUiFactory.Ink, 46f, 20, () =>
+            {
+                var next = GraphicsQualityManager.CycleQuality(save: true);
+                Refresh();
+                if (GameManager.Instance != null)
+                    GameManager.Instance.ShowToast(GraphicsQualityManager.ToastSummary(next));
+            });
+            (_, fpsLabel, _) = RuntimeUiFactory.MakeButton(col.transform, "BtnFpsCap", "", RuntimeUiFactory.ParchmentDark, RuntimeUiFactory.Ink, 46f, 20, () =>
+            {
+                int next = GraphicsQualityManager.CycleFrameRate(save: true);
+                Refresh();
+                if (GameManager.Instance != null)
+                    GameManager.Instance.ShowToast(GraphicsQualityManager.FpsToastSummary(next));
+            });
+            (_, langLabel, _) = RuntimeUiFactory.MakeButton(col.transform, "BtnLang", "", RuntimeUiFactory.ParchmentDark, RuntimeUiFactory.Ink, 46f, 21, () =>
             {
                 GameLocalization.ToggleLanguage(save: true);
                 Refresh();
             });
-            (_, aiLabel, _) = RuntimeUiFactory.MakeButton(col.transform, "BtnAi", "", RuntimeUiFactory.ParchmentDark, RuntimeUiFactory.Ink, 54f, 24, () => onOpenAiSettings?.Invoke());
-            (_, quitLabel, _) = RuntimeUiFactory.MakeButton(col.transform, "BtnQuit", "", new Color(0.84f, 0.78f, 0.69f, 1f), RuntimeUiFactory.WoodBrown, 48f, 22, () => onQuit?.Invoke());
+            (_, aiLabel, _) = RuntimeUiFactory.MakeButton(col.transform, "BtnAi", "", RuntimeUiFactory.ParchmentDark, RuntimeUiFactory.Ink, 46f, 21, () => onOpenAiSettings?.Invoke());
+            (_, quitLabel, _) = RuntimeUiFactory.MakeButton(col.transform, "BtnQuit", "", new Color(0.84f, 0.78f, 0.69f, 1f), RuntimeUiFactory.WoodBrown, 44f, 20, () => onQuit?.Invoke());
 
             aiBadgeText = RuntimeUiFactory.Label(card.transform, "AiBadge", "", 18, RuntimeUiFactory.WoodBrown, TextAnchor.MiddleCenter, FontStyle.Italic);
             RuntimeUiFactory.Place(aiBadgeText.gameObject, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(620f, 28f));
@@ -78,8 +92,22 @@ namespace TownPrototype
             panel.SetActive(false);
         }
 
-        void OnEnable() => GameLocalization.Changed += Refresh;
-        void OnDisable() => GameLocalization.Changed -= Refresh;
+        void OnEnable()
+        {
+            GameLocalization.Changed += Refresh;
+            GraphicsQualityManager.Changed += OnQualityChanged;
+            GraphicsQualityManager.FrameRateChanged += OnFpsChanged;
+        }
+
+        void OnDisable()
+        {
+            GameLocalization.Changed -= Refresh;
+            GraphicsQualityManager.Changed -= OnQualityChanged;
+            GraphicsQualityManager.FrameRateChanged -= OnFpsChanged;
+        }
+
+        void OnQualityChanged(GraphicsQualityLevel _) => Refresh();
+        void OnFpsChanged(int _) => Refresh();
 
         public void Bind(Action continueAction, Action newGameAction, Action aiSettingsAction, Action quitAction)
         {
@@ -116,6 +144,10 @@ namespace TownPrototype
                 ? GameLocalization.T("Continue Saved Town", "继续小镇旅程（读取存档）")
                 : GameLocalization.T("Continue (No Save Yet)", "继续旅程（暂无存档）");
             newGameLabel.text = GameLocalization.T("Start New Journey", "开始新旅程");
+            if (qualityLabel != null)
+                qualityLabel.text = GraphicsQualityManager.ButtonLabel(GraphicsQualityManager.Current);
+            if (fpsLabel != null)
+                fpsLabel.text = GraphicsQualityManager.FpsButtonLabel(GraphicsQualityManager.TargetFrameRate);
             langLabel.text = GameLocalization.T("Language: English  →  切换中文", "语言：简体中文  →  Switch to English");
             aiLabel.text = GameLocalization.T("AI Story Engine Settings", "AI 剧情与支线引擎设置");
             quitLabel.text = GameLocalization.T("Quit Game", "退出游戏");
@@ -125,9 +157,11 @@ namespace TownPrototype
                 ? GameLocalization.T($"Content Engine: Live AI ({cfg.model}) + Local Fallback", $"当前剧情引擎：实时 AI（{cfg.model}）+ 本地规则兜底")
                 : GameLocalization.T("Content Engine: Offline Living Rules (AI Optional)", "当前剧情引擎：离线自主生活规则（可选接入 AI）");
 
-            footerText.text = GameLocalization.T(
-                "WASD Move · E Interact · M Mount · I Bag · LMB Attack · B Town Book",
-                "WASD 移动 · E 交互 · M 坐骑 · I 背包 · 左键攻击 · B 小镇志");
+            footerText.text = GameManager.Instance != null && GameManager.Instance.TouchControls != null
+                ? GameLocalization.T("Left drag to move (outer ring sprints) · Right drag look & pinch zoom",
+                    "左侧滑动移动（外圈冲刺）· 右侧滑屏转视角/双指缩放 · 右下角交互")
+                : GameLocalization.T("WASD Move · E Interact · M Mount · I Bag · LMB Attack · B Town Book",
+                    "WASD 移动 · E 交互 · M 坐骑 · I 背包 · 左键攻击 · B 小镇志");
         }
     }
 }

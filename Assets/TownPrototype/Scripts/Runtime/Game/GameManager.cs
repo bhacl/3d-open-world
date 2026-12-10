@@ -43,15 +43,18 @@ namespace TownPrototype
         public AiContentConfig AiConfig { get; private set; }
         public bool IsReady { get; private set; }
         public bool IsBusy { get; private set; }
+        internal TouchControlsView TouchControls { get; private set; }
         public bool InHomeScreen => homeScreen != null && homeScreen.IsOpen;
         public bool AnyGameplayOverlayOpen =>
             (inventoryView != null && inventoryView.IsOpen) ||
             (shopView != null && shopView.IsOpen) ||
-            (craftingView != null && craftingView.IsOpen);
+            (craftingView != null && craftingView.IsOpen) ||
+            (daoChronicleView != null && daoChronicleView.IsOpen);
         public bool IsPausedOrMenu =>
             InHomeScreen ||
             (pauseMenu != null && pauseMenu.IsOpen) ||
             (aiSettingsView != null && aiSettingsView.IsOpen) ||
+            (aiCallLogView != null && aiCallLogView.IsOpen) ||
             AnyGameplayOverlayOpen;
 
         public float MinuteFraction => minuteAccumulator;
@@ -62,11 +65,17 @@ namespace TownPrototype
         HomeScreenView homeScreen;
         PauseMenuView pauseMenu;
         AiSettingsView aiSettingsView;
+        AiCallLogView aiCallLogView;
+        DaoChronicleView daoChronicleView;
         InventoryView inventoryView;
         ShopView shopView;
         CraftingView craftingView;
         PlayerVitalsView vitalsView;
+        QuestWaypointView waypointView;
+        FpsCounterView fpsCounterView;
         Canvas hudCanvas;
+        ResponsiveViewportAdapter viewportAdapter;
+        PlayerInteractor touchInteractor;
 
         float minuteAccumulator;
         bool worldDirty;
@@ -88,6 +97,7 @@ namespace TownPrototype
             }
             Instance = this;
             GameLocalization.LoadPreference();
+            GraphicsQualityManager.Initialize();
             AiConfig = AiContentConfig.Load();
             Session = GameSession.CreateDefault();
             ApplyAiProvider(AiConfig);
@@ -96,6 +106,7 @@ namespace TownPrototype
             FindReferences();
             EnsureUiInputActions();
             EnsureRuntimeOverlays();
+            BatchStaticEnvironment();
             if (dialogue == null) dialogue = gameObject.AddComponent<DialogueController>();
             dialogue.Bind(this, dialogueWindow);
             if (player != null && player.GetComponent<PlayerCombat>() == null)
@@ -113,9 +124,8 @@ namespace TownPrototype
         {
             AiConfig = cfg ?? new AiContentConfig();
             if (Session == null) return;
-            Session.Primary = AiConfig.IsConfigured
-                ? (IWorldContentProvider)new OpenAiCompatibleContentProvider(AiConfig)
-                : Session.Local;
+            // Always route player conversations through the unified gateway so fallback/invisible/budget stats are tracked accurately.
+            Session.Primary = new OpenAiCompatibleContentProvider(AiConfig);
         }
 
         void OnLanguageChanged()
@@ -124,6 +134,8 @@ namespace TownPrototype
             if (IsReady && Session != null) ApplyWorld(false);
             if (homeScreen != null && homeScreen.IsOpen) homeScreen.Refresh();
             if (pauseMenu != null && pauseMenu.IsOpen) pauseMenu.Refresh();
+            if (aiCallLogView != null && aiCallLogView.IsOpen) aiCallLogView.Refresh();
+            if (daoChronicleView != null && daoChronicleView.IsOpen) daoChronicleView.Refresh();
             if (inventoryView != null && inventoryView.IsOpen) inventoryView.Refresh();
             if (shopView != null && shopView.IsOpen) shopView.Refresh();
             if (craftingView != null && craftingView.IsOpen) craftingView.Refresh();
@@ -136,24 +148,30 @@ namespace TownPrototype
             GameLocalization.ApplyFontToHierarchy(hudCanvas.transform);
 
             vitalsView = PlayerVitalsView.Create(hudCanvas.transform);
+            fpsCounterView = FpsCounterView.Create(hudCanvas.transform);
+            waypointView = QuestWaypointView.Create(hudCanvas.transform);
             inventoryView = InventoryView.Create(hudCanvas.transform);
             inventoryView.Bind(() => { Session.RaiseChanged(); ApplyWorld(false); });
             shopView = ShopView.Create(hudCanvas.transform);
             shopView.Bind(() => { Session.RaiseChanged(); ApplyWorld(false); });
             craftingView = CraftingView.Create(hudCanvas.transform);
             craftingView.Bind(() => { Session.RaiseChanged(); ApplyWorld(false); });
+            daoChronicleView = DaoChronicleView.Create(hudCanvas.transform);
+            aiCallLogView = AiCallLogView.Create(hudCanvas.transform);
+            aiCallLogView.Bind(() => aiSettingsView.Show(AiConfig));
             aiSettingsView = AiSettingsView.Create(hudCanvas.transform);
             aiSettingsView.Bind(cfg =>
             {
                 ApplyAiProvider(cfg);
                 if (homeScreen != null) homeScreen.Refresh();
-            });
+            }, () => aiCallLogView.Show());
             pauseMenu = PauseMenuView.Create(hudCanvas.transform);
             pauseMenu.Bind(
                 () => pauseMenu.Hide(),
                 () => { SaveGame(); pauseMenu.Hide(); },
                 () => { LoadGame(); pauseMenu.Hide(); },
                 () => aiSettingsView.Show(AiConfig),
+                () => aiCallLogView.Show(),
                 ReturnToHomeScreen);
             homeScreen = HomeScreenView.Create(hudCanvas.transform);
             homeScreen.Bind(
@@ -161,15 +179,75 @@ namespace TownPrototype
                 OnHomeNewGame,
                 () => aiSettingsView.Show(AiConfig),
                 OnHomeQuit);
+            if (TouchControlsView.IsTouchDevice())
+            {
+                TouchControls = TouchControlsView.Create(hudCanvas.transform);
+                touchInteractor = player != null ? player.GetComponent<PlayerInteractor>() : null;
+                if (dialogueWindow != null) dialogueWindow.FitTouchWidth();
+                if (questLog != null) questLog.RefreshLabels();
+            }
+            viewportAdapter = ResponsiveViewportAdapter.Attach(hudCanvas);
+            viewportAdapter?.BindHudElements(dateDisplay, vitalsView, questLog, controlsHelp);
+        }
+
+        void BatchStaticEnvironment()
+        {
+            var dynamicRenderers = new System.Collections.Generic.HashSet<Renderer>();
+            foreach (var el in FindObjectsByType<EveningLight>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (el != null && el.renderers != null)
+                    foreach (var r in el.renderers) if (r != null) dynamicRenderers.Add(r);
+
+            string[] sectionNames = { "[Environment]", "[Life]", "[OpenWorld]" };
+            var batchTargets = new System.Collections.Generic.List<GameObject>(512);
+            for (int i = 0; i < sectionNames.Length; i++)
+            {
+                var root = GameObject.Find(sectionNames[i]);
+                if (root == null) continue;
+                batchTargets.Clear();
+                var renderers = root.GetComponentsInChildren<MeshRenderer>(false);
+                for (int r = 0; r < renderers.Length; r++)
+                {
+                    var mr = renderers[r];
+                    if (mr == null || mr.isPartOfStaticBatch || dynamicRenderers.Contains(mr)) continue;
+                    if (HasDynamicAncestor(mr.transform, root.transform)) continue;
+                    var mf = mr.GetComponent<MeshFilter>();
+                    if (mf == null || mf.sharedMesh == null || !mf.sharedMesh.isReadable) continue;
+                    batchTargets.Add(mr.gameObject);
+                }
+                if (batchTargets.Count > 1)
+                    StaticBatchingUtility.Combine(batchTargets.ToArray(), root);
+            }
+        }
+
+        static bool HasDynamicAncestor(Transform t, Transform stopAt)
+        {
+            var cur = t;
+            while (cur != null && cur != stopAt)
+            {
+                if (cur.GetComponent<WorldStateVisibility>() != null ||
+                    cur.GetComponent<FarmPlot>() != null ||
+                    cur.GetComponent<GatherNode>() != null ||
+                    cur.GetComponent<WildMonster>() != null ||
+                    cur.GetComponent<NpcAgent>() != null ||
+                    cur.GetComponent<PlayerController>() != null ||
+                    cur.GetComponent<MountController>() != null ||
+                    cur.GetComponent<Interactable>() != null ||
+                    cur.GetComponent<EveningLight>() != null)
+                    return true;
+                cur = cur.parent;
+            }
+            return false;
         }
 
         void SetHudVisible(bool visible)
         {
             if (dateDisplay != null) dateDisplay.gameObject.SetActive(visible);
             if (questLog != null) questLog.gameObject.SetActive(visible);
-            if (controlsHelp != null) controlsHelp.gameObject.SetActive(visible);
+            if (controlsHelp != null) controlsHelp.gameObject.SetActive(visible && TouchControls == null);
             if (interactionPrompt != null) interactionPrompt.gameObject.SetActive(visible);
             if (vitalsView != null) vitalsView.SetVisible(visible);
+            if (fpsCounterView != null) fpsCounterView.SetVisible(visible);
+            if (waypointView != null) waypointView.SetVisible(visible);
         }
 
         void FindReferences()
@@ -295,11 +373,23 @@ namespace TownPrototype
             if (craftingView != null) craftingView.Open();
         }
 
+        public void OpenAiCallLogs()
+        {
+            if (aiCallLogView != null) aiCallLogView.Show();
+        }
+
+        public void OpenDaoChronicle(bool chronicleTab = false)
+        {
+            CloseGameplayOverlays();
+            if (daoChronicleView != null) daoChronicleView.Open(chronicleTab);
+        }
+
         void CloseGameplayOverlays()
         {
             if (inventoryView != null) inventoryView.Hide();
             if (shopView != null) shopView.Hide();
             if (craftingView != null) craftingView.Hide();
+            if (daoChronicleView != null) daoChronicleView.Hide();
         }
 
         void Update()
@@ -307,19 +397,32 @@ namespace TownPrototype
             if (!IsReady) return;
             if (InHomeScreen)
             {
+                if (TouchControls != null) TouchControls.Show(false, false, false, false, false);
                 if (player != null) player.InputEnabled = false;
                 UpdateCursorAndLook(false);
-                if (aiSettingsView != null && aiSettingsView.IsOpen && InputReader.CancelPressed())
-                    aiSettingsView.Hide();
+                if (InputReader.CancelPressed())
+                {
+                    if (aiCallLogView != null && aiCallLogView.IsOpen) aiCallLogView.Hide();
+                    else if (aiSettingsView != null && aiSettingsView.IsOpen) aiSettingsView.Hide();
+                }
                 return;
             }
 
             HandleHotkeys();
 
             bool inDialogue = dialogue != null && dialogue.IsOpen;
-            bool menuOpen = IsPausedOrMenu;
-            if (player != null) player.InputEnabled = !IsBusy && !inDialogue && !menuOpen;
-            UpdateCursorAndLook(inDialogue || menuOpen);
+            bool menuOpen = IsPausedOrMenu || (questLog != null && questLog.IsOpen);
+            bool touchReport = TouchControls != null && morningReport != null && morningReport.IsOpen && !menuOpen && !inDialogue;
+            if (TouchControls != null)
+            {
+                var target = touchInteractor != null ? touchInteractor.Current : null;
+                bool mounted = MountController.Instance != null && MountController.Instance.IsMounted;
+                TouchControls.Show(!IsBusy && !menuOpen && !inDialogue && !touchReport,
+                    !menuOpen && inDialogue && dialogue.CanDismiss, inDialogue && dialogue.CanAdvance,
+                    target != null, touchReport, target, mounted);
+            }
+            if (player != null) player.InputEnabled = !IsBusy && !inDialogue && !menuOpen && !touchReport;
+            UpdateCursorAndLook(inDialogue || menuOpen || touchReport);
 
             bool paused = IsBusy || pauseForCapture || menuOpen || (pauseTimeDuringDialogue && inDialogue);
             if (!paused && !Session.IsEndOfDay)
@@ -370,7 +473,7 @@ namespace TownPrototype
             bool uiOpen = IsBusy || uiOpenOrDialogue || InHomeScreen || IsPausedOrMenu ||
                           (questLog != null && questLog.IsOpen) || (controlsHelp != null && controlsHelp.IsOpen);
             if (cameraRig != null) cameraRig.LookEnabled = !uiOpen;
-            bool wantLock = cameraRig != null && !cameraRig.IsTopDown && cameraRig.lockCursor &&
+            bool wantLock = TouchControls == null && cameraRig != null && !cameraRig.IsTopDown && cameraRig.lockCursor &&
                             cameraRig.mouseLook == MouseLookMode.Always && !uiOpen && !InputReader.FreeCursorHeld();
             if (wantLock != cursorLocked)
             {
@@ -431,6 +534,7 @@ namespace TownPrototype
             // Close modal layers in priority order on Esc, or open Pause Menu.
             if (InputReader.CancelPressed())
             {
+                if (aiCallLogView != null && aiCallLogView.IsOpen) { aiCallLogView.Hide(); return; }
                 if (aiSettingsView != null && aiSettingsView.IsOpen) { aiSettingsView.Hide(); return; }
                 if (AnyGameplayOverlayOpen) { CloseGameplayOverlays(); return; }
                 if (pauseMenu != null && pauseMenu.IsOpen) { pauseMenu.Hide(); return; }
@@ -440,6 +544,7 @@ namespace TownPrototype
                 if (pauseMenu != null && !IsBusy) { pauseMenu.Show(); return; }
             }
 
+            if (aiCallLogView != null && aiCallLogView.IsOpen) return;
             if (aiSettingsView != null && aiSettingsView.IsOpen) return;
             if (pauseMenu != null && pauseMenu.IsOpen) return;
 
@@ -458,6 +563,8 @@ namespace TownPrototype
                     ? GameLocalization.T("Top-down view  (V to switch back)", "俯视视角  （按 V 切回第三人称）")
                     : GameLocalization.T("3D view  (V for top-down)", "第三人称 3D 视角  （按 V 切换俯视）"));
             }
+            if (InputReader.WaypointCyclePressed() && waypointView != null)
+                waypointView.CycleTarget();
             if (Input_DebugPressed()) showDebug = !showDebug;
             if (InputReader.YesterdayPressed())
             {
@@ -582,11 +689,7 @@ namespace TownPrototype
                     RequestSleep();
                     break;
                 case InteractionKind.NoticeBoard:
-                    if (dialogue != null)
-                        dialogue.ShowMessage(
-                            GameLocalization.T("Notice Board", "镇上公告栏"),
-                            GameLocalization.T("Town news", "近期消息"),
-                            Session.GetNoticeBoardLines());
+                    OpenDaoChronicle(chronicleTab: false);
                     break;
                 case InteractionKind.Inspect:
                     if (!string.IsNullOrEmpty(target.targetId)) Session.MarkDiscovered(target.targetId);

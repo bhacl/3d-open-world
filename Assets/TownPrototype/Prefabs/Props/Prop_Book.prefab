@@ -228,7 +228,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TownPrototype.Runtime::TownPrototype.GeneratedVisual
   visualId: prop_book
-  version: 2
+  version: 4
 --- !u!1 &6700356158478268363
 GameObject:
   m_ObjectHideFlags: 0

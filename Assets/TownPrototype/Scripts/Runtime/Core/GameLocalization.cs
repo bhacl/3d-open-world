@@ -20,6 +20,7 @@ namespace TownPrototype
     public static class GameLocalization
     {
         public const string PrefKey = "TownPrototype.Language";
+        const string BundledFontPath = "TownPrototype/Fonts/NotoSansCJKsc-Regular";
 
         static GameLanguage current = GameLanguage.English;
         static Font cachedCjkFont;
@@ -75,6 +76,9 @@ namespace TownPrototype
             if (!fontLookupAttempted)
             {
                 fontLookupAttempted = true;
+#if UNITY_WEBGL && !UNITY_EDITOR
+                cachedCjkFont = Resources.Load<Font>(BundledFontPath);
+#else
                 try
                 {
                     var candidates = new[]
@@ -93,6 +97,8 @@ namespace TownPrototype
                 {
                     Debug.LogWarning("[TownPrototype] Could not create OS CJK font: " + ex.Message);
                 }
+                if (cachedCjkFont == null) cachedCjkFont = Resources.Load<Font>(BundledFontPath);
+#endif
             }
             if (cachedCjkFont != null) return cachedCjkFont;
             return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -182,6 +188,7 @@ namespace TownPrototype
             { "theo_home", "西奥的木工坊" },
             { "theo_yard", "木工坊院子" },
             { "west_wilds", "西林荒野" },
+            { "north_ridge", "镇西北向阳高坡" },
             { "east_valley", "东岸翠谷" },
             { "east_ruins", "东岸古石阵" },
         };
@@ -206,6 +213,8 @@ namespace TownPrototype
             { "baby_supplies", "婴儿用品箱" },
             { "shop_stock", "杂货铺的尿布与拨浪鼓" },
             { "bram_hammer", "布拉姆师傅的旧铁锤" },
+            { "ridge_herbs", "向阳高地草药" },
+            { "garden_mint", "花园干薄荷" },
             // Gathering & monster drops
             { "timber", "松木原木" },
             { "iron_ore", "铁矿石" },
@@ -341,6 +350,7 @@ namespace TownPrototype
             { "gone", string.Empty },
             { "home_inside", "在家中" },
             { "dry_herbs", "晾晒与配制草药" },
+            { "seek_herbs", "四处打听备选草药" },
             { "carve_wood", "刨木打磨家具" },
         };
 
@@ -388,6 +398,7 @@ namespace TownPrototype
             { "side_hugo_wedding_flowers", "婚礼上的林间野花" },
             { "side_hugo_baby_supplies", "新生儿的用品箱" },
             { "side_bram_hand_down_hammer", "老铁匠的旧铁锤" },
+            { "side_clara_restock_herbs", "药草短缺：高地寻草" },
             { "main_meet_town", "初来乍到：认识小镇村民" },
             { "main_east_bridge", "修复东桥：打通东岸通路" },
             { "main_explore_east", "踏上东岸：探索翠谷与古石阵" },
@@ -401,6 +412,7 @@ namespace TownPrototype
             { "side_hugo_wedding_flowers", "雨果想用西林小径旁的野花装点婚礼拱门——那是雷恩每天早上都会路过的花。" },
             { "side_hugo_baby_supplies", "宝宝出生了，旅店里忙得团团转。奥托在杂货铺门口留了一箱婴儿用品，雨果走不开，请帮忙取一下。" },
             { "side_bram_hand_down_hammer", "布拉姆师傅准备退休并把心爱的旧铁锤传给罗文，但他修完旅店门后好像把锤子落在柴棚旁了。" },
+            { "side_clara_restock_herbs", "倒春寒让西林野地草药减产。去镇西北向阳高坡采一束【向阳高地草药】交给克拉拉吧。" },
             { "main_meet_town", "在镇里四处走走，和至少 3 位村民聊聊天，熟悉各处工坊、旅店与公告栏。" },
             { "main_east_bridge", "春季洪水冲断了东桥。采集松木原木并制作或准备好 1 份【桥梁修缮组件】，交给罗文或奥托，或在东桥路障旁直接施工修桥！" },
             { "main_explore_east", "东桥已经通车！可以步行或按 M 召唤坐骑跨过东桥，去东岸翠谷采集铁矿、挑战野外怪物。" },
@@ -426,6 +438,7 @@ namespace TownPrototype
             { "pickup_baby_supplies", "搬起奥托预留的婴儿用品箱" },
             { "pickup_bram_hammer", "拾起柴棚旁的旧铁锤" },
             { "pickup_raffia", "拿取拉菲草麻绳" },
+            { "pickup_ridge_herbs", "采集向阳高地草药" },
         };
 
         public static string PickupPrompt(string pickupId, string enFallback)

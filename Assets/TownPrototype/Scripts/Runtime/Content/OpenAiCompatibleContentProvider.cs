@@ -1,7 +1,11 @@
 using System;
 using System.Collections.Generic;
+#if UNITY_WEBGL && !UNITY_EDITOR
+using UnityEngine.Networking;
+#else
 using System.Net.Http;
 using System.Net.Http.Headers;
+#endif
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,127 +16,71 @@ namespace TownPrototype
     /// <summary>
     /// Live AI content provider talking to any OpenAI-compatible /v1/chat/completions endpoint
     /// (OpenAI, DeepSeek, Qwen, local Ollama, LM Studio, etc.).
-    /// Generates context-aware NPC dialogue, side-quest proposals and town news grounded in WorldState
-    /// (schedules, memories, relationships, courtship/marriage/family/age). Every suggestion is still
-    /// checked by <see cref="SuggestionValidator"/> and seamlessly falls back to <see cref="LocalRuleContentProvider"/>.
+    /// Routes ALL actual API requests through <see cref="AiCallGateway"/> (visibility gate, cache, budget,
+    /// token accounting, call logging, and validation 1-retry). Background daily quest/news passes NEVER call AI.
     /// </summary>
     public sealed class OpenAiCompatibleContentProvider : IWorldContentProvider
     {
         public const string Origin = "ai-llm";
+#if !UNITY_WEBGL || UNITY_EDITOR
         static readonly HttpClient SharedHttp = new HttpClient();
+#endif
 
         readonly AiContentConfig config;
+        readonly AiCallGateway gateway;
 
-        public string Name => config != null && config.IsConfigured ? $"AI ({config.model})" : "AI (unconfigured)";
+        public string Name => config != null && config.IsConfigured ? $"AI ({config.model})" : "AI (offline rules)";
         public AiContentConfig Config => config;
+        public AiCallGateway Gateway => gateway;
 
-        public OpenAiCompatibleContentProvider(AiContentConfig config)
+        public OpenAiCompatibleContentProvider(AiContentConfig config, AiChatTransport customTransport = null)
         {
             this.config = config ?? new AiContentConfig();
+            gateway = new AiCallGateway(this.config, customTransport ?? SendChatHttpAsync);
         }
 
-        // ------------------------------------------------------------------ IWorldContentProvider
+        /// <summary>Called by GameSession during player-initiated conversations with live WorldState &amp; validator.</summary>
+        public Task<DialogueSuggestion> RequestPlayerDialogueAsync(WorldState liveWorld, DialogueRequest request, SuggestionValidator validator) =>
+            gateway.RequestDialogueAsync(liveWorld, request, validator, playerInitiated: true);
 
-        public async Task<DialogueSuggestion> SuggestDialogueAsync(DialogueRequest request)
+        // ------------------------------------------------------------------ IWorldContentProvider (background-safe)
+
+        public Task<DialogueSuggestion> SuggestDialogueAsync(DialogueRequest request)
         {
-            if (config == null || !config.IsConfigured || request == null || request.snapshot == null)
-                return null;
-
-            var w = request.snapshot;
-            // If an open quest can be delivered right now or has a scripted Day 1-3 story beat, let local rules handle
-            // exact quest delivery choices unless the player is just chatting.
-            foreach (var q in w.quests)
-            {
-                if (q.giverNpcId == request.npcId && QuestSystem.CanDeliver(w, q))
-                    return null;
-            }
-
-            string lang = GameLocalization.IsChinese ? "Simplified Chinese (简体中文)" : "English";
-            string systemPrompt =
-                "You are the dialogue writer for a warm, cozy 3D countryside life-simulation town game.\n" +
-                $"Write all natural dialogue lines in {lang}.\n" +
-                "STRICT RULES:\n" +
-                "1. Output ONLY raw JSON (no markdown, no explanation).\n" +
-                "2. Whenever referencing a character, item or place by token, ONLY use valid IDs from the provided world snapshot: {npc:id}, {item:id}, {loc:id}.\n" +
-                "3. Never invent characters, items, places or quest IDs.\n" +
-                "4. Keep lines short (1-3 lines, each under 140 chars), charming, grounded in what the NPC is doing right now, recent town events, their relationships/romance/family/age, and how well they know the player.\n" +
-                "5. Output schema: {\"topic\":\"smalltalk\",\"lines\":[\"...\"],\"effects\":[\"rel:<npcId>:player:+1\"],\"offerQuestId\":\"\"}\n" +
-                "Only include offerQuestId if an open Available/Offered quest by this speaker is listed in the snapshot.";
-
-            string userPrompt = BuildWorldContext(w, request.npcId, request.playerUtterance);
-            string content = await CallChatAsync(systemPrompt, userPrompt);
-            if (string.IsNullOrWhiteSpace(content)) return null;
-            return ParseDialogueJson(content, request.npcId);
+            // Direct interface calls without liveWorld fall back safely if no live world attached.
+            return gateway.RequestDialogueAsync(request?.snapshot, request, new SuggestionValidator(), playerInitiated: true);
         }
 
-        public async Task<List<QuestSuggestion>> SuggestQuestsAsync(WorldState snapshot)
-        {
-            if (config == null || !config.IsConfigured || snapshot == null)
-                return new List<QuestSuggestion>();
+        /// <summary>Daily morning refresh &amp; fast-forward ALWAYS use local rules (0 API calls).</summary>
+        public Task<List<QuestSuggestion>> SuggestQuestsAsync(WorldState snapshot) =>
+            Task.FromResult(new List<QuestSuggestion>());
 
-            // Only query AI if at least one living resident has a Blocked goal without a quest yet.
-            var blockedGoals = new List<string>();
-            foreach (var npc in snapshot.npcs)
-            {
-                if (npc.deceased || !LifeSimulation.IsPresent(snapshot, npc.id)) continue;
-                foreach (var g in npc.goals)
-                {
-                    if (g.status != GoalStatus.Blocked) continue;
-                    string sg = npc.id + "." + g.id;
-                    if (QuestSystem.FindBySourceGoal(snapshot, sg) == null)
-                        blockedGoals.Add($"{sg} (needTag={g.needTag}, desc={g.description})");
-                }
-            }
-            if (blockedGoals.Count == 0) return new List<QuestSuggestion>();
-
-            string lang = GameLocalization.IsChinese ? "Simplified Chinese (简体中文)" : "English";
-            string systemPrompt =
-                "You generate grounded side-quest proposals for a cozy countryside life-sim game.\n" +
-                $"Write title, description and hint in {lang}.\n" +
-                "STRICT RULES:\n" +
-                "1. Output ONLY JSON: {\"quests\":[{\"id\":\"side_ai_...\",\"title\":\"...\",\"description\":\"...\",\"giverNpcId\":\"...\",\"sourceGoal\":\"npc.goal\",\"sourceEvent\":\"...\",\"availabilityCondition\":\"goal:npc.goal==Blocked\",\"objectives\":[{\"type\":\"deliver_item\",\"itemId\":\"...\",\"targetNpcId\":\"...\",\"count\":1}],\"deadlineDay\":2,\"rewardTier\":1,\"hint\":\"...\",\"onCompleteEffects\":[\"rel:<npc>:player:+8\",\"goal:<npc>.<goal>=InProgress\"]}]}\n" +
-                "2. ONLY use existing NPCs, items, locations and blocked goals listed in the snapshot.\n" +
-                "3. Never include coins, item grants, skills or game-owned flags in effects.";
-
-            var sb = new StringBuilder(BuildWorldContext(snapshot, null, null));
-            sb.AppendLine("BLOCKED GOALS NEEDING QUESTS:");
-            foreach (var bg in blockedGoals) sb.AppendLine("- " + bg);
-
-            string content = await CallChatAsync(systemPrompt, sb.ToString());
-            if (string.IsNullOrWhiteSpace(content)) return new List<QuestSuggestion>();
-            return ParseQuestsJson(content, snapshot.day);
-        }
-
-        public async Task<List<NewsSuggestion>> SuggestNewsAsync(WorldState snapshot)
-        {
-            if (config == null || !config.IsConfigured || snapshot == null)
-                return new List<NewsSuggestion>();
-
-            string lang = GameLocalization.IsChinese ? "Simplified Chinese (简体中文)" : "English";
-            string systemPrompt =
-                "You write 1 short cozy town notice-board entry summarizing recent town events or villager life milestones.\n" +
-                $"Write in {lang}. Output ONLY JSON: {{\"news\":[{{\"id\":\"ai_news_d{snapshot.day}\",\"sourceNpcId\":\"otto\",\"text\":\"...\"}}]}}.\n" +
-                "Only reference known NPCs/locations/items with tokens {npc:id} {loc:id} {item:id} or plain text.";
-
-            string content = await CallChatAsync(systemPrompt, BuildWorldContext(snapshot, null, null));
-            if (string.IsNullOrWhiteSpace(content)) return new List<NewsSuggestion>();
-            return ParseNewsJson(content);
-        }
+        /// <summary>Notice Board &amp; 天道纪事 ALWAYS use local events and templates (0 API calls).</summary>
+        public Task<List<NewsSuggestion>> SuggestNewsAsync(WorldState snapshot) =>
+            Task.FromResult(new List<NewsSuggestion>());
 
         public async Task<(bool ok, string message)> TestConnectionAsync()
         {
-            if (config == null || string.IsNullOrWhiteSpace(config.baseUrl) || string.IsNullOrWhiteSpace(config.model))
-                return (false, GameLocalization.T("Please enter Base URL and Model first.", "请先填写 API 地址与模型名称。"));
-            try
+            if (!config.HasEndpoint)
+                return (false, AiContentConfig.UsesWebRelay
+                    ? GameLocalization.T("Open the game from its website first.", "请通过网站地址打开游戏后再测试。")
+                    : GameLocalization.T("Please enter Base URL and Model first.", "请先填写 API 地址与模型名称。"));
+            using (var cts = AiContentConfig.UsesWebRelay
+                ? new CancellationTokenSource()
+                : new CancellationTokenSource(TimeSpan.FromSeconds(Mathf.Clamp(config.timeoutSeconds, 4, 60))))
             {
-                string reply = await CallChatAsync("Reply with OK.", "Ping", ignoreEnabledFlag: true);
-                if (!string.IsNullOrWhiteSpace(reply))
-                    return (true, GameLocalization.T($"Connected! Reply: {Truncate(reply, 40)}", $"连接成功！回复：{Truncate(reply, 40)}"));
-                return (false, GameLocalization.T("Empty response from server.", "服务器返回为空。"));
-            }
-            catch (Exception ex)
-            {
-                return (false, GameLocalization.T($"Failed: {ex.Message}", $"连接失败：{ex.Message}"));
+                var res = await SendChatHttpAsync("Reply with OK.", "Ping", cts.Token, connectionTest: true);
+                if (res.ok && !string.IsNullOrWhiteSpace(res.content))
+                {
+                    string tok = res.promptTokens >= 0
+                        ? $" (tokens {res.promptTokens}/{res.completionTokens})"
+                        : GameLocalization.T(" (tokens: not provided)", "（Token：未提供）");
+                    return (true, GameLocalization.T($"Connected! Reply: {Truncate(res.content, 36)}{tok}", $"连接成功！回复：{Truncate(res.content, 36)}{tok}"));
+                }
+                if (res.timedOut)
+                    return (false, GameLocalization.T("Connection timed out. Check that this device can reach the AI endpoint.",
+                        "连接超时。请确认当前设备能访问 AI 接口。"));
+                return (false, GameLocalization.T($"Failed: {res.error}", $"连接失败：{res.error}"));
             }
         }
 
@@ -173,6 +121,17 @@ namespace TownPrototype
                 }
             }
 
+            if (w.daoEvents != null && w.daoEvents.Count > 0)
+            {
+                sb.AppendLine("WORLD_DAO_EVENTS:");
+                int start = Math.Max(0, w.daoEvents.Count - 5);
+                for (int i = start; i < w.daoEvents.Count; i++)
+                {
+                    var de = w.daoEvents[i];
+                    sb.AppendLine($"- [{de.status}] Day {de.startDay}-{de.endDay} {de.titleEn}: {de.causeEn} {(string.IsNullOrEmpty(de.outcomeEn) ? "" : "Outcome: " + de.outcomeEn)}");
+                }
+            }
+
             if (!string.IsNullOrWhiteSpace(playerUtterance))
                 sb.AppendLine("PLAYER_SAID: " + playerUtterance);
 
@@ -190,8 +149,8 @@ namespace TownPrototype
 
             if (w.lifeEvents.Count > 0)
             {
-                sb.AppendLine("RECENT_TOWN_EVENTS:");
-                int start = Math.Max(0, w.lifeEvents.Count - 6);
+                sb.AppendLine("RECENT_LIFE_EVENTS:");
+                int start = Math.Max(0, w.lifeEvents.Count - 5);
                 for (int i = start; i < w.lifeEvents.Count; i++)
                     sb.AppendLine($"- Day {w.lifeEvents[i].day}: {w.lifeEvents[i].text}");
             }
@@ -209,22 +168,18 @@ namespace TownPrototype
         }
 
         [Serializable]
-        class AiQuestListPayload
-        {
-            public QuestSuggestion[] quests;
-        }
+        class AiQuestListPayload { public QuestSuggestion[] quests; }
 
         [Serializable]
-        class AiNewsListPayload
-        {
-            public NewsSuggestion[] news;
-        }
+        class AiNewsListPayload { public NewsSuggestion[] news; }
 
         public static DialogueSuggestion ParseDialogueJson(string raw, string speakerId)
         {
             string clean = ExtractJsonObject(raw);
             if (string.IsNullOrEmpty(clean)) return null;
-            var payload = JsonUtility.FromJson<AiDialoguePayload>(clean);
+            AiDialoguePayload payload;
+            try { payload = JsonUtility.FromJson<AiDialoguePayload>(clean); }
+            catch { return null; }
             if (payload == null || payload.lines == null || payload.lines.Length == 0) return null;
 
             var s = new DialogueSuggestion
@@ -294,81 +249,138 @@ namespace TownPrototype
             return s.Substring(open, close - open + 1);
         }
 
-        // ------------------------------------------------------------------ HTTP transport
+        // ------------------------------------------------------------------ HTTP transport with token usage parsing
 
-        [Serializable]
-        class ChatMessage
-        {
-            public string role;
-            public string content;
-        }
-
-        [Serializable]
-        class ChatRequest
-        {
-            public string model;
-            public float temperature = 0.7f;
-            public ChatMessage[] messages;
-        }
-
+        [Serializable] class ChatMessage { public string role; public string content; }
+        [Serializable] class ChatRequest { public string model; public float temperature = 0.7f; public ChatMessage[] messages; }
         [Serializable]
         class ReasoningChatRequest
         {
             public string model;
             public string reasoning_effort;
+            public int max_completion_tokens;
             public ChatMessage[] messages;
         }
+        [Serializable] class ChatChoice { public ChatMessage message; }
+        [Serializable] class ChatUsage { public int prompt_tokens = -1; public int completion_tokens = -1; }
+        [Serializable] class ChatResponse { public ChatChoice[] choices; public ChatUsage usage; }
 
-        [Serializable]
-        class ChatChoice
+        string BuildChatRequestJson(string systemPrompt, string userPrompt, bool connectionTest)
         {
-            public ChatMessage message;
-        }
-
-        [Serializable]
-        class ChatResponse
-        {
-            public ChatChoice[] choices;
-        }
-
-        async Task<string> CallChatAsync(string systemPrompt, string userPrompt, bool ignoreEnabledFlag = false)
-        {
-            if (config == null || (!ignoreEnabledFlag && !config.IsConfigured)) return null;
-
-            string model = config.model.Trim();
+            string model = AiContentConfig.UsesWebRelay ? AiContentConfig.DefaultModel : (config.model ?? string.Empty).Trim();
             var messages = new[]
             {
                 new ChatMessage { role = "system", content = systemPrompt },
                 new ChatMessage { role = "user", content = userPrompt },
             };
 
-            string json = AiContentConfig.SupportsReasoningEffort(model)
-                ? JsonUtility.ToJson(new ReasoningChatRequest
+            if (AiContentConfig.SupportsReasoningEffort(model))
+            {
+                bool fastTest = connectionTest && string.Equals(model, AiContentConfig.DefaultModel, StringComparison.OrdinalIgnoreCase);
+                return JsonUtility.ToJson(new ReasoningChatRequest
                 {
                     model = model,
-                    reasoning_effort = config.reasoningEffort == "medium" ? "medium" : "low",
+                    reasoning_effort = fastTest ? "none" : (config.reasoningEffort == "medium" ? "medium" : "low"),
+                    max_completion_tokens = fastTest ? 64 : 2048,
                     messages = messages,
-                })
-                : JsonUtility.ToJson(new ChatRequest { model = model, messages = messages });
-            using (var httpReq = new HttpRequestMessage(HttpMethod.Post, config.ChatCompletionsEndpoint()))
-            {
-                httpReq.Content = new StringContent(json, Encoding.UTF8, "application/json");
-                if (!string.IsNullOrWhiteSpace(config.apiKey))
-                    httpReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", config.apiKey.Trim());
-
-                using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(Mathf.Clamp(config.timeoutSeconds, 4, 60))))
-                {
-                    var resp = await SharedHttp.SendAsync(httpReq, cts.Token).ConfigureAwait(false);
-                    string body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
-                    if (!resp.IsSuccessStatusCode)
-                        throw new Exception($"HTTP {(int)resp.StatusCode}: {Truncate(body, 120)}");
-
-                    var parsed = JsonUtility.FromJson<ChatResponse>(body);
-                    if (parsed?.choices != null && parsed.choices.Length > 0 && parsed.choices[0]?.message != null)
-                        return parsed.choices[0].message.content;
-                    return null;
-                }
+                });
             }
+
+            return JsonUtility.ToJson(new ChatRequest { model = model, messages = messages });
+        }
+
+        Task<AiTransportResult> SendChatHttpAsync(string systemPrompt, string userPrompt, CancellationToken ct) =>
+            SendChatHttpAsync(systemPrompt, userPrompt, ct, connectionTest: false);
+
+        async Task<AiTransportResult> SendChatHttpAsync(string systemPrompt, string userPrompt, CancellationToken ct, bool connectionTest)
+        {
+            string json = BuildChatRequestJson(systemPrompt, userPrompt, connectionTest);
+            try
+            {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                using (var request = new UnityWebRequest(config.ChatCompletionsEndpoint(), UnityWebRequest.kHttpVerbPOST))
+                {
+                    request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
+                    request.downloadHandler = new DownloadHandlerBuffer();
+                    request.SetRequestHeader("Content-Type", "application/json");
+                    request.redirectLimit = 0;
+                    var operation = request.SendWebRequest();
+                    double deadline = Time.realtimeSinceStartupAsDouble + Mathf.Clamp(config.timeoutSeconds, 4, 60);
+                    while (!operation.isDone)
+                    {
+                        if (ct.IsCancellationRequested || Time.realtimeSinceStartupAsDouble >= deadline)
+                        {
+                            request.Abort();
+                            throw new OperationCanceledException();
+                        }
+                        await Task.Yield();
+                    }
+
+                    string body = request.downloadHandler.text;
+                    if (request.result == UnityWebRequest.Result.Success) return ParseChatResponse(body);
+                    return new AiTransportResult { error = request.responseCode > 0
+                        ? DescribeHttpError((int)request.responseCode, body)
+                        : request.error };
+                }
+#else
+                using (var httpReq = new HttpRequestMessage(HttpMethod.Post, config.ChatCompletionsEndpoint()))
+                {
+                    httpReq.Content = new StringContent(json, Encoding.UTF8, "application/json");
+                    if (!string.IsNullOrWhiteSpace(config.apiKey))
+                        httpReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", config.apiKey.Trim());
+
+                    using (var resp = await SharedHttp.SendAsync(httpReq, ct).ConfigureAwait(false))
+                    {
+                        string body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+                        return resp.IsSuccessStatusCode ? ParseChatResponse(body)
+                            : new AiTransportResult { error = DescribeHttpError((int)resp.StatusCode, body) };
+                    }
+                }
+#endif
+            }
+            catch (OperationCanceledException)
+            {
+                return new AiTransportResult { timedOut = true, error = "Timed out" };
+            }
+            catch (Exception ex)
+            {
+                return new AiTransportResult { error = ex.Message };
+            }
+        }
+
+        static AiTransportResult ParseChatResponse(string body)
+        {
+            var parsed = JsonUtility.FromJson<ChatResponse>(body);
+            string text = parsed?.choices != null && parsed.choices.Length > 0 ? parsed.choices[0]?.message?.content : null;
+            bool hasUsage = body.Contains("\"usage\"") && parsed?.usage != null &&
+                            (body.Contains("\"prompt_tokens\"") || body.Contains("\"completion_tokens\""));
+            return new AiTransportResult
+            {
+                ok = !string.IsNullOrWhiteSpace(text),
+                content = text,
+                error = string.IsNullOrWhiteSpace(text) ? "Empty choices content." : null,
+                promptTokens = hasUsage ? parsed.usage.prompt_tokens : -1,
+                completionTokens = hasUsage ? parsed.usage.completion_tokens : -1,
+            };
+        }
+
+        [Serializable] class ChatError { public ChatErrorDetails error; }
+        [Serializable] class ChatErrorDetails { public string message; }
+
+        string DescribeHttpError(int code, string body)
+        {
+            if (AiContentConfig.UsesWebRelay && code == 404)
+                return GameLocalization.T("HTTP 404: The site AI endpoint is not configured.", "HTTP 404：网站尚未部署 AI 接口。");
+
+            string detail = null;
+            if (!string.IsNullOrWhiteSpace(body) && body.TrimStart().StartsWith("{", StringComparison.Ordinal))
+            {
+                try { detail = JsonUtility.FromJson<ChatError>(body)?.error?.message; }
+                catch (ArgumentException) { }
+            }
+            if (string.IsNullOrWhiteSpace(detail)) return $"HTTP {code}";
+            if (!string.IsNullOrWhiteSpace(config.apiKey)) detail = detail.Replace(config.apiKey.Trim(), "[redacted]");
+            return $"HTTP {code}: {Truncate(detail, 128)}";
         }
 
         static string Truncate(string s, int max)

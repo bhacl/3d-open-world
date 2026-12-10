@@ -10,6 +10,15 @@ namespace TownPrototype
         RectTransform hpFill, staFill;
         Text hpText, statusText;
 
+        int lastHp = int.MinValue;
+        int lastMaxHp = int.MinValue;
+        int lastStaBucket = int.MinValue;
+        string lastWeaponId;
+        bool lastMounted;
+        bool lastTouch;
+        bool lastChinese;
+        bool hasRendered;
+
         public static PlayerVitalsView Create(Transform canvasRoot)
         {
             var go = RuntimeUiFactory.Node("UI_PlayerVitals", canvasRoot);
@@ -17,6 +26,15 @@ namespace TownPrototype
             var view = go.AddComponent<PlayerVitalsView>();
             view.Build();
             return view;
+        }
+
+        void OnEnable() => GameLocalization.Changed += OnLanguageChanged;
+        void OnDisable() => GameLocalization.Changed -= OnLanguageChanged;
+
+        void OnLanguageChanged()
+        {
+            hasRendered = false;
+            GameLocalization.ApplyFontToHierarchy(transform);
         }
 
         void Build()
@@ -48,31 +66,61 @@ namespace TownPrototype
 
             statusText = RuntimeUiFactory.Label(rootPanel.transform, "Status", "", 17, RuntimeUiFactory.WoodBrown, TextAnchor.MiddleLeft);
             RuntimeUiFactory.Place(statusText.gameObject, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 8f), new Vector2(398f, 24f));
+
+            GameLocalization.ApplyFontToHierarchy(transform);
         }
 
         public void SetVisible(bool visible)
         {
-            if (rootPanel != null) rootPanel.SetActive(visible);
+            if (rootPanel != null && rootPanel.activeSelf != visible) rootPanel.SetActive(visible);
         }
 
         public void UpdateVitals(WorldState w, bool mounted)
         {
             if (w == null || rootPanel == null) return;
-            GameLocalization.ApplyFontToHierarchy(transform);
             float hpPct = w.playerMaxHp > 0 ? Mathf.Clamp01((float)w.playerHp / w.playerMaxHp) : 1f;
             float staPct = w.playerMaxStamina > 0f ? Mathf.Clamp01(w.playerStamina / w.playerMaxStamina) : 1f;
-            if (hpFill != null) hpFill.anchorMax = new Vector2(hpPct, 1f);
-            if (staFill != null) staFill.anchorMax = new Vector2(staPct, 1f);
-            if (hpText != null)
-                hpText.text = GameLocalization.IsChinese ? $"生命 {w.playerHp}/{w.playerMaxHp}" : $"HP {w.playerHp}/{w.playerMaxHp}";
-            if (statusText != null)
+            int staBucket = Mathf.RoundToInt(staPct * 200f);
+            string weaponId = w.equippedWeaponId ?? "wood_sword";
+            bool isTouch = GameManager.Instance != null && GameManager.Instance.TouchControls != null;
+            bool isZh = GameLocalization.IsChinese;
+
+            if (hasRendered && w.playerHp == lastHp && w.playerMaxHp == lastMaxHp && staBucket == lastStaBucket &&
+                weaponId == lastWeaponId && mounted == lastMounted && isTouch == lastTouch && isZh == lastChinese)
+                return;
+
+            if (!hasRendered || w.playerHp != lastHp || w.playerMaxHp != lastMaxHp || isZh != lastChinese)
             {
-                string weapon = TownDatabase.ItemName(w.equippedWeaponId ?? "wood_sword");
-                string mountStr = mounted
-                    ? GameLocalization.T("Mounted (M dismount)", "骑乘中（按 M 下马）")
-                    : GameLocalization.T("M: Mount · I: Bag", "M 坐骑 · I 背包");
-                statusText.text = $"{weapon}  ·  {mountStr}";
+                if (hpFill != null) hpFill.anchorMax = new Vector2(hpPct, 1f);
+                if (hpText != null)
+                    hpText.text = isZh ? $"生命 {w.playerHp}/{w.playerMaxHp}" : $"HP {w.playerHp}/{w.playerMaxHp}";
             }
+
+            if (!hasRendered || staBucket != lastStaBucket)
+            {
+                if (staFill != null) staFill.anchorMax = new Vector2(staPct, 1f);
+            }
+
+            if (!hasRendered || weaponId != lastWeaponId || mounted != lastMounted || isTouch != lastTouch || isZh != lastChinese)
+            {
+                if (statusText != null)
+                {
+                    string weapon = TownDatabase.ItemName(weaponId);
+                    string mountStr = mounted
+                        ? (isTouch ? GameLocalization.T("Mounted", "骑乘中") : GameLocalization.T("Mounted (M dismount)", "骑乘中（按 M 下马）"))
+                        : (isTouch ? GameLocalization.T("Ready", "探索中") : GameLocalization.T("M: Mount · I: Bag", "M 坐骑 · I 背包"));
+                    statusText.text = $"{weapon}  ·  {mountStr}";
+                }
+            }
+
+            lastHp = w.playerHp;
+            lastMaxHp = w.playerMaxHp;
+            lastStaBucket = staBucket;
+            lastWeaponId = weaponId;
+            lastMounted = mounted;
+            lastTouch = isTouch;
+            lastChinese = isZh;
+            hasRendered = true;
         }
     }
 }

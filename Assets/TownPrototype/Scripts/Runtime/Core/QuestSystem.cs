@@ -14,6 +14,18 @@ namespace TownPrototype
 
         public static QuestInstance AddFromSuggestion(WorldState w, QuestSuggestion s)
         {
+            if (w == null || s == null || string.IsNullOrEmpty(s.id)) return null;
+            var existing = w.GetQuest(s.id);
+            if (existing != null) return existing;
+            if (!string.IsNullOrEmpty(s.sourceGoal) && FindBySourceGoal(w, s.sourceGoal) != null)
+                return FindBySourceGoal(w, s.sourceGoal);
+            string daoEventId = WorldDao.ResolveEventIdForQuest(w, s.id, s.sourceGoal, s.sourceEvent);
+            if (!string.IsNullOrEmpty(daoEventId) && !WorldDao.CanIssueQuestForEvent(w, daoEventId))
+            {
+                var evt = w.GetDaoEvent(daoEventId);
+                return evt != null && !string.IsNullOrEmpty(evt.questId) ? w.GetQuest(evt.questId) : null;
+            }
+
             var q = new QuestInstance
             {
                 id = s.id,
@@ -39,6 +51,7 @@ namespace TownPrototype
                 state = QuestState.Available,
             };
             w.quests.Add(q);
+            WorldDao.OnQuestAdded(w, q);
             w.Log($"Quest '{q.id}' became available ({q.origin}).");
             return q;
         }
@@ -100,6 +113,7 @@ namespace TownPrototype
             q.rewardCoins = RewardCoinsForTier(q.rewardTier);
             w.coins += q.rewardCoins;
             Effects.ApplyAll(w, q.onCompleteEffects);
+            WorldDao.OnQuestCompleted(w, q);
             w.Log($"Quest '{q.id}' completed. Outcome {q.outcome}, +{q.rewardCoins} coins.");
             message = $"Request complete: {q.title}  (+{q.rewardCoins} coins)";
             return true;

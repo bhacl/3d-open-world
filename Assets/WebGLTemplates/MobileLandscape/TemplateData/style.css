@@ -1,0 +1,212 @@
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #1b1510;
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+}
+
+#unity-container {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  height: 100vh;
+  background: #1b1510;
+  overflow: hidden;
+}
+
+@supports (height: 100dvh) {
+  #unity-container {
+    height: 100dvh;
+  }
+}
+
+#unity-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #231f20;
+  touch-action: none;
+}
+
+/* Hidden probe to measure real iOS/Android CSS env(safe-area-inset-*) values */
+#safe-area-probe {
+  position: fixed;
+  inset: 0;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  pointer-events: none;
+  visibility: hidden;
+  z-index: -1;
+}
+
+/* Loading bar */
+#unity-loading-bar {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 24px 30px;
+  border-radius: 16px;
+  background: rgba(244, 235, 217, 0.96);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  color: #3b2a1e;
+  z-index: 20;
+  min-width: 240px;
+}
+
+#unity-loading-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #a8432f;
+}
+
+#unity-progress-bar-empty {
+  width: 220px;
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(59, 42, 30, 0.18);
+  overflow: hidden;
+}
+
+#unity-progress-bar-full {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3d7d4d, #5ba36d);
+  transition: width 0.15s ease-out;
+}
+
+#unity-loading-pct {
+  font-size: 13px;
+  color: #6b4a30;
+}
+
+/* Desktop subtle fullscreen button */
+#unity-fullscreen-button {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(34, 24, 18, 0.72) url('fullscreen-button.png') no-repeat center / 24px 24px;
+  border: 1px solid rgba(250, 242, 224, 0.35);
+  cursor: pointer;
+  z-index: 15;
+}
+
+.unity-mobile #unity-fullscreen-button {
+  display: none;
+}
+
+#unity-warning {
+  position: fixed;
+  left: 50%;
+  top: max(10px, env(safe-area-inset-top, 0px));
+  transform: translateX(-50%);
+  max-width: 90vw;
+  z-index: 40;
+  display: none;
+}
+
+/* Portrait -> Landscape guide overlay */
+#rotate-overlay {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(20, 15, 11, 0.86);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  z-index: 30;
+}
+
+#rotate-overlay.visible {
+  display: flex;
+}
+
+.rotate-card {
+  width: min(360px, 90vw);
+  background: #f4ebd9;
+  color: #3b2a1e;
+  border-radius: 18px;
+  padding: 26px 22px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.rotate-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 12px;
+  color: #a8432f;
+  animation: tiltPhone 2.2s ease-in-out infinite;
+}
+
+@keyframes tiltPhone {
+  0%, 20% { transform: rotate(0deg); }
+  55%, 80% { transform: rotate(-90deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.rotate-title {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #a8432f;
+}
+
+.rotate-desc {
+  margin: 0 0 18px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #5c4330;
+}
+
+.rotate-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rotate-btn {
+  appearance: none;
+  border: none;
+  border-radius: 12px;
+  padding: 13px 16px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rotate-btn-primary {
+  background: #3d7d4d;
+  color: #faf2e0;
+}
+
+.rotate-btn-secondary {
+  background: #e6dac2;
+  color: #3b2a1e;
+}
+
+.rotate-tip {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: #7c5f47;
+  min-height: 16px;
+}

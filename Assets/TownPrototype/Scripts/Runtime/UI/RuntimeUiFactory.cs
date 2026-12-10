@@ -11,15 +11,53 @@ namespace TownPrototype
     /// </summary>
     public static class RuntimeUiFactory
     {
-        public static readonly Color Parchment = new Color(0.957f, 0.922f, 0.851f, 0.97f);
-        public static readonly Color ParchmentDark = new Color(0.902f, 0.855f, 0.761f, 1f);
-        public static readonly Color Ink = new Color(0.231f, 0.165f, 0.118f, 1f);
-        public static readonly Color BrickRed = new Color(0.659f, 0.263f, 0.184f, 1f);
-        public static readonly Color WoodBrown = new Color(0.42f, 0.29f, 0.19f, 1f);
-        public static readonly Color Cream = new Color(0.98f, 0.95f, 0.88f, 1f);
-        public static readonly Color ForestGreen = new Color(0.24f, 0.49f, 0.30f, 1f);
-        public static readonly Color NightBackdrop = new Color(0.11f, 0.08f, 0.06f, 0.62f);
-        public static readonly Color DarkPanel = new Color(0.21f, 0.15f, 0.11f, 0.92f);
+        public static readonly Color Parchment = new Color(0.996f, 0.980f, 0.945f, 0.97f);
+        public static readonly Color ParchmentDark = new Color(0.960f, 0.918f, 0.835f, 1f);
+        public static readonly Color Ink = new Color(0.227f, 0.157f, 0.118f, 1f);
+        public static readonly Color BrickRed = new Color(0.910f, 0.357f, 0.282f, 1f);
+        public static readonly Color WoodBrown = new Color(0.490f, 0.330f, 0.215f, 1f);
+        public static readonly Color Cream = new Color(1.00f, 0.985f, 0.945f, 1f);
+        public static readonly Color ForestGreen = new Color(0.184f, 0.678f, 0.435f, 1f);
+        public static readonly Color SunGold = new Color(0.976f, 0.722f, 0.200f, 1f);
+        public static readonly Color SkyCyan = new Color(0.220f, 0.745f, 0.945f, 1f);
+        public static readonly Color NightBackdrop = new Color(0.10f, 0.12f, 0.18f, 0.56f);
+        public static readonly Color DarkPanel = new Color(0.19f, 0.14f, 0.11f, 0.88f);
+
+        static Sprite cachedRoundedSprite;
+
+        /// <summary>Crisp 9-slice procedural rounded-rectangle sprite so every panel &amp; button looks soft and refined.</summary>
+        public static Sprite RoundedRectSprite
+        {
+            get
+            {
+                if (cachedRoundedSprite != null) return cachedRoundedSprite;
+                const int size = 64;
+                const int r = 14;
+                var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+                {
+                    filterMode = FilterMode.Bilinear,
+                    wrapMode = TextureWrapMode.Clamp,
+                    name = "RuntimeRoundedRectSprite",
+                };
+                var px = new Color32[size * size];
+                for (int y = 0; y < size; y++)
+                {
+                    for (int x = 0; x < size; x++)
+                    {
+                        float dx = Mathf.Max(0f, Mathf.Max(r - x, x - (size - 1 - r)));
+                        float dy = Mathf.Max(0f, Mathf.Max(r - y, y - (size - 1 - r)));
+                        float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                        float alpha = Mathf.Clamp01((r - dist) * 0.9f + 0.5f);
+                        px[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
+                    }
+                }
+                tex.SetPixels32(px);
+                tex.Apply(false, true);
+                cachedRoundedSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0,
+                    SpriteMeshType.FullRect, new Vector4(r, r, r, r));
+                return cachedRoundedSprite;
+            }
+        }
 
         public static GameObject Node(string name, Transform parent)
         {
@@ -54,11 +92,16 @@ namespace TownPrototype
             var img = go.GetComponent<Image>() ?? go.AddComponent<Image>();
             img.color = color;
             img.raycastTarget = raycast;
+            if (color.a > 0.01f)
+            {
+                img.sprite = RoundedRectSprite;
+                img.type = Image.Type.Sliced;
+            }
             if (shadow && go.GetComponent<Shadow>() == null)
             {
                 var sh = go.AddComponent<Shadow>();
-                sh.effectColor = new Color(0f, 0f, 0f, 0.26f);
-                sh.effectDistance = new Vector2(4f, -5f);
+                sh.effectColor = new Color(0.18f, 0.12f, 0.08f, 0.22f);
+                sh.effectDistance = new Vector2(0f, -4f);
             }
             return img;
         }

@@ -46,6 +46,10 @@ namespace TownPrototype
         public bool IsMoving => path.Count > 0 && talkTarget == null;
         public bool IsAtTarget => path.Count == 0;
         public bool CanTalk => !hidden;
+        /// <summary>Updated passively by active gameplay camera visibility checks; entering view never triggers AI.</summary>
+        public bool IsVisibleToPlayer { get; private set; }
+        public string LastVisibilityReason { get; private set; } = "uninitialized";
+        float visibilityCheckTimer;
 
         void OnEnable() { if (!All.Contains(this)) All.Add(this); }
         void OnDisable() { All.Remove(this); ReleaseSlot(); }
@@ -238,6 +242,20 @@ namespace TownPrototype
                 visual.SetLookPoint(LookPoint(moving));
             }
             UpdateHeldProps(moving);
+            UpdatePassiveVisibility(dt);
+        }
+
+        void UpdatePassiveVisibility(float dt)
+        {
+            visibilityCheckTimer -= dt;
+            if (visibilityCheckTimer > 0f) return;
+            visibilityCheckTimer = 0.15f;
+            var cam = NpcVisibilityChecker.ActiveGameplayCamera();
+            var player = GameManager.Instance != null && GameManager.Instance.Player != null
+                ? GameManager.Instance.Player.transform
+                : null;
+            IsVisibleToPlayer = NpcVisibilityChecker.Evaluate(this, cam, player, NpcVisibilityChecker.DefaultMaxDistance, out var reason);
+            LastVisibilityReason = reason;
         }
 
         void LateUpdate()

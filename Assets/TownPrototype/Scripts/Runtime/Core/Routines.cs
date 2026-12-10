@@ -147,6 +147,14 @@ namespace TownPrototype
                 if (hour >= 19 && hour < 21) return E(hour, "inn_table", "date_dinner");
             }
 
+            // WorldDao Event Line 1 (Herb Shortage): Clara adjusts her daily schedule to look for backup herbs.
+            if (p.id == "clara" && w.HasFlag("herb_shortage_active"))
+            {
+                if (hour >= 8 && hour < 10) return E(hour, "garden_gate", "seek_herbs", "diary:clara:Asked Mabel at the garden gate about backup herbs.");
+                if (hour >= 10 && hour < 12) return E(hour, "shop_front", "ask_otto", "diary:clara:Checked with Otto for dried herbs.");
+                if (hour >= 13 && hour < 17) return E(hour, "clara_stall", "idle_worried");
+            }
+
             // A baby at home: parents take turns (one afternoon each), or the only parent does every afternoon.
             if (HasBabyAtHome(w, p) && hour >= 13 && hour < 17)
             {

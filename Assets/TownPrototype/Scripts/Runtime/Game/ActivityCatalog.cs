@@ -32,6 +32,7 @@ namespace TownPrototype
                 case "collect_slats":
                 case "deliver_hoe":
                 case "ask_otto":
+                case "seek_herbs":
                 case "order_twine": return AnimMode.Talk;
                 case "deliver_roses": return AnimMode.Carry;
                 case "idle_worried": return AnimMode.Worried;
@@ -177,6 +178,7 @@ namespace TownPrototype
                 case "rest": return "Resting";
                 case "visit": return "Visiting";
                 case "dry_herbs": return "Drying herbs and mixing salves";
+                case "seek_herbs": return "Looking for backup herbs";
                 case "carve_wood": return "Carving timber at the bench";
                 case "away": return "Away";
                 case "gone": return string.Empty;
