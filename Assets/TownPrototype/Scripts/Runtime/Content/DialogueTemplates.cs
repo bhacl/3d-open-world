@@ -42,6 +42,119 @@ namespace TownPrototype
     }
 
     [Serializable]
+    public class DialogueChoiceTranslation
+    {
+        public string label;
+        public string[] response = new string[0];
+    }
+
+    [Serializable]
+    public class DialogueTemplateTranslation
+    {
+        public string id;
+        public string[] lines = new string[0];
+        public DialogueChoiceTranslation[] choices = new DialogueChoiceTranslation[0];
+    }
+
+    [Serializable]
+    public class NewsTranslation
+    {
+        public string id;
+        public string text;
+    }
+
+    [Serializable]
+    public class DialogueTranslationSet
+    {
+        public DialogueTemplateTranslation[] templates = new DialogueTemplateTranslation[0];
+        public NewsTranslation[] news = new NewsTranslation[0];
+
+        public const string ChineseResourcePath = "TownPrototype/DialogueTemplates_zh";
+
+        Dictionary<string, DialogueTemplateTranslation> templateMap;
+        Dictionary<string, NewsTranslation> newsMap;
+
+        static DialogueTranslationSet cachedChinese;
+
+        public static DialogueTranslationSet LoadChinese()
+        {
+            if (cachedChinese != null) return cachedChinese;
+            var asset = Resources.Load<TextAsset>(ChineseResourcePath);
+            if (asset == null)
+            {
+                cachedChinese = new DialogueTranslationSet();
+                return cachedChinese;
+            }
+            cachedChinese = FromJson(asset.text);
+            return cachedChinese;
+        }
+
+        public static void ClearCache() => cachedChinese = null;
+
+        public static DialogueTranslationSet FromJson(string json)
+        {
+            var set = JsonUtility.FromJson<DialogueTranslationSet>(json) ?? new DialogueTranslationSet();
+            if (set.templates == null) set.templates = new DialogueTemplateTranslation[0];
+            if (set.news == null) set.news = new NewsTranslation[0];
+            set.BuildIndex();
+            return set;
+        }
+
+        void BuildIndex()
+        {
+            templateMap = new Dictionary<string, DialogueTemplateTranslation>();
+            foreach (var t in templates)
+                if (t != null && !string.IsNullOrEmpty(t.id)) templateMap[t.id] = t;
+            newsMap = new Dictionary<string, NewsTranslation>();
+            foreach (var n in news)
+                if (n != null && !string.IsNullOrEmpty(n.id)) newsMap[n.id] = n;
+        }
+
+        public bool TryGetTemplate(string id, out DialogueTemplateTranslation entry)
+        {
+            if (templateMap == null) BuildIndex();
+            entry = null;
+            return !string.IsNullOrEmpty(id) && templateMap.TryGetValue(id, out entry);
+        }
+
+        public bool TryGetNews(string id, out NewsTranslation entry)
+        {
+            if (newsMap == null) BuildIndex();
+            entry = null;
+            return !string.IsNullOrEmpty(id) && newsMap.TryGetValue(id, out entry);
+        }
+
+        public List<string> ValidateAll()
+        {
+            var errors = new List<string>();
+            foreach (var t in templates)
+            {
+                if (t == null) continue;
+                var local = new List<string>();
+                if (t.lines != null) foreach (var l in t.lines) TextTokens.Validate(l, local);
+                if (t.choices != null)
+                {
+                    foreach (var c in t.choices)
+                    {
+                        if (c == null) continue;
+                        if (!string.IsNullOrEmpty(c.label)) TextTokens.Validate(c.label, local);
+                        if (c.response != null) foreach (var r in c.response) TextTokens.Validate(r, local);
+                    }
+                }
+                foreach (var e in local) errors.Add($"[zh:{t.id}] {e}");
+            }
+            foreach (var n in news)
+            {
+                if (n == null) continue;
+                var local = new List<string>();
+                TextTokens.Validate(n.text, local);
+                foreach (var e in local) errors.Add($"[zh news:{n.id}] {e}");
+            }
+            return errors;
+        }
+    }
+
+    [Serializable]
     public class DialogueTemplateSet
     {
         public DialogueTemplate[] templates = new DialogueTemplate[0];

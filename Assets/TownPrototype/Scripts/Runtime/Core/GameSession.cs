@@ -198,7 +198,7 @@ namespace TownPrototype
             var model = new DialogueModel
             {
                 speakerId = s.speakerId,
-                speakerName = def != null ? def.displayName : s.speakerId,
+                speakerName = def != null ? TownDatabase.NpcName(def.id) : s.speakerId,
                 speakerRole = LifeSimulation.RoleOf(World, s.speakerId),
                 topic = s.topic,
                 sourceId = s.sourceId,
@@ -238,9 +238,9 @@ namespace TownPrototype
 
         static List<DialogueChoiceSuggestion> DefaultOfferChoices(string questId) => new List<DialogueChoiceSuggestion>
         {
-            new DialogueChoiceSuggestion { label = "I'll help.", action = "accept_quest:" + questId },
-            new DialogueChoiceSuggestion { label = "Sorry, I can't right now.", action = "decline_quest:" + questId },
-            new DialogueChoiceSuggestion { label = "Walk away", action = "close" },
+            new DialogueChoiceSuggestion { label = GameLocalization.T("I'll help.", "我来帮忙。"), action = "accept_quest:" + questId },
+            new DialogueChoiceSuggestion { label = GameLocalization.T("Sorry, I can't right now.", "抱歉，我现在抽不开身。"), action = "decline_quest:" + questId },
+            new DialogueChoiceSuggestion { label = GameLocalization.T("Walk away", "先告辞了"), action = "close" },
         };
 
         bool ChoiceIsApplicable(string action)
@@ -269,10 +269,12 @@ namespace TownPrototype
             switch (verb)
             {
                 case "accept_quest":
-                    if (QuestSystem.Accept(World, questId)) RaiseNotify($"Request accepted: {quest.title}");
+                    if (QuestSystem.Accept(World, questId))
+                        RaiseNotify(GameLocalization.IsChinese ? $"已接取委托：{GameLocalization.QuestTitle(quest.id, quest.title)}" : $"Request accepted: {quest.title}");
                     break;
                 case "decline_quest":
-                    if (QuestSystem.Decline(World, questId)) RaiseNotify($"Request declined: {quest.title}");
+                    if (QuestSystem.Decline(World, questId))
+                        RaiseNotify(GameLocalization.IsChinese ? $"已婉拒委托：{GameLocalization.QuestTitle(quest.id, quest.title)}" : $"Request declined: {quest.title}");
                     break;
                 case "deliver_quest":
                     if (QuestSystem.TryDeliver(World, questId, out var message)) RaiseNotify(message);
@@ -303,7 +305,7 @@ namespace TownPrototype
             World.SetFlag(p.takenFlag);
             World.AddItem(p.itemId);
             World.Log($"Picked up {p.itemId}.");
-            RaiseNotify($"Picked up: {TownDatabase.ItemName(p.itemId)}");
+            RaiseNotify(GameLocalization.IsChinese ? $"获得物品：{TownDatabase.ItemName(p.itemId)}" : $"Picked up: {TownDatabase.ItemName(p.itemId)}");
             RaiseChanged();
             return true;
         }
@@ -323,9 +325,12 @@ namespace TownPrototype
             for (int i = World.news.Count - 1; i >= 0 && lines.Count < 4; i--)
             {
                 var n = World.news[i];
-                lines.Add($"Day {n.day}: {TextTokens.Render(n.text, World)}  ({TownDatabase.NpcName(n.sourceNpcId)})");
+                string rendered = GameLocalization.TranslateNoticeOrDiary(TextTokens.Render(n.text, World));
+                lines.Add(GameLocalization.IsChinese
+                    ? $"第 {n.day} 天：{rendered}  （{TownDatabase.NpcName(n.sourceNpcId)}）"
+                    : $"Day {n.day}: {rendered}  ({TownDatabase.NpcName(n.sourceNpcId)})");
             }
-            if (lines.Count == 0) lines.Add("The board is bare apart from an old festival poster.");
+            if (lines.Count == 0) lines.Add(GameLocalization.T("The board is bare apart from an old festival poster.", "公告栏上目前只有一张旧的节庆海报。"));
             return lines;
         }
 

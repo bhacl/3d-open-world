@@ -71,10 +71,10 @@ namespace TownPrototype
             try
             {
                 string path = SlotPath(slot);
-                if (!File.Exists(path)) { error = "No save found."; return false; }
+                if (!File.Exists(path)) { error = GameLocalization.T("No save found.", "未找到存档。"); return false; }
                 data = Deserialize(File.ReadAllText(path));
-                if (data == null) { error = "Save file is damaged."; return false; }
-                if (data.saveVersion > CurrentVersion) { error = "Save was made by a newer build."; data = null; return false; }
+                if (data == null) { error = GameLocalization.T("Save file is damaged.", "存档文件已损坏。"); return false; }
+                if (data.saveVersion > CurrentVersion) { error = GameLocalization.T("Save was made by a newer build.", "该存档来自更新的游戏版本。"); data = null; return false; }
                 return true;
             }
             catch (Exception ex)

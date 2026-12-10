@@ -83,14 +83,23 @@ namespace TownPrototype
                 topic = t.topic,
                 offerQuestId = string.IsNullOrEmpty(t.offerQuest) ? null : t.offerQuest,
             };
-            if (t.lines != null) s.lines.AddRange(t.lines);
+            DialogueTemplateTranslation zh = null;
+            if (GameLocalization.IsChinese)
+                DialogueTranslationSet.LoadChinese().TryGetTemplate(t.id, out zh);
+
+            var lines = (zh != null && zh.lines != null && zh.lines.Length > 0) ? zh.lines : t.lines;
+            if (lines != null) s.lines.AddRange(lines);
             if (t.effects != null) s.effects.AddRange(t.effects);
             if (t.choices != null)
             {
-                foreach (var c in t.choices)
+                for (int i = 0; i < t.choices.Length; i++)
                 {
-                    var choice = new DialogueChoiceSuggestion { label = c.label, action = c.action, condition = c.condition };
-                    if (c.response != null) choice.response.AddRange(c.response);
+                    var c = t.choices[i];
+                    var zc = (zh != null && zh.choices != null && i < zh.choices.Length) ? zh.choices[i] : null;
+                    string label = (zc != null && !string.IsNullOrEmpty(zc.label)) ? zc.label : c.label;
+                    var resp = (zc != null && zc.response != null && zc.response.Length > 0) ? zc.response : c.response;
+                    var choice = new DialogueChoiceSuggestion { label = label, action = c.action, condition = c.condition };
+                    if (resp != null) choice.response.AddRange(resp);
                     s.choices.Add(choice);
                 }
             }
@@ -100,7 +109,9 @@ namespace TownPrototype
         public static DialogueSuggestion Generic(string npcId)
         {
             var s = new DialogueSuggestion { sourceId = "generic_" + npcId, origin = Origin, speakerId = npcId, topic = "smalltalk" };
-            s.lines.Add($"{{npc:{npcId}}} gives you a friendly nod and gets back to work.");
+            s.lines.Add(GameLocalization.IsChinese
+                ? $"{{npc:{npcId}}}友善地朝你点了点头，又继续手头的活计。"
+                : $"{{npc:{npcId}}} gives you a friendly nod and gets back to work.");
             return s;
         }
 
@@ -245,12 +256,16 @@ namespace TownPrototype
         public List<NewsSuggestion> SuggestNews(WorldState w)
         {
             var list = new List<NewsSuggestion>();
+            var zhNews = GameLocalization.IsChinese ? DialogueTranslationSet.LoadChinese() : null;
             foreach (var n in set.news)
             {
                 if (!Conditions.Evaluate(n.conditions, w)) continue;
+                string text = n.text;
+                if (zhNews != null && zhNews.TryGetNews(n.id, out var zn) && !string.IsNullOrEmpty(zn.text))
+                    text = zn.text;
                 bool exists = false;
-                foreach (var e in w.news) if (e.text == n.text) { exists = true; break; }
-                if (!exists) list.Add(new NewsSuggestion { id = n.id, sourceNpcId = n.source, text = n.text });
+                foreach (var e in w.news) if (e.text == text || e.text == n.text) { exists = true; break; }
+                if (!exists) list.Add(new NewsSuggestion { id = n.id, sourceNpcId = n.source, text = text });
             }
             return list;
         }

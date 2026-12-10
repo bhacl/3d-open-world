@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace TownPrototype
 {
-    public enum InteractionKind { Talk, Pickup, Sleep, NoticeBoard, Inspect }
+    public enum InteractionKind { Talk, Pickup, Sleep, NoticeBoard, Inspect, Craft, FarmPlot, Gather, Mount, BridgeRepair }
 
     /// <summary>Anything the player can press E on. The nearest available one in front of the player is chosen.</summary>
     public class Interactable : MonoBehaviour
@@ -24,9 +24,13 @@ namespace TownPrototype
         public Transform focusPoint;
 
         NpcAgent agent;
+        FarmPlot farmPlot;
+        GatherNode gatherNode;
 
         public Vector3 Position => focusPoint != null ? focusPoint.position : transform.position;
         public NpcAgent Agent => agent != null ? agent : (agent = GetComponent<NpcAgent>());
+        public FarmPlot FarmPlot => farmPlot != null ? farmPlot : (farmPlot = GetComponent<FarmPlot>());
+        public GatherNode GatherNode => gatherNode != null ? gatherNode : (gatherNode = GetComponent<GatherNode>());
 
         void OnEnable() { if (!All.Contains(this)) All.Add(this); }
         void OnDisable() { All.Remove(this); }
@@ -40,28 +44,60 @@ namespace TownPrototype
                 var p = TownDatabase.GetPickup(targetId);
                 if (p == null || w.HasFlag(p.takenFlag) || !Conditions.Evaluate(p.availableWhen, w)) return false;
             }
+            if (kind == InteractionKind.Gather)
+            {
+                if (GatherNode == null || !GatherNode.CanGather(w)) return false;
+            }
+            if (kind == InteractionKind.BridgeRepair)
+            {
+                if (w.HasFlag("east_bridge_repaired")) return false;
+            }
             return Conditions.Evaluate(availableWhen, w);
         }
 
         public string GetPrompt()
         {
-            if (!string.IsNullOrEmpty(promptText)) return promptText;
+            var w = GameManager.Instance?.Session?.World;
             switch (kind)
             {
                 case InteractionKind.Talk:
                 {
                     var def = TownDatabase.GetNpc(targetId);
-                    return def != null ? $"Talk to {def.displayName}  <size=22>({GameManager.RoleOf(def.id)})</size>" : "Talk";
+                    if (def == null) return GameLocalization.T("Talk", "交谈");
+                    string name = TownDatabase.NpcName(def.id);
+                    string role = GameManager.RoleOf(def.id);
+                    return GameLocalization.IsChinese
+                        ? $"与{name}交谈  <size=22>（{role}）</size>"
+                        : $"Talk to {name}  <size=22>({role})</size>";
                 }
                 case InteractionKind.Pickup:
                 {
                     var p = TownDatabase.GetPickup(targetId);
-                    return p != null ? p.promptText : "Pick up";
+                    return p != null ? GameLocalization.PickupPrompt(p.id, p.promptText) : GameLocalization.T("Pick up", "拾取");
                 }
-                case InteractionKind.Sleep: return "Sleep until morning";
-                case InteractionKind.NoticeBoard: return "Read the notice board";
-                default: return "Look";
+                case InteractionKind.Sleep: return GameLocalization.T("Sleep until morning", "回屋睡到明早");
+                case InteractionKind.NoticeBoard: return GameLocalization.T("Read the notice board", "查看镇上公告栏");
+                case InteractionKind.Craft: return GameLocalization.T("Use Workbench (Craft)", "使用工作台（制作物品）");
+                case InteractionKind.FarmPlot:
+                    return FarmPlot != null ? FarmPlot.GetDynamicPrompt(w) : GameLocalization.T("Tend garden plot", "照料菜地");
+                case InteractionKind.Gather:
+                    return GatherNode != null ? GatherNode.GetPrompt() : GameLocalization.T("Gather", "采集");
+                case InteractionKind.Mount:
+                    return GameLocalization.T("Ride Pony (or press M)", "骑上小马（或按 M 键）");
+                case InteractionKind.BridgeRepair:
+                    return w != null && w.HasItem("bridge_kit")
+                        ? GameLocalization.T("Repair the East Bridge! (Use Bridge Repair Kit)", "修复东桥！（使用桥梁修缮组件）")
+                        : GameLocalization.T("Inspect broken East Bridge (needs Bridge Repair Kit)", "查看断掉的东桥（需要桥梁修缮组件）");
+                default:
+                    if (!string.IsNullOrEmpty(promptText)) return GameLocalization.IsChinese ? LocalizeInspectPrompt(promptText) : promptText;
+                    return GameLocalization.T("Look", "查看");
             }
+        }
+
+        static string LocalizeInspectPrompt(string en)
+        {
+            if (en.Contains("broken bridge")) return "查看断掉的东桥";
+            return en;
         }
 
         void OnDrawGizmosSelected()

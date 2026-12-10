@@ -1524,6 +1524,101 @@
       "lines": [
         "Forty years at an anvil and the iron still surprises me. Mostly it's rude."
       ]
+    },
+    {
+      "id": "clara_intro",
+      "speaker": "clara",
+      "priority": 90,
+      "topic": "update",
+      "conditions": "true",
+      "once": true,
+      "lines": [
+        "Hello! I'm Clara, the town herbalist. I just finished setting up my drying rack by the west hedge.",
+        "The West Wilds are full of herbs and berries, though slimes have been wandering close lately. Bring a practice sword if you head out!"
+      ],
+      "effects": [
+        "memory:clara:met_player:Met the new neighbour and told them about herbs in the West Wilds.",
+        "rel:clara:player:+2"
+      ]
+    },
+    {
+      "id": "clara_everyday",
+      "speaker": "clara",
+      "priority": 10,
+      "topic": "smalltalk",
+      "conditions": "true",
+      "lines": [
+        "Fresh herbs on the rack today. Combine wild herbs and berries at your cottage workbench to brew a healing salve."
+      ]
+    },
+    {
+      "id": "clara_repeat",
+      "speaker": "clara",
+      "priority": 0,
+      "topic": "smalltalk",
+      "conditions": "talked_today",
+      "repeatable": true,
+      "lines": [
+        "Safe travels out in the wilds!"
+      ]
+    },
+    {
+      "id": "theo_intro",
+      "speaker": "theo",
+      "priority": 90,
+      "topic": "update",
+      "conditions": "true",
+      "once": true,
+      "lines": [
+        "Hey there, neighbour! I'm Theo. I run the little woodshop on the east side of town.",
+        "If you gather timber and craft a Bridge Repair Kit at your workbench, we can finally mend the East Bridge and open the valley beyond!"
+      ],
+      "effects": [
+        "flag:+heard_bridge_news",
+        "memory:theo:met_player:Met the new neighbour and talked about mending the east bridge.",
+        "rel:theo:player:+2"
+      ]
+    },
+    {
+      "id": "theo_bridge_repaired",
+      "speaker": "theo",
+      "priority": 85,
+      "topic": "news",
+      "conditions": "flag:east_bridge_repaired",
+      "lines": [
+        "That East Bridge looks solid as oak! Ride your pony across—East Valley is packed with iron ore and ancient stones."
+      ]
+    },
+    {
+      "id": "theo_everyday",
+      "speaker": "theo",
+      "priority": 10,
+      "topic": "smalltalk",
+      "conditions": "true",
+      "lines": [
+        "Nothing beats the smell of cedar shavings. Gather pine timber out west and try crafting planks or tools at your workbench."
+      ]
+    },
+    {
+      "id": "theo_repeat",
+      "speaker": "theo",
+      "priority": 0,
+      "topic": "smalltalk",
+      "conditions": "talked_today",
+      "repeatable": true,
+      "lines": [
+        "Got timber to plane—catch you later!"
+      ]
+    },
+    {
+      "id": "otto_bridge_repaired",
+      "speaker": "otto",
+      "priority": 86,
+      "topic": "news",
+      "conditions": "flag:east_bridge_repaired",
+      "lines": [
+        "The East Bridge is open again! City carts are rolling back in, so I've stocked fresh moonflower seeds and supplies at the shop!"
+      ]
     }
   ],
   "news": [

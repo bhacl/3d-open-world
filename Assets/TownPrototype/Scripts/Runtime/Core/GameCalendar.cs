@@ -31,17 +31,33 @@ namespace TownPrototype
         public static int Weekday(int day) => Mod(day - 1, DaysPerWeek);
         public static bool IsMarketDay(int day) => Weekday(day) == 5;
         public static bool IsRestDay(int day) => Weekday(day) == 6;
-        public static string SeasonName(int day) => SeasonNames[Season(day)];
+        public static string SeasonName(int day)
+        {
+            int s = Season(day);
+            return GameLocalization.SeasonName(s, SeasonNames[s]);
+        }
 
         /// <summary>"Mon, Spring 12" (and the year from Year 2).</summary>
         public static string ShortLabel(int day)
         {
-            string label = $"{WeekdayShort[Weekday(day)]}, {SeasonName(day)} {DayOfSeason(day)}";
+            int wd = Weekday(day);
             int year = Year(day);
+            if (GameLocalization.IsChinese)
+            {
+                string zh = $"{SeasonName(day)}{DayOfSeason(day)}日 {GameLocalization.WeekdayShortName(wd, WeekdayShort[wd])}";
+                return year > 1 ? $"第{year}年 {zh}" : zh;
+            }
+            string label = $"{WeekdayShort[wd]}, {SeasonName(day)} {DayOfSeason(day)}";
             return year > 1 ? $"{label}, Y{year}" : label;
         }
 
-        public static string LongLabel(int day) => $"{WeekdayNames[Weekday(day)]}, {SeasonName(day)} {DayOfSeason(day)}, Year {Year(day)}";
+        public static string LongLabel(int day)
+        {
+            int wd = Weekday(day);
+            if (GameLocalization.IsChinese)
+                return $"第{Year(day)}年 {SeasonName(day)}季第{DayOfSeason(day)}日 · {GameLocalization.WeekdayName(wd, WeekdayNames[wd])}";
+            return $"{WeekdayNames[wd]}, {SeasonName(day)} {DayOfSeason(day)}, Year {Year(day)}";
+        }
 
         /// <summary>The next day (from 'fromDay') that is a Sunday.</summary>
         public static int NextRestDay(int fromDay)

@@ -43,12 +43,17 @@ namespace TownPrototype
             if (manager.Player != null) manager.Player.FaceTowards(agent.transform.position);
 
             var def = TownDatabase.GetNpc(agent.npcId);
-            speaker = def != null ? def.displayName : agent.npcId;
+            speaker = def != null ? TownDatabase.NpcName(def.id) : agent.npcId;
             role = def != null ? GameManager.RoleOf(def.id) : string.Empty;
             if (window != null)
             {
                 window.Show(speaker, role, "…", string.Empty);
                 window.SetChoices(null, null);
+                string npcId = agent.npcId;
+                bool canShop = TownEconomy.IsVendor(npcId);
+                window.SetQuickActions(
+                    canShop, () => { Close(); manager.OpenShop(npcId); },
+                    true, () => { Close(); manager.OpenInventory(npcId); });
             }
 
             DialogueModel result = null;
@@ -61,6 +66,11 @@ namespace TownPrototype
                 Debug.LogWarning($"[TownPrototype] Dialogue suggestion rejected, used fallback: {string.Join("; ", result.rejectedReasons)}");
 
             model = result;
+            if (TownEconomy.TryAdvanceMeetTown(manager.Session.World, out var mainToast))
+            {
+                manager.Session.RaiseChanged();
+                manager.ShowToast(mainToast);
+            }
             BeginLines(result.lines, result.choices.Count > 0);
         }
 
@@ -72,6 +82,7 @@ namespace TownPrototype
             speaker = title;
             role = subtitle;
             openedFrame = Time.frameCount;
+            if (window != null) window.SetQuickActions(false, null, false, null);
             BeginLines(messageLines, false);
         }
 
@@ -95,7 +106,10 @@ namespace TownPrototype
                 foreach (var c in model.choices) labels.Add(c.label);
                 if (window != null)
                 {
-                    window.Show(speaker, role, lines[lineIndex], $"[1-{labels.Count}] or click to choose     [Esc] Walk away");
+                    string hint = GameLocalization.IsChinese
+                        ? $"[1-{labels.Count}] 或点击选择     [Esc] 离开"
+                        : $"[1-{labels.Count}] or click to choose     [Esc] Walk away";
+                    window.Show(speaker, role, lines[lineIndex], hint);
                     window.SetChoices(labels, OnChoice);
                 }
             }
@@ -104,7 +118,10 @@ namespace TownPrototype
                 mode = Mode.Lines;
                 if (window != null)
                 {
-                    window.Show(speaker, role, lines[lineIndex], last ? "[Space] Close" : "[Space] Continue");
+                    string hint = last
+                        ? GameLocalization.T("[Space] Close", "[空格] 关闭")
+                        : GameLocalization.T("[Space] Continue", "[空格] 继续");
+                    window.Show(speaker, role, lines[lineIndex], hint);
                     window.SetChoices(null, null);
                 }
             }

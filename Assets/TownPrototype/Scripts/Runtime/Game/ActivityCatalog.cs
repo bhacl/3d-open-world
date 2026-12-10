@@ -60,6 +60,8 @@ namespace TownPrototype
                 case "play":
                 case "wedding_vows": return AnimMode.Talk;
                 case "wedding": return AnimMode.Proud;
+                case "dry_herbs": return AnimMode.Graft;
+                case "carve_wood": return AnimMode.File;
                 default: return AnimMode.Idle;
             }
         }
@@ -91,6 +93,8 @@ namespace TownPrototype
                 case "lessons": return "book";
                 case "wedding_vows":
                 case "wedding": return "roses";
+                case "dry_herbs": return "shears";
+                case "carve_wood": return "file";
                 default: return null;
             }
         }
@@ -115,6 +119,12 @@ namespace TownPrototype
 
         /// <summary>What the name tag says the resident is doing.</summary>
         public static string Label(string activity)
+        {
+            string en = EnglishLabel(activity);
+            return GameLocalization.ActivityLabel(activity, en);
+        }
+
+        static string EnglishLabel(string activity)
         {
             switch (activity)
             {
@@ -166,6 +176,8 @@ namespace TownPrototype
                 case "advise": return "Giving unasked-for advice";
                 case "rest": return "Resting";
                 case "visit": return "Visiting";
+                case "dry_herbs": return "Drying herbs and mixing salves";
+                case "carve_wood": return "Carving timber at the bench";
                 case "away": return "Away";
                 case "gone": return string.Empty;
                 case HomeInside: return "At home";

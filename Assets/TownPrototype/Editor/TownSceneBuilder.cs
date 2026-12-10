@@ -20,9 +20,9 @@ namespace TownPrototype.EditorTools
     /// </summary>
     public static class TownSceneBuilder
     {
-        public const int GeneratorVersion = 3;
+        public const int GeneratorVersion = 4;
 
-        internal static readonly string[] SectionOrder = { "Systems", "Lighting", "Environment", "Story", "Life", "Locations", "Residents", "Player", "Camera", "UI" };
+        internal static readonly string[] SectionOrder = { "Systems", "Lighting", "Environment", "Story", "Life", "OpenWorld", "Locations", "Residents", "Player", "Camera", "UI" };
 
         static readonly Vector3 PlayerSpawn = new Vector3(-0.6f, 0f, 1.4f);
         const float PlayerSpawnYaw = 45f;
@@ -114,6 +114,7 @@ namespace TownPrototype.EditorTools
                 case "Environment": root = TownEnvironment.Build(); break;
                 case "Story": root = TownStory.BuildStorySection(TownDatabase.CreateNewWorld()); break;
                 case "Life": root = TownLife.Build(TownDatabase.CreateNewWorld()); break;
+                case "OpenWorld": root = TownOpenWorld.Build(TownDatabase.CreateNewWorld()); break;
                 case "Locations": root = BuildLocations(); break;
                 case "Residents": root = BuildResidents(); break;
                 case "Player": root = BuildPlayer(); break;
@@ -265,6 +266,14 @@ namespace TownPrototype.EditorTools
             new AnchorSpec("ranger_post", "ranger_post", new Vector3(-29.0f, 0f, -2.9f), new Vector3(-1f, 0f, 0f), new Vector3(-28.4f, 0f, -1.8f)),
             new AnchorSpec("west_woods", "west_woods", new Vector3(-29.6f, 0f, 10.4f), new Vector3(-1f, 0f, 0f), new Vector3(-30.2f, 0f, 2.4f), new Vector3(-30.2f, 0f, 9.6f)),
             new AnchorSpec("bram_home", "smithy", new Vector3(-2.6f, 0f, 8.0f), North, new Vector3(-0.9f, 0f, 2.2f), new Vector3(-0.9f, 0f, 7.7f)),
+            // Expanded open-world & additional residents (generator version 4)
+            new AnchorSpec("clara_home", "apothecary", new Vector3(-26.8f, 0f, -9.8f), South, new Vector3(-25.8f, 0f, -2.4f)),
+            new AnchorSpec("clara_stall", "apothecary", new Vector3(-25.8f, 0f, -7.8f), South, new Vector3(-25.8f, 0f, -2.4f)),
+            new AnchorSpec("theo_home", "carpentry", new Vector3(1.6f, 0f, -17.3f), South, new Vector3(2.8f, 0f, -2.4f), new Vector3(2.8f, 0f, -15.6f)),
+            new AnchorSpec("theo_yard", "carpentry", new Vector3(1.6f, 0f, -15.1f), South, new Vector3(2.8f, 0f, -2.4f)),
+            new AnchorSpec("west_wilds", "west_wilds", new Vector3(-46f, 0f, 0f), new Vector3(-1f, 0f, 0f), new Vector3(-32f, 0f, 0f)),
+            new AnchorSpec("east_valley", "east_valley", new Vector3(48f, 0f, 0f), new Vector3(1f, 0f, 0f), new Vector3(36f, 0f, 0f)),
+            new AnchorSpec("east_ruins", "east_ruins", new Vector3(74f, 0f, 4f), new Vector3(1f, 0f, 0f), new Vector3(64f, 0f, 2f)),
         };
 
         /// <summary>Places where two residents can meet (they stand side by side).</summary>
@@ -272,6 +281,7 @@ namespace TownPrototype.EditorTools
         {
             "shop", "shop_front", "square", "square_well", "square_bench", "square_bench2", "square_stage", "square_market", "square_noticeboard",
             "memorial", "smithy_front", "garden_gate", "garden_bench", "east_bridge", "inn_front", "inn_table", "inn_ladder", "ranger_post", "west_woods",
+            "clara_stall", "theo_yard", "west_wilds", "east_valley", "east_ruins",
         };
 
         static GameObject BuildLocations()
@@ -355,6 +365,7 @@ namespace TownPrototype.EditorTools
         {
             { "rowan", "apprentice" }, { "mabel", "gardener" }, { "otto", "shopkeeper" },
             { "wren", "ranger" }, { "hugo", "innkeeper" }, { "bram", "smith" },
+            { "clara", "youngadult" }, { "theo", "youngadult" },
         };
 
         /// <summary>Models (and sizes) for the people born in the game, by stage of life. See ResidentDirector.</summary>
@@ -395,7 +406,16 @@ namespace TownPrototype.EditorTools
             capsule.radius = 0.3f;
 
             var visual = Kit.Prefab(TownAssets.CharacterPrefab(visualId), npc.transform, "Visual", Vector3.zero, Vector3.zero);
-            if (visual != null) visual.transform.localScale = Vector3.one * scale;
+            if (visual != null)
+            {
+                visual.transform.localScale = Vector3.one * scale;
+                var profile = TownDatabase.GetProfile(npcId);
+                if (visualId == "youngadult" && profile != null)
+                {
+                    var tint = visual.GetComponent<AppearanceTint>() ?? visual.AddComponent<AppearanceTint>();
+                    tint.Apply(profile.hairColor, profile.outfitColor);
+                }
+            }
             agent.visualRoot = visual != null ? visual.transform : null;
             EnsureHeldProps(agent, activity);
             return agent;
@@ -477,6 +497,7 @@ namespace TownPrototype.EditorTools
             cc.slopeLimit = 50f;
             player.AddComponent<PlayerController>();
             player.AddComponent<PlayerInteractor>();
+            player.AddComponent<PlayerCombat>();
             Kit.Prefab(TownAssets.CharacterPrefab("player"), player.transform, "Visual", Vector3.zero, Vector3.zero);
             return player;
         }

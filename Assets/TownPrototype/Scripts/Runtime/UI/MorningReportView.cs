@@ -43,6 +43,17 @@ namespace TownPrototype
                 baseBodyHeight = bodyRect.sizeDelta.y;
                 baseFontSize = bodyText.fontSize;
             }
+            RefreshLabels();
+        }
+
+        void OnEnable() => GameLocalization.Changed += RefreshLabels;
+        void OnDisable() => GameLocalization.Changed -= RefreshLabels;
+
+        public void RefreshLabels()
+        {
+            GameLocalization.ApplyFontToHierarchy(transform);
+            if (hintText != null)
+                hintText.text = GameLocalization.T("Enter / Space: close   ·   Y: show again", "Enter / Space：关闭   ·   Y：再次查看");
         }
 
         /// <summary>Smaller type for long lists, and a taller window so nothing is cut off.</summary>

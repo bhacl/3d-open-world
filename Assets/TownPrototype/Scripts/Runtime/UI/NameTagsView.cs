@@ -45,7 +45,7 @@ namespace TownPrototype
             var cam = Camera.main;
             var gm = GameManager.Instance;
             bool hideAll = !visible || cam == null || tagTemplate == null || gm == null || !gm.IsReady ||
-                           (gm.Dialogue != null && gm.Dialogue.IsOpen) || gm.IsBusy;
+                           gm.IsPausedOrMenu || (gm.Dialogue != null && gm.Dialogue.IsOpen) || gm.IsBusy;
             bool topDown = gm != null && gm.cameraRig != null && gm.cameraRig.IsTopDown;
             Vector3 viewer = gm != null && gm.Player != null ? gm.Player.transform.position : (cam != null ? cam.transform.position : Vector3.zero);
 
@@ -76,12 +76,14 @@ namespace TownPrototype
                 if (!on) continue;
 
                 var def = TownDatabase.GetNpc(agent.npcId);
-                if (tag.title != null) tag.title.text = def != null ? $"<b>{def.displayName}</b>  ·  {GameManager.RoleOf(def.id)}" : agent.npcId;
+                if (tag.title != null) tag.title.text = def != null ? $"<b>{TownDatabase.NpcName(def.id)}</b>  ·  {GameManager.RoleOf(def.id)}" : agent.npcId;
                 if (tag.activity != null)
                 {
                     tag.activity.gameObject.SetActive(showActivity);
                     tag.activity.text = agent.IsMoving && agent.CurrentLocation != null
-                        ? $"On the way to {TownDatabase.LocationName(agent.CurrentLocation)}"
+                        ? (GameLocalization.IsChinese
+                            ? $"前往{TownDatabase.LocationName(agent.CurrentLocation)}"
+                            : $"On the way to {TownDatabase.LocationName(agent.CurrentLocation)}")
                         : ActivityCatalog.Label(agent.CurrentActivity);
                 }
             }
@@ -93,6 +95,7 @@ namespace TownPrototype
             if (tagTemplate == null) return null;
             var copy = Instantiate(tagTemplate, area);
             copy.name = "Tag_" + agent.npcId;
+            GameLocalization.ApplyFontToHierarchy(copy);
             tag = new Tag
             {
                 rect = copy,

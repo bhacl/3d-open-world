@@ -17,15 +17,64 @@ namespace TownPrototype
         public Button[] choiceButtons = new Button[0];
         public Text[] choiceLabels = new Text[0];
 
+        Button shopButton, giftButton;
+        Text shopBtnLabel, giftBtnLabel;
+
         public bool IsVisible => panel != null && panel.activeSelf;
 
         void Awake()
         {
+            EnsureQuickActions();
             if (panel != null) panel.SetActive(false);
+        }
+
+        void EnsureQuickActions()
+        {
+            if (panel == null || shopButton != null) return;
+            var bar = RuntimeUiFactory.Node("QuickActions", panel.transform);
+            RuntimeUiFactory.Place(bar, new Vector2(1f, 1f), new Vector2(1f, 0f), new Vector2(-36f, -14f), new Vector2(360f, 48f));
+            var hlg = bar.AddComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 10f;
+            hlg.childAlignment = TextAnchor.MiddleRight;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = true;
+
+            (shopButton, shopBtnLabel, _) = RuntimeUiFactory.MakeButton(bar.transform, "BtnShop", "", RuntimeUiFactory.ForestGreen, RuntimeUiFactory.Cream, 44f, 20);
+            (giftButton, giftBtnLabel, _) = RuntimeUiFactory.MakeButton(bar.transform, "BtnGift", "", RuntimeUiFactory.BrickRed, RuntimeUiFactory.Cream, 44f, 20);
+            shopButton.gameObject.SetActive(false);
+            giftButton.gameObject.SetActive(false);
+        }
+
+        public void SetQuickActions(bool canShop, Action onShop, bool canGift, Action onGift)
+        {
+            EnsureQuickActions();
+            if (shopButton != null)
+            {
+                shopButton.gameObject.SetActive(canShop);
+                shopButton.onClick.RemoveAllListeners();
+                if (canShop)
+                {
+                    shopBtnLabel.text = GameLocalization.T("Trade / Shop", "商店交易");
+                    shopButton.onClick.AddListener(() => onShop?.Invoke());
+                }
+            }
+            if (giftButton != null)
+            {
+                giftButton.gameObject.SetActive(canGift);
+                giftButton.onClick.RemoveAllListeners();
+                if (canGift)
+                {
+                    giftBtnLabel.text = GameLocalization.T("Give Gift", "赠送礼物");
+                    giftButton.onClick.AddListener(() => onGift?.Invoke());
+                }
+            }
+            GameLocalization.ApplyFontToHierarchy(transform);
         }
 
         public void Show(string speaker, string role, string body, string hint)
         {
+            GameLocalization.ApplyFontToHierarchy(transform);
             if (panel != null) panel.SetActive(true);
             if (speakerText != null) speakerText.text = speaker;
             if (roleText != null) roleText.text = role;

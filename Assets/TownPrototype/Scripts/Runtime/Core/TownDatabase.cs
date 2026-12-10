@@ -202,7 +202,8 @@ namespace TownPrototype
             "hoe_repaired", "hoe_with_mabel", "grafting_learned", "smithy_has_slats", "ash_taken",
             "grafts_partial", "roses_gifted", "raffia_taken",
             "roof_leaking", "roof_fixed", "roof_patched", "bram_hammer_lost", "bram_hammer_on_wall",
-            "shingles_taken", "wildflowers_taken", "baby_supplies_taken", "bram_hammer_taken", "baby_supplies_ready"
+            "shingles_taken", "wildflowers_taken", "baby_supplies_taken", "bram_hammer_taken", "baby_supplies_ready",
+            "main_met_town", "east_bridge_repaired", "explored_east_valley"
         };
 
         static readonly Regex FlagKeyPattern = new Regex("^[a-z0-9_]{2,40}$");
@@ -260,6 +261,14 @@ namespace TownPrototype
             L("ranger_post", "the west trail", "west_trail");
             L("west_woods", "the west woods", "west_woods");
             L("bram_home", "Master Bram's house");
+            // Expanded town & open-world regions.
+            L("clara_home", "Clara's herb cottage");
+            L("clara_stall", "the herb drying rack", "apothecary");
+            L("theo_home", "Theo's woodshop");
+            L("theo_yard", "the woodshop yard", "carpentry");
+            L("west_wilds", "the West Wilds", "west_wilds");
+            L("east_valley", "East Valley", "east_valley");
+            L("east_ruins", "the Ancient Stones", "east_ruins");
         }
 
         static void BuildItems()
@@ -276,6 +285,32 @@ namespace TownPrototype
             Items.Add(new ItemDefinition("baby_supplies", "a crate of baby things", "baby_things"));
             Items.Add(new ItemDefinition("shop_stock", "nappies and a rattle from the shop", "substitute_baby_things"));
             Items.Add(new ItemDefinition("bram_hammer", "Master Bram's old hammer", "keepsake"));
+            // Gathering & monster drops
+            Items.Add(new ItemDefinition("timber", "pine timber", "material", "gather"));
+            Items.Add(new ItemDefinition("iron_ore", "iron ore", "material", "gather"));
+            Items.Add(new ItemDefinition("wild_herb", "wild herb", "material", "herb", "gather"));
+            Items.Add(new ItemDefinition("forest_berry", "forest berries", "food", "gather"));
+            Items.Add(new ItemDefinition("slime_gel", "slime gel", "material", "monster_drop"));
+            Items.Add(new ItemDefinition("boar_hide", "boar hide", "material", "monster_drop"));
+            Items.Add(new ItemDefinition("stone_core", "ancient stone core", "material", "monster_drop"));
+            // Farming seeds & crops
+            Items.Add(new ItemDefinition("turnip_seed", "turnip seeds", "seed"));
+            Items.Add(new ItemDefinition("berry_seed", "strawberry seeds", "seed"));
+            Items.Add(new ItemDefinition("moonflower_seed", "moonflower seeds", "seed"));
+            Items.Add(new ItemDefinition("turnip", "fresh turnip", "crop", "food"));
+            Items.Add(new ItemDefinition("strawberry", "sweet strawberry", "crop", "food", "gift"));
+            Items.Add(new ItemDefinition("moonflower", "moonflower", "crop", "gift"));
+            // Food, potions, crafted materials & weapons
+            Items.Add(new ItemDefinition("hearty_stew", "hearty stew", "food"));
+            Items.Add(new ItemDefinition("apple_pie", "Hugo's apple pie", "food", "gift"));
+            Items.Add(new ItemDefinition("healing_salve", "herbal salve", "potion"));
+            Items.Add(new ItemDefinition("berry_tea", "warm berry tea", "food", "gift"));
+            Items.Add(new ItemDefinition("wood_plank", "crafted planks", "crafted", "material"));
+            Items.Add(new ItemDefinition("iron_nails", "forged iron nails", "crafted", "material"));
+            Items.Add(new ItemDefinition("bridge_kit", "bridge repair kit", "crafted", "main_quest"));
+            Items.Add(new ItemDefinition("flower_bouquet", "handmade bouquet", "crafted", "gift"));
+            Items.Add(new ItemDefinition("wood_sword", "wooden practice sword", "weapon"));
+            Items.Add(new ItemDefinition("iron_sword", "forged iron sword", "weapon"));
 
             Pickups.Add(new PickupDefinition
             {
@@ -403,7 +438,7 @@ namespace TownPrototype
             foreach (var c in new[] { "smithy_wood", "smithy_slats", "otto_crates", "garden_roses", "mabel_twine", "mabel_wool",
                                       "wren_planks", "mabel_flowers", "otto_stock" }) Counters.Add(c);
             foreach (var s in new[] { "tool_repair", "smithing", "gardening", "grafting", "bookkeeping", "gossip",
-                                      "cooking", "tracking", "letters" }) Skills.Add(s);
+                                      "cooking", "tracking", "letters", "herbalism", "woodcraft" }) Skills.Add(s);
         }
 
         static void BuildNpcs()
@@ -574,6 +609,17 @@ namespace TownPrototype
                 id = "bram", displayName = "Master Bram", role = "Blacksmith",
                 homeLocation = "bram_home", jobLocation = "smithy_anvil", handcraftedUntilDay = 0,
             });
+            // Additional young single residents so the town can organically grow multiple families.
+            Npcs.Add(new NpcDefinition
+            {
+                id = "clara", displayName = "Clara", role = "Herbalist",
+                homeLocation = "clara_home", jobLocation = "clara_stall", handcraftedUntilDay = 0,
+            });
+            Npcs.Add(new NpcDefinition
+            {
+                id = "theo", displayName = "Theo", role = "Woodworker",
+                homeLocation = "theo_home", jobLocation = "theo_yard", handcraftedUntilDay = 0,
+            });
 
             Goals.Add(new GoalDefinition
             {
@@ -668,10 +714,24 @@ namespace TownPrototype
 
             MainQuests.Add(new MainQuestDefinition
             {
+                id = "main_meet_town",
+                title = "Welcome to Town",
+                summary = "Walk along the street and greet at least 3 residents to learn how the village works.",
+                visibleCondition = "!flag:main_met_town"
+            });
+            MainQuests.Add(new MainQuestDefinition
+            {
                 id = "main_east_bridge",
                 title = "Mend the East Bridge",
-                summary = "The spring flood washed out the east bridge. Reopening it is a main quest in the full game.",
-                visibleCondition = "flag:heard_bridge_news | flag:inspected_bridge"
+                summary = "Gather timber in the West Wilds, craft a Bridge Repair Kit at your cottage workbench, and repair the broken East Bridge to open the valley beyond.",
+                visibleCondition = "flag:heard_bridge_news | flag:inspected_bridge | flag:main_met_town"
+            });
+            MainQuests.Add(new MainQuestDefinition
+            {
+                id = "main_explore_east",
+                title = "Explore East Valley",
+                summary = "The East Bridge is open! Ride your mount (M) across to mine iron ore, explore the Ancient Stones, and battle tougher wild creatures.",
+                visibleCondition = "flag:east_bridge_repaired"
             });
         }
 
@@ -743,6 +803,27 @@ namespace TownPrototype
             bram.memories.Add(new MemoryEntry { day = 1, minute = 0, tag = "at_fair", text = "Off to the city fair. Rowan can mind the forge for a week." });
             w.npcs.Add(bram);
 
+            var clara = new NpcState { id = "clara" };
+            clara.AddSkill("herbalism", 3f);
+            clara.AddSkill("gardening", 1.5f);
+            clara.AddRelationship("mabel", 15);
+            clara.AddRelationship("wren", 14);
+            clara.AddRelationship("theo", 10);
+            clara.AddRelationship("rowan", 10);
+            clara.AddRelationship(PlayerId, 0);
+            clara.memories.Add(new MemoryEntry { day = 1, minute = 0, tag = "herb_rack", text = "Set up my herb drying rack near the west hedge. The wild herbs are thriving this spring." });
+            w.npcs.Add(clara);
+
+            var theo = new NpcState { id = "theo" };
+            theo.AddSkill("woodcraft", 3f);
+            theo.AddSkill("smithing", 1f);
+            theo.AddRelationship("rowan", 15);
+            theo.AddRelationship("clara", 10);
+            theo.AddRelationship("hugo", 12);
+            theo.AddRelationship(PlayerId, 0);
+            theo.memories.Add(new MemoryEntry { day = 1, minute = 0, tag = "woodshop", text = "Hoping the east bridge gets fixed soon so we can haul timber from the valley." });
+            w.npcs.Add(theo);
+
             // Everyone already knows Hugo (they buy his pies) and Bram.
             rowan.AddRelationship("hugo", 15);
             rowan.AddRelationship("bram", 45);
@@ -805,6 +886,8 @@ namespace TownPrototype
             var bramProfile = P("bram", 69, 3, 84, 0f, false, 0, "bram_home", "forge", "#D8D4CC", "#3B4A5C", "metalwork", "fishing", "stories");
             bramProfile.awayUntilDay = 5;
             bramProfile.lunchAtInn = true;
+            P("clara", 22, 14, 88, 0.55f, true, 2, "clara_home", "apothecary", "#5A3825", "#5C8F6E", "herbs", "woodcraft", "fishing");
+            P("theo", 25, 22, 86, 0.52f, true, 2, "theo_home", "carpentry", "#8B5A2B", "#6A5C88", "woodcraft", "herbs", "music");
 
             Homes.Add(new HomeDefinition("player_home", "your cottage", 1));
             Homes.Add(new HomeDefinition("rowan_home", "Rowan's cottage", 3));
@@ -813,6 +896,8 @@ namespace TownPrototype
             Homes.Add(new HomeDefinition("bram_home", "Master Bram's house", 2));
             Homes.Add(new HomeDefinition("inn_rooms", "the rooms above the inn", 6, "inn"));
             Homes.Add(new HomeDefinition("wren_cabin", "Wren's cabin", 2));
+            Homes.Add(new HomeDefinition("clara_home", "Clara's herb cottage", 4, "apothecary"));
+            Homes.Add(new HomeDefinition("theo_home", "Theo's woodshop", 4, "carpentry"));
 
             Businesses.Add(new BusinessDefinition
             {
@@ -843,6 +928,18 @@ namespace TownPrototype
                 id = "ranger", displayName = "the ranger's post", skill = "tracking", workLocation = "ranger_post", frontLocation = "ranger_post",
                 workActivity = "patrol", apprenticeLocation = "west_woods", apprenticeActivity = "patrol",
                 ownerTitle = "Forest ranger", apprenticeTitle = "Ranger's apprentice", inheritable = false
+            });
+            Businesses.Add(new BusinessDefinition
+            {
+                id = "apothecary", displayName = "the herb shop", skill = "herbalism", workLocation = "clara_stall", frontLocation = "clara_stall",
+                workActivity = "dry_herbs", apprenticeLocation = "clara_stall", apprenticeActivity = "dry_herbs",
+                ownerTitle = "Herbalist", apprenticeTitle = "Herbalist's apprentice"
+            });
+            Businesses.Add(new BusinessDefinition
+            {
+                id = "carpentry", displayName = "the woodshop", skill = "woodcraft", workLocation = "theo_yard", frontLocation = "theo_yard",
+                workActivity = "carve_wood", apprenticeLocation = "theo_yard", apprenticeActivity = "carve_wood",
+                ownerTitle = "Woodworker", apprenticeTitle = "Woodworker's apprentice"
             });
         }
 
@@ -942,21 +1039,21 @@ namespace TownPrototype
 
         public static string NpcName(string id)
         {
-            if (id == PlayerId) return "you";
+            if (id == PlayerId) return GameLocalization.NpcName(PlayerId, "you");
             var n = GetNpc(id);
-            return n != null ? n.displayName : id;
+            return n != null ? GameLocalization.NpcName(n.id, n.displayName) : GameLocalization.NpcName(id, id);
         }
 
         public static string LocationName(string id)
         {
             var l = GetLocation(id);
-            return l != null ? l.displayName : id;
+            return l != null ? GameLocalization.LocationName(l.id, l.displayName) : id;
         }
 
         public static string ItemName(string id)
         {
             var i = GetItem(id);
-            return i != null ? i.displayName : id;
+            return i != null ? GameLocalization.ItemName(i.id, i.displayName) : id;
         }
     }
 }

@@ -1,0 +1,6 @@
+{
+  "name": "unity-mcp",
+  "displayName": "Unity MCP",
+  "version": "1.0.0",
+  "description": "Project-scoped Unity Editor MCP server configuration for this workspace."
+}

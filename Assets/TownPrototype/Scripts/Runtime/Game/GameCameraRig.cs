@@ -71,6 +71,9 @@ namespace TownPrototype
         public bool InputEnabled { get; set; } = true;
         /// <summary>Mouse look (third person). The GameManager turns it off while UI is open.</summary>
         public bool LookEnabled { get; set; } = true;
+        /// <summary>Gentle scenic town orbit shown behind the Home Screen before play begins.</summary>
+        public bool HomeOrbitMode { get; set; }
+        float homeOrbitYaw = -22f;
         public bool IsTopDown => mode == CameraViewMode.TopDown;
         public float Yaw => yaw;
         public float Pitch => IsTopDown ? pitch : tpPitch;
@@ -111,6 +114,14 @@ namespace TownPrototype
         void LateUpdate()
         {
             float dt = Time.deltaTime;
+            if (HomeOrbitMode)
+            {
+                homeOrbitYaw += dt * 4.5f;
+                ComputePose(new Vector3(4f, 1.8f, -2f), homeOrbitYaw, 24f, 22f, out var hPos, out var hRot);
+                transform.SetPositionAndRotation(hPos, hRot);
+                cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 48f, 1f - Mathf.Exp(-4f * dt));
+                return;
+            }
             HandleInput(dt);
             if (target == null) return;
             if (IsTopDown) UpdateTopDown(dt, false);

@@ -208,6 +208,23 @@ namespace TownPrototype
         public int day;
     }
 
+    [Serializable]
+    public class FarmPlotState
+    {
+        public string plotId;
+        public string seedItemId;
+        public int plantedDay;
+        public bool wateredToday;
+        public int growthDays;
+    }
+
+    [Serializable]
+    public class GatherCooldownState
+    {
+        public string nodeId;
+        public int lastGatheredDay;
+    }
+
     /// <summary>
     /// The complete simulation state. Everything the game needs to resume is in here,
     /// so a save file is just this object serialized with JsonUtility.
@@ -215,11 +232,16 @@ namespace TownPrototype
     [Serializable]
     public partial class WorldState
     {
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
         public int version = CurrentVersion;
         public int day = 1;
         public int minute = GameClock.DayStartMinute;
         public int coins;
+        public int playerHp = 100;
+        public int playerMaxHp = 100;
+        public float playerStamina = 100f;
+        public float playerMaxStamina = 100f;
+        public string equippedWeaponId = "wood_sword";
         public List<NpcState> npcs = new List<NpcState>();
         public List<string> flags = new List<string>();
         public List<CounterValue> counters = new List<CounterValue>();
@@ -229,6 +251,8 @@ namespace TownPrototype
         public List<DialogueSeen> dialogueSeen = new List<DialogueSeen>();
         public List<DiaryEntry> diary = new List<DiaryEntry>();
         public List<string> eventLog = new List<string>();
+        public List<FarmPlotState> farmPlots = new List<FarmPlotState>();
+        public List<GatherCooldownState> gatherCooldowns = new List<GatherCooldownState>();
 
         // ---- life simulation (LifeState.cs, LifeSimulation.cs)
         public int seed = 20261209;
@@ -354,6 +378,45 @@ namespace TownPrototype
             if (eventLog.Count > 200) eventLog.RemoveAt(0);
         }
 
+        public FarmPlotState GetFarmPlot(string plotId, bool create = false)
+        {
+            foreach (var p in farmPlots) if (p.plotId == plotId) return p;
+            if (!create) return null;
+            var created = new FarmPlotState { plotId = plotId };
+            farmPlots.Add(created);
+            return created;
+        }
+
+        public bool CanGatherToday(string nodeId)
+        {
+            foreach (var g in gatherCooldowns)
+                if (g.nodeId == nodeId) return g.lastGatheredDay < day;
+            return true;
+        }
+
+        public void MarkGatheredToday(string nodeId)
+        {
+            foreach (var g in gatherCooldowns)
+            {
+                if (g.nodeId == nodeId) { g.lastGatheredDay = day; return; }
+            }
+            gatherCooldowns.Add(new GatherCooldownState { nodeId = nodeId, lastGatheredDay = day });
+        }
+
+        public void AdvanceFarmsOvernight()
+        {
+            foreach (var p in farmPlots)
+            {
+                if (string.IsNullOrEmpty(p.seedItemId)) { p.wateredToday = false; continue; }
+                if (p.wateredToday) p.growthDays++;
+                p.wateredToday = false;
+            }
+            if (playerMaxHp <= 0) playerMaxHp = 100;
+            if (playerMaxStamina <= 0f) playerMaxStamina = 100f;
+            playerHp = playerMaxHp;
+            playerStamina = playerMaxStamina;
+        }
+
         public WorldState Clone() => JsonUtility.FromJson<WorldState>(JsonUtility.ToJson(this));
     }
 
@@ -373,12 +436,12 @@ namespace TownPrototype
 
         public static string PhaseName(int minute)
         {
-            if (minute < 12 * 60) return "Morning";
-            if (minute < 17 * 60) return "Afternoon";
-            if (minute < 21 * 60) return "Evening";
-            return "Night";
+            string en = minute < 12 * 60 ? "Morning" : minute < 17 * 60 ? "Afternoon" : minute < 21 * 60 ? "Evening" : "Night";
+            return GameLocalization.PhaseName(en);
         }
 
-        public static string DateLabel(int day) => $"Day {day}  ·  {GameCalendar.ShortLabel(day)}";
+        public static string DateLabel(int day) => GameLocalization.IsChinese
+            ? $"第 {day} 天  ·  {GameCalendar.ShortLabel(day)}"
+            : $"Day {day}  ·  {GameCalendar.ShortLabel(day)}";
     }
 }

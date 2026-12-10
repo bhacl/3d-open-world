@@ -1,0 +1,225 @@
+using UnityEngine;
+
+namespace TownPrototype
+{
+    /// <summary>
+    /// Cozy low-poly Q-style pony mount. Press M to summon & mount/dismount anywhere, or press E beside the pony.
+    /// While mounted, follows the player's CharacterController smoothly with animated galloping legs and boosted speed.
+    /// </summary>
+    public class MountController : MonoBehaviour
+    {
+        public static MountController Instance { get; private set; }
+
+        public float mountedWalkSpeed = 7.4f;
+        public float mountedGallopSpeed = 11.5f;
+        public float riderSeatHeight = 0.62f;
+
+        public bool IsMounted { get; private set; }
+
+        Transform legFL, legFR, legBL, legBR, headPivot, tailPivot, bodyRoot;
+        Interactable interactable;
+        float gaitPhase;
+        Vector3 lastPos;
+
+        void Awake()
+        {
+            Instance = this;
+            EnsureVisual();
+            interactable = GetComponent<Interactable>() ?? gameObject.AddComponent<Interactable>();
+            interactable.kind = InteractionKind.Mount;
+            interactable.radius = 2.6f;
+            lastPos = transform.position;
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
+        public static MountController EnsureInScene(Vector3 defaultSpawn)
+        {
+            var existing = FindAnyObjectByType<MountController>();
+            if (existing != null) return existing;
+            var go = new GameObject("PlayerMount_Pony");
+            go.transform.position = defaultSpawn;
+            return go.AddComponent<MountController>();
+        }
+
+        public void ToggleMount(PlayerController player)
+        {
+            if (player == null) return;
+            if (IsMounted) Dismount(player);
+            else Mount(player);
+        }
+
+        public void Mount(PlayerController player)
+        {
+            if (player == null || IsMounted) return;
+            IsMounted = true;
+            if (interactable != null) interactable.enabled = false;
+            transform.SetPositionAndRotation(player.transform.position, player.transform.rotation);
+            player.SetMounted(true, this);
+            if (GameManager.Instance != null)
+                GameManager.Instance.ShowToast(GameLocalization.T("Mounted pony! Shift to gallop, M to dismount.", "已骑上小马！按住 Shift 疾驰，按 M 下马。"));
+        }
+
+        public void Dismount(PlayerController player)
+        {
+            if (!IsMounted) return;
+            IsMounted = false;
+            if (player != null)
+            {
+                player.SetMounted(false, null);
+                // Park pony slightly to the right so player steps off cleanly
+                transform.position = player.transform.position + player.transform.right * 1.15f;
+                transform.rotation = player.transform.rotation;
+            }
+            if (interactable != null) interactable.enabled = true;
+            ResetLimbs();
+            if (GameManager.Instance != null)
+                GameManager.Instance.ShowToast(GameLocalization.T("Dismounted.", "已下马。"));
+        }
+
+        void LateUpdate()
+        {
+            var gm = GameManager.Instance;
+            if (IsMounted && gm != null && gm.Player != null)
+            {
+                transform.SetPositionAndRotation(gm.Player.transform.position, gm.Player.transform.rotation);
+            }
+
+            float dt = Time.deltaTime;
+            float speed = dt > 0.0001f ? Vector3.Distance(transform.position, lastPos) / dt : 0f;
+            lastPos = transform.position;
+            AnimateGait(speed, dt);
+        }
+
+        void AnimateGait(float speed, float dt)
+        {
+            if (legFL == null) return;
+            if (speed > 0.25f)
+            {
+                float freq = Mathf.Lerp(7f, 14f, Mathf.Clamp01(speed / mountedGallopSpeed));
+                gaitPhase += dt * freq;
+                float swing = Mathf.Lerp(20f, 44f, Mathf.Clamp01(speed / mountedGallopSpeed));
+                float a = Mathf.Sin(gaitPhase) * swing;
+                float b = Mathf.Sin(gaitPhase + Mathf.PI * 0.85f) * swing;
+                legFL.localRotation = Quaternion.Euler(a, 0f, 0f);
+                legFR.localRotation = Quaternion.Euler(b, 0f, 0f);
+                legBL.localRotation = Quaternion.Euler(-b, 0f, 0f);
+                legBR.localRotation = Quaternion.Euler(-a, 0f, 0f);
+                if (bodyRoot != null)
+                    bodyRoot.localPosition = new Vector3(0f, Mathf.Abs(Mathf.Sin(gaitPhase)) * 0.06f, 0f);
+                if (headPivot != null)
+                    headPivot.localRotation = Quaternion.Euler(10f + Mathf.Sin(gaitPhase) * 6f, 0f, 0f);
+                if (tailPivot != null)
+                    tailPivot.localRotation = Quaternion.Euler(-25f + Mathf.Cos(gaitPhase) * 10f, 0f, 0f);
+            }
+            else
+            {
+                gaitPhase += dt * 1.8f;
+                ResetLimbs();
+                if (headPivot != null)
+                    headPivot.localRotation = Quaternion.Euler(Mathf.Sin(gaitPhase) * 4f, Mathf.Sin(gaitPhase * 0.6f) * 6f, 0f);
+                if (tailPivot != null)
+                    tailPivot.localRotation = Quaternion.Euler(-12f, Mathf.Sin(gaitPhase * 1.5f) * 10f, 0f);
+            }
+        }
+
+        void ResetLimbs()
+        {
+            if (legFL != null) legFL.localRotation = Quaternion.identity;
+            if (legFR != null) legFR.localRotation = Quaternion.identity;
+            if (legBL != null) legBL.localRotation = Quaternion.identity;
+            if (legBR != null) legBR.localRotation = Quaternion.identity;
+            if (bodyRoot != null) bodyRoot.localPosition = Vector3.zero;
+        }
+
+        void EnsureVisual()
+        {
+            if (transform.Find("PonyBody") != null)
+            {
+                bodyRoot = transform.Find("PonyBody");
+                legFL = bodyRoot.Find("LegFL");
+                legFR = bodyRoot.Find("LegFR");
+                legBL = bodyRoot.Find("LegBL");
+                legBR = bodyRoot.Find("LegBR");
+                headPivot = bodyRoot.Find("HeadPivot");
+                tailPivot = bodyRoot.Find("TailPivot");
+                return;
+            }
+
+            var coat = MakeMat(new Color(0.76f, 0.50f, 0.30f));
+            var mane = MakeMat(new Color(0.28f, 0.17f, 0.10f));
+            var saddle = MakeMat(new Color(0.65f, 0.23f, 0.18f));
+            var cream = MakeMat(new Color(0.95f, 0.89f, 0.78f));
+            var dark = MakeMat(new Color(0.14f, 0.10f, 0.08f));
+
+            bodyRoot = new GameObject("PonyBody").transform;
+            bodyRoot.SetParent(transform, false);
+
+            // Chubby Q-style pony torso
+            Part(bodyRoot, "Torso", PrimitiveType.Cube, coat, new Vector3(0f, 0.66f, 0f), new Vector3(0.56f, 0.44f, 1.05f));
+            Part(bodyRoot, "Belly", PrimitiveType.Sphere, cream, new Vector3(0f, 0.56f, 0.02f), new Vector3(0.52f, 0.34f, 0.88f));
+            Part(bodyRoot, "Saddle", PrimitiveType.Cube, saddle, new Vector3(0f, 0.89f, -0.02f), new Vector3(0.60f, 0.10f, 0.48f));
+            Part(bodyRoot, "SaddleTrim", PrimitiveType.Cube, cream, new Vector3(0f, 0.94f, -0.22f), new Vector3(0.52f, 0.08f, 0.08f));
+
+            // Head & ears
+            headPivot = new GameObject("HeadPivot").transform;
+            headPivot.SetParent(bodyRoot, false);
+            headPivot.localPosition = new Vector3(0f, 0.82f, 0.44f);
+            Part(headPivot, "Neck", PrimitiveType.Cube, coat, new Vector3(0f, 0.14f, 0.08f), new Vector3(0.30f, 0.36f, 0.28f), new Vector3(22f, 0f, 0f));
+            Part(headPivot, "Head", PrimitiveType.Cube, coat, new Vector3(0f, 0.34f, 0.24f), new Vector3(0.34f, 0.30f, 0.44f));
+            Part(headPivot, "Snout", PrimitiveType.Cube, cream, new Vector3(0f, 0.28f, 0.48f), new Vector3(0.24f, 0.20f, 0.18f));
+            Part(headPivot, "Mane", PrimitiveType.Cube, mane, new Vector3(0f, 0.32f, 0.02f), new Vector3(0.14f, 0.44f, 0.22f), new Vector3(18f, 0f, 0f));
+            Part(headPivot, "Forelock", PrimitiveType.Cube, mane, new Vector3(0f, 0.49f, 0.28f), new Vector3(0.18f, 0.08f, 0.18f));
+            Part(headPivot, "EarL", PrimitiveType.Cube, coat, new Vector3(-0.12f, 0.54f, 0.16f), new Vector3(0.08f, 0.16f, 0.08f));
+            Part(headPivot, "EarR", PrimitiveType.Cube, coat, new Vector3(0.12f, 0.54f, 0.16f), new Vector3(0.08f, 0.16f, 0.08f));
+            Part(headPivot, "EyeL", PrimitiveType.Sphere, dark, new Vector3(-0.17f, 0.38f, 0.34f), Vector3.one * 0.07f);
+            Part(headPivot, "EyeR", PrimitiveType.Sphere, dark, new Vector3(0.17f, 0.38f, 0.34f), Vector3.one * 0.07f);
+
+            // Tail
+            tailPivot = new GameObject("TailPivot").transform;
+            tailPivot.SetParent(bodyRoot, false);
+            tailPivot.localPosition = new Vector3(0f, 0.72f, -0.52f);
+            Part(tailPivot, "Tail", PrimitiveType.Cube, mane, new Vector3(0f, -0.18f, -0.06f), new Vector3(0.14f, 0.38f, 0.14f), new Vector3(-18f, 0f, 0f));
+
+            // 4 legs
+            legFL = MakeLeg(bodyRoot, "LegFL", new Vector3(-0.18f, 0.48f, 0.34f), coat, dark);
+            legFR = MakeLeg(bodyRoot, "LegFR", new Vector3(0.18f, 0.48f, 0.34f), coat, dark);
+            legBL = MakeLeg(bodyRoot, "LegBL", new Vector3(-0.18f, 0.48f, -0.34f), coat, dark);
+            legBR = MakeLeg(bodyRoot, "LegBR", new Vector3(0.18f, 0.48f, -0.34f), coat, dark);
+        }
+
+        static Transform MakeLeg(Transform parent, string name, Vector3 pivotPos, Material coat, Material hoof)
+        {
+            var pivot = new GameObject(name).transform;
+            pivot.SetParent(parent, false);
+            pivot.localPosition = pivotPos;
+            Part(pivot, "Upper", PrimitiveType.Cube, coat, new Vector3(0f, -0.20f, 0f), new Vector3(0.14f, 0.40f, 0.14f));
+            Part(pivot, "Hoof", PrimitiveType.Cube, hoof, new Vector3(0f, -0.43f, 0f), new Vector3(0.15f, 0.09f, 0.16f));
+            return pivot;
+        }
+
+        static void Part(Transform parent, string name, PrimitiveType type, Material mat, Vector3 pos, Vector3 scale, Vector3 euler = default)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = name;
+            Destroy(go.GetComponent<Collider>());
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            go.transform.localRotation = Quaternion.Euler(euler);
+            go.transform.localScale = scale;
+            go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+        }
+
+        static Material MakeMat(Color color)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var m = new Material(shader) { color = color };
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.12f);
+            return m;
+        }
+    }
+}

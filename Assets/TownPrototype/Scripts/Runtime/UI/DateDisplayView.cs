@@ -10,6 +10,17 @@ namespace TownPrototype
         public Text timeText;
         public Text coinsText;
 
+        void Awake()
+        {
+            if (dayText != null)
+            {
+                dayText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                dayText.resizeTextForBestFit = true;
+                dayText.resizeTextMinSize = 18;
+                dayText.resizeTextMaxSize = 28;
+            }
+        }
+
         public void Set(string day, string time, string coins)
         {
             if (dayText != null) dayText.text = day;

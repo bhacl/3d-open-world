@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "unity": {
+      "command": "C:\\Users\\Administrator\\AppData\\Local\\Microsoft\\WindowsApps\\unity.exe",
+      "args": ["mcp", "--tool-groups"],
+      "cwd": "D:\\UnityProjects\\3d-open-world"
+    }
+  }
+}

@@ -34,7 +34,8 @@ namespace TownPrototype
                 onExpireEffects = new List<string>(s.onExpireEffects),
                 completeOutcome = string.IsNullOrEmpty(s.completeOutcome) ? "Helped" : s.completeOutcome,
                 expireOutcome = string.IsNullOrEmpty(s.expireOutcome) ? "ResolvedWithoutPlayer" : s.expireOutcome,
-                expireNote = s.expireNote,
+                expireNote = s.expireNote ?? string.Empty,
+                outcome = string.Empty,
                 state = QuestState.Available,
             };
             w.quests.Add(q);

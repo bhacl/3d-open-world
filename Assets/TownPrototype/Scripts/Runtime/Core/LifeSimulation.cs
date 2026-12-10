@@ -134,11 +134,16 @@ namespace TownPrototype
                 }
                 foreach (var c in fresh.counters)
                     if (w.counters.Find(x => x.key == c.key) == null) w.SetCounter(c.key, c.value);
-                if (w.homes.Count == 0) w.homes = fresh.homes;
-                if (w.businesses.Count == 0) w.businesses = fresh.businesses;
+                foreach (var h in fresh.homes)
+                    if (w.GetHome(h.id) == null) w.homes.Add(h);
+                foreach (var b in fresh.businesses)
+                    if (w.GetBusiness(b.id) == null) w.businesses.Add(b);
                 foreach (var bond in fresh.bonds)
                     if (w.GetBond(bond.a, bond.b) == null) w.bonds.Add(bond);
                 if (w.lifeDaysPerYear <= 0) w.lifeDaysPerYear = GameCalendar.LifeDaysPerYear;
+                if (w.playerMaxHp <= 0) { w.playerMaxHp = 100; w.playerHp = 100; }
+                if (w.playerMaxStamina <= 0f) { w.playerMaxStamina = 100f; w.playerStamina = 100f; }
+                if (string.IsNullOrEmpty(w.equippedWeaponId)) w.equippedWeaponId = "wood_sword";
                 w.version = WorldState.CurrentVersion;
                 w.Touch();
             }
@@ -202,26 +207,39 @@ namespace TownPrototype
         {
             var p = w.GetNpc(id);
             var def = TownDatabase.GetNpc(id);
-            if (p == null) return def?.role ?? string.Empty;
-            if (p.deceased) return "Remembered fondly";
+            if (p == null) return GameLocalization.Role(def?.role ?? string.Empty);
+            if (p.deceased) return GameLocalization.T("Remembered fondly", "深切怀念");
             var owned = w.BusinessOwnedBy(id);
-            if (owned != null) return TownDatabase.GetBusinessDefinition(owned.id)?.ownerTitle ?? def?.role;
+            if (owned != null) return GameLocalization.Role(TownDatabase.GetBusinessDefinition(owned.id)?.ownerTitle ?? def?.role);
             var learning = w.BusinessApprenticing(id);
-            if (learning != null) return TownDatabase.GetBusinessDefinition(learning.id)?.apprenticeTitle ?? def?.role;
+            if (learning != null) return GameLocalization.Role(TownDatabase.GetBusinessDefinition(learning.id)?.apprenticeTitle ?? def?.role);
             if (p.retired)
             {
                 foreach (var b in w.businesses)
                     if (b.pastOwners.Contains(id))
-                        return "Retired " + (TownDatabase.GetBusinessDefinition(b.id)?.ownerTitle ?? "worker").ToLowerInvariant();
-                return "Retired";
+                    {
+                        string title = TownDatabase.GetBusinessDefinition(b.id)?.ownerTitle ?? "worker";
+                        return GameLocalization.IsChinese
+                            ? "退休" + GameLocalization.Role(title)
+                            : "Retired " + title.ToLowerInvariant();
+                    }
+                return GameLocalization.Role("Retired");
             }
             var stage = StageOf(w, p);
             if ((stage == LifeStage.Baby || stage == LifeStage.Child || stage == LifeStage.Teen) && p.parents.Count > 0)
             {
+                if (GameLocalization.IsChinese)
+                {
+                    string parentsZh = p.parents.Count == 2
+                        ? $"{TownDatabase.NpcName(p.parents[0])}与{TownDatabase.NpcName(p.parents[1])}"
+                        : TownDatabase.NpcName(p.parents[0]);
+                    string kindZh = stage == LifeStage.Baby ? "的宝宝" : stage == LifeStage.Teen ? "的少年子女" : "的孩子";
+                    return parentsZh + kindZh;
+                }
                 string parents = p.parents.Count == 2 ? $"{TownDatabase.NpcName(p.parents[0])} and {TownDatabase.NpcName(p.parents[1])}" : TownDatabase.NpcName(p.parents[0]);
                 return stage == LifeStage.Baby ? $"{parents}'s baby" : $"{parents}'s {(stage == LifeStage.Teen ? "teenager" : "child")}";
             }
-            return def?.role ?? string.Empty;
+            return GameLocalization.Role(def?.role ?? string.Empty);
         }
 
         public static bool AreFamily(WorldState w, string a, string b)

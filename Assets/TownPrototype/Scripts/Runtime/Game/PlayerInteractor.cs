@@ -16,7 +16,7 @@ namespace TownPrototype
             if (gm == null || !gm.IsReady) return;
 
             var dialogue = gm.Dialogue;
-            bool blocked = gm.IsBusy || dialogue == null || dialogue.IsOpen || Time.frameCount == dialogue.ClosedFrame;
+            bool blocked = gm.IsBusy || gm.IsPausedOrMenu || dialogue == null || dialogue.IsOpen || Time.frameCount == dialogue.ClosedFrame;
             Current = blocked ? null : FindBest(gm.Session.World);
 
             var prompt = gm.Prompt;

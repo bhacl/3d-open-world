@@ -584,27 +584,16 @@ namespace TownPrototype.EditorTools
             Kit.Box(b, "AbutmentEast", Pal.Stone, new Vector3(35.6f, -0.1f, 0f), new Vector3(1.2f, 1.0f, 3.4f));
             Kit.Box(b, "DeckWest", Pal.WoodMid, new Vector3(31.6f, 0.06f, 0f), new Vector3(1.6f, 0.12f, 3.0f));
             Kit.Box(b, "DeckEast", Pal.WoodMid, new Vector3(34.6f, 0.06f, 0f), new Vector3(1.4f, 0.12f, 3.0f));
-            Kit.Box(b, "FallenPlank", Pal.WoodMid, new Vector3(33.0f, -0.22f, 0.6f), new Vector3(1.4f, 0.1f, 0.3f), new Vector3(0f, 20f, 25f));
-            Kit.Box(b, "FallenPlank", Pal.WoodMid, new Vector3(33.3f, -0.25f, -0.7f), new Vector3(1.2f, 0.1f, 0.3f), new Vector3(0f, -35f, -18f));
-            foreach (float z in new[] { -1.45f, 1.45f })
-            {
-                Kit.Box(b, "RailPost", Pal.Timber, new Vector3(31.0f, 0.5f, z), new Vector3(0.12f, 0.9f, 0.12f));
-                Kit.Box(b, "RailStub", Pal.Timber, new Vector3(31.55f, 0.8f, z), new Vector3(1.2f, 0.08f, 0.08f), new Vector3(0f, 0f, -8f));
-            }
-            // Barrier and sign.
+            // Barrier, fallen planks and sign disappear once the East Bridge is repaired.
+            var broken = Vis(b, "EastBridge_BrokenBarrier", "!flag:east_bridge_repaired", Vector3.zero);
+            Kit.Box(broken.transform, "FallenPlank", Pal.WoodMid, new Vector3(33.0f, -0.22f, 0.6f), new Vector3(1.4f, 0.1f, 0.3f), new Vector3(0f, 20f, 25f));
+            Kit.Box(broken.transform, "FallenPlank", Pal.WoodMid, new Vector3(33.3f, -0.25f, -0.7f), new Vector3(1.2f, 0.1f, 0.3f), new Vector3(0f, -35f, -18f));
             foreach (float z in new[] { -2.6f, 2.6f })
-                Kit.Box(b, "BarrierPost", Pal.Timber, new Vector3(29.6f, 0.55f, z), new Vector3(0.15f, 1.1f, 0.15f));
+                Kit.Box(broken.transform, "BarrierPost", Pal.Timber, new Vector3(29.6f, 0.55f, z), new Vector3(0.15f, 1.1f, 0.15f));
             for (int i = 0; i < 6; i++)
-                Kit.Box(b, "BarrierBar", i % 2 == 0 ? Pal.Barrier : Pal.AwningCream, new Vector3(29.6f, 0.95f, -2.25f + i * 0.9f), new Vector3(0.14f, 0.18f, 0.9f));
-            Kit.Box(b, "ClosedSign", Pal.WoodLight, new Vector3(29.5f, 1.45f, 1.7f), new Vector3(0.06f, 0.6f, 0.9f));
-            Kit.Box(b, "ClosedSignMark", Pal.Barrier, new Vector3(29.46f, 1.45f, 1.7f), new Vector3(0.02f, 0.12f, 0.6f), new Vector3(45f, 0f, 0f));
-            var inspect = Kit.Group("InspectBridge", b, new Vector3(28.9f, 0f, 0f)).AddComponent<Interactable>();
-            inspect.kind = InteractionKind.Inspect;
-            inspect.targetId = "inspected_bridge";
-            inspect.title = "The East Bridge";
-            inspect.promptText = "Look at the broken bridge";
-            inspect.inspectText = "The spring flood took the middle of the bridge. The road east is closed until it is mended.\n(Main quest \"Mend the East Bridge\" comes in the full game.)";
-            inspect.radius = 2.4f;
+                Kit.Box(broken.transform, "BarrierBar", i % 2 == 0 ? Pal.Barrier : Pal.AwningCream, new Vector3(29.6f, 0.95f, -2.25f + i * 0.9f), new Vector3(0.14f, 0.18f, 0.9f));
+            Kit.Box(broken.transform, "ClosedSign", Pal.WoodLight, new Vector3(29.5f, 1.45f, 1.7f), new Vector3(0.06f, 0.6f, 0.9f));
+            Kit.Box(broken.transform, "ClosedSignMark", Pal.Barrier, new Vector3(29.46f, 1.45f, 1.7f), new Vector3(0.02f, 0.12f, 0.6f), new Vector3(45f, 0f, 0f));
         }
 
         // ------------------------------------------------------------------ trees, hedges, lamps, edges
@@ -624,7 +613,10 @@ namespace TownPrototype.EditorTools
             for (int i = 0; i < trees.Length; i++) PlantTree(g, trees[i], 0.9f + (i % 3) * 0.15f, leaves[i % 3]);
 
             for (int i = 0; i < 7; i++)
+            {
+                if (i == 3) continue; // open trail passage out into the West Wilds
                 Kit.Box(g, "WestHedge", Pal.Hedge, new Vector3(-31.4f, 0.6f, -15f + i * 5f), new Vector3(1.0f, 1.2f, 4.8f), new Vector3(0f, (i % 2) * 2f, 0f));
+            }
             foreach (var p in new[] { new Vector3(-8.2f, 0f, 5.6f), new Vector3(-5.6f, 0f, 6.3f), new Vector3(8.5f, 0f, 6.0f), new Vector3(19.6f, 0f, 6.2f), new Vector3(28.2f, 0f, 6.0f) })
                 Bush(g, p, 0.8f, Pal.LeafA);
             Kit.Box(g, "HayCart", Pal.WoodMid, new Vector3(-7f, 0.55f, 9.5f), new Vector3(1.4f, 0.5f, 2.2f), default, true);
@@ -698,11 +690,7 @@ namespace TownPrototype.EditorTools
 
         static void Boundaries(Transform root)
         {
-            var b = Kit.Group("MapEdges", root).transform;
-            Kit.Blocker(b, "Edge_West", new Vector3(-31.8f, 1.5f, -2f), new Vector3(0.5f, 3f, 40f));
-            Kit.Blocker(b, "Edge_East", new Vector3(30.1f, 1.5f, -2f), new Vector3(0.5f, 3f, 40f));
-            Kit.Blocker(b, "Edge_North", new Vector3(-0.8f, 1.5f, 13.2f), new Vector3(64f, 3f, 0.5f));
-            Kit.Blocker(b, "Edge_South", new Vector3(-0.8f, 1.5f, -16.8f), new Vector3(64f, 3f, 0.5f));
+            // Open-world boundaries and conditional East Bridge gate live in TownOpenWorld ([OpenWorld]).
         }
     }
 }

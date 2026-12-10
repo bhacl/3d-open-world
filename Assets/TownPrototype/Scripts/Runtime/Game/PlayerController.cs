@@ -15,13 +15,26 @@ namespace TownPrototype
         CharacterController controller;
         CharacterVisual visual;
         float verticalVelocity;
+        MountController activeMount;
+        Vector3 defaultVisualLocalPos;
 
         public bool InputEnabled { get; set; } = true;
+        public bool IsMounted => activeMount != null;
 
         void Awake()
         {
             controller = GetComponent<CharacterController>();
             visual = GetComponentInChildren<CharacterVisual>();
+            if (visual != null) defaultVisualLocalPos = visual.transform.localPosition;
+        }
+
+        public void SetMounted(bool mounted, MountController mount)
+        {
+            activeMount = mounted ? mount : null;
+            if (visual != null)
+                visual.transform.localPosition = mounted && mount != null
+                    ? defaultVisualLocalPos + Vector3.up * mount.riderSeatHeight
+                    : defaultVisualLocalPos;
         }
 
         void Start()
@@ -47,7 +60,9 @@ namespace TownPrototype
             Vector3 dir = forward * input.y + right * input.x;
             if (dir.sqrMagnitude > 1f) dir.Normalize();
             bool running = InputReader.Run();
-            float speed = running ? runSpeed : walkSpeed;
+            float speed = activeMount != null
+                ? (running ? activeMount.mountedGallopSpeed : activeMount.mountedWalkSpeed)
+                : (running ? runSpeed : walkSpeed);
 
             if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -1f;
             verticalVelocity -= gravity * dt;
@@ -61,7 +76,11 @@ namespace TownPrototype
                 var target = Quaternion.LookRotation(new Vector3(dir.x, 0f, dir.z));
                 transform.rotation = Quaternion.RotateTowards(transform.rotation, target, turnSpeed * dt);
             }
-            if (visual != null) visual.SetMode(moving ? AnimMode.Walk : AnimMode.Idle, moving ? speed / walkSpeed : 1f);
+            if (visual != null)
+            {
+                if (activeMount != null) visual.SetMode(AnimMode.Idle, 1f);
+                else visual.SetMode(moving ? AnimMode.Walk : AnimMode.Idle, moving ? speed / walkSpeed : 1f);
+            }
         }
 
         public void Teleport(Vector3 position, float yaw)

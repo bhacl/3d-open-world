@@ -100,6 +100,7 @@ namespace TownPrototype
             QuestSystem.ExpireOverdue(w, w.day + 1);
             RunOvernight(w);
             LifeSimulation.RunNight(w);
+            w.AdvanceFarmsOvernight();
             w.day += 1;
             w.minute = GameClock.DayStartMinute;
             w.Log("A new day begins.");

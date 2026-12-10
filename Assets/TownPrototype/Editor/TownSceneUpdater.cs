@@ -23,23 +23,28 @@ namespace TownPrototype.EditorTools
     /// </summary>
     public static class TownSceneUpdater
     {
-        public static void UpdateScene()
+        public static void UpdateScene() => UpdateSceneInternal(interactive: true);
+
+        /// <summary>Non-interactive scene upgrade entry point (safe for automated tools / MCP).</summary>
+        public static string UpdateSceneSilent() => UpdateSceneInternal(interactive: false);
+
+        static string UpdateSceneInternal(bool interactive)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
-                EditorUtility.DisplayDialog("Town Prototype", "Stop Play Mode before updating the scene.", "OK");
-                return;
+                if (interactive) EditorUtility.DisplayDialog("Town Prototype", "Stop Play Mode before updating the scene.", "OK");
+                return "Stopped: Play Mode is active.";
             }
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(TownAssets.ScenePath) == null)
             {
-                if (EditorUtility.DisplayDialog("Town Prototype", $"There is no scene at {TownAssets.ScenePath} yet. Generate it now?", "Generate", "Cancel"))
+                if (interactive && EditorUtility.DisplayDialog("Town Prototype", $"There is no scene at {TownAssets.ScenePath} yet. Generate it now?", "Generate", "Cancel"))
                     TownSceneBuilder.Generate();
-                return;
+                return "Scene not found.";
             }
             var active = SceneManager.GetActiveScene();
             if (active.path != TownAssets.ScenePath)
             {
-                if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+                if (interactive && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return "Cancelled.";
                 EditorSceneManager.OpenScene(TownAssets.ScenePath, OpenSceneMode.Single);
             }
             var scene = SceneManager.GetActiveScene();
@@ -50,17 +55,19 @@ namespace TownPrototype.EditorTools
                 TownAssets.ClearCaches();
                 TownAssets.EnsureFolders();
 
-                EditorUtility.DisplayProgressBar("Town Prototype", "Rebuilding character and prop prefabs...", 0.1f);
+                if (interactive) EditorUtility.DisplayProgressBar("Town Prototype", "Rebuilding character and prop prefabs...", 0.1f);
                 UpdateVisualPrefabs(report);
 
-                EditorUtility.DisplayProgressBar("Town Prototype", "Updating the scene...", 0.5f);
+                if (interactive) EditorUtility.DisplayProgressBar("Town Prototype", "Updating the scene...", 0.5f);
                 var day1 = TownDatabase.CreateNewWorld();
                 UpdateSystems(scene, report);
                 UpdateEnvironment(scene, day1, report);
                 UpdateStory(scene, day1, report);
                 UpdateLife(scene, day1, report);
+                UpdateOpenWorld(scene, day1, report);
                 UpdateLocations(scene, report);
                 UpdateResidents(scene, day1, report);
+                UpdatePlayer(scene, report);
                 UpdateHud(scene, report);
 
                 EditorSceneManager.MarkSceneDirty(scene);
@@ -69,13 +76,15 @@ namespace TownPrototype.EditorTools
             }
             finally
             {
-                EditorUtility.ClearProgressBar();
+                if (interactive) EditorUtility.ClearProgressBar();
             }
 
             report.AppendLine();
-            report.AppendLine("Your HUD layout and UI prefabs were not changed. Press Play; H toggles name tags, F12 saves review pictures.");
-            Debug.Log("[TownPrototype] Scene updated.\n" + report);
-            EditorUtility.DisplayDialog("Town Prototype: scene updated", report.ToString(), "OK");
+            report.AppendLine("Press Play! Home screen includes ZH/EN toggle and AI Settings; M summons mount, I opens bag.");
+            string text = report.ToString();
+            Debug.Log("[TownPrototype] Scene updated.\n" + text);
+            if (interactive) EditorUtility.DisplayDialog("Town Prototype: scene updated", text, "OK");
+            return text;
         }
 
         // ------------------------------------------------------------------ prefabs
@@ -175,8 +184,73 @@ namespace TownPrototype.EditorTools
                 }
                 report.AppendLine($"[Environment] {removed} trees cleared for the inn.");
             }
+            if (from < 4)
+            {
+                // Open the town boundaries for open-world exploration (West Wilds & East Valley).
+                var oldEdges = CharacterVisual.FindDeep(env.transform, "MapEdges");
+                if (oldEdges != null) Object.DestroyImmediate(oldEdges.gameObject);
+
+                // Open the center gap of the West Hedge (z ~ 0) for walking/riding into the West Wilds.
+                foreach (var child in env.GetComponentsInChildren<Transform>(true))
+                {
+                    if (child != null && child.name == "WestHedge" && Mathf.Abs(child.position.z) < 1.5f)
+                    {
+                        Object.DestroyImmediate(child.gameObject);
+                        break;
+                    }
+                }
+
+                // Make the old EastBridge barrier/sign/inspect hide automatically when east_bridge_repaired is set.
+                var eastBridge = CharacterVisual.FindDeep(env.transform, "EastBridge");
+                if (eastBridge != null && eastBridge.Find("EastBridge_BrokenBarrier") == null)
+                {
+                    var vis = Kit.Visibility(eastBridge, "EastBridge_BrokenBarrier", "!flag:east_bridge_repaired", Vector3.zero);
+                    var moveNames = new HashSet<string> { "FallenPlank", "BarrierPost", "BarrierBar", "ClosedSign", "ClosedSignMark", "InspectBridge" };
+                    var toMove = new List<Transform>();
+                    for (int i = 0; i < eastBridge.childCount; i++)
+                    {
+                        var ch = eastBridge.GetChild(i);
+                        if (moveNames.Contains(ch.name)) toMove.Add(ch);
+                    }
+                    foreach (var ch in toMove)
+                    {
+                        if (ch.name == "InspectBridge") Object.DestroyImmediate(ch.gameObject);
+                        else ch.SetParent(vis.transform, true);
+                    }
+                    Kit.ApplyInitial(vis, day1);
+                }
+                report.AppendLine("[Environment] opened West Hedge passage, removed tight MapEdges box, and converted East Bridge barrier to dynamic main-quest visibility.");
+            }
             if (from >= 2) report.AppendLine("[Environment] anvil, workbench and counter rebuilt.");
             env.generatorVersion = TownSceneBuilder.GeneratorVersion;
+        }
+
+        static void UpdateOpenWorld(Scene scene, WorldState day1, StringBuilder report)
+        {
+            var openWorld = Section(scene, "OpenWorld");
+            if (openWorld == null)
+            {
+                AddSection("OpenWorld");
+                report.AppendLine("[OpenWorld] added: Cottage workbench, 6 farm plots, pony mount, Clara & Theo workshops, dynamic East Bridge deck, West Wilds & East Valley exploration zones with gathering nodes and monsters.");
+                return;
+            }
+            TownStory.ClearChildren(openWorld.transform);
+            var fresh = TownOpenWorld.Build(day1);
+            while (fresh.transform.childCount > 0) fresh.transform.GetChild(0).SetParent(openWorld.transform, true);
+            Object.DestroyImmediate(fresh);
+            openWorld.generatorVersion = TownSceneBuilder.GeneratorVersion;
+            report.AppendLine("[OpenWorld] rebuilt.");
+        }
+
+        static void UpdatePlayer(Scene scene, StringBuilder report)
+        {
+            var player = Object.FindAnyObjectByType<PlayerController>(FindObjectsInactive.Include);
+            if (player != null && player.GetComponent<PlayerCombat>() == null)
+            {
+                player.gameObject.AddComponent<PlayerCombat>();
+                EditorUtility.SetDirty(player.gameObject);
+                report.AppendLine("[Player] added PlayerCombat.");
+            }
         }
 
         static void UpdateLife(Scene scene, WorldState day1, StringBuilder report)
