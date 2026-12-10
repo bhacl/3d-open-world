@@ -1,5 +1,6 @@
 mergeInto(LibraryManager.library, {
     TownPrototype_EnableTouchCanvas: function () {
+        var flagged = !!(window.__townWeb && window.__townWeb.touchDetected);
         var coarse = window.matchMedia && (
             window.matchMedia('(pointer: coarse)').matches ||
             window.matchMedia('(any-pointer: coarse)').matches
@@ -7,7 +8,7 @@ mergeInto(LibraryManager.library, {
         var ua = navigator.userAgent || '';
         var mobileUa = /iPhone|iPad|iPod|Android|HarmonyOS|Mobile|Tablet/i.test(ua);
         var ipadDesktop = /Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1;
-        var touch = !!(coarse || mobileUa || ipadDesktop || ('ontouchstart' in window && (navigator.maxTouchPoints || 0) > 0));
+        var touch = !!(flagged || coarse || mobileUa || ipadDesktop || ('ontouchstart' in window && (navigator.maxTouchPoints || 0) > 0));
         if (touch && Module.canvas) {
             Module.canvas.style.touchAction = 'none';
             Module.canvas.style.userSelect = 'none';
@@ -15,6 +16,14 @@ mergeInto(LibraryManager.library, {
             Module.canvas.style.webkitTouchCallout = 'none';
         }
         return touch ? 1 : 0;
+    },
+
+    TownPrototype_HasTouchOccurred: function () {
+        var flagged = !!(window.__townWeb && window.__townWeb.touchDetected);
+        if (flagged && Module.canvas) {
+            Module.canvas.style.touchAction = 'none';
+        }
+        return flagged ? 1 : 0;
     },
 
     TownPrototype_SetMaxDevicePixelRatio: function (maxDpr) {

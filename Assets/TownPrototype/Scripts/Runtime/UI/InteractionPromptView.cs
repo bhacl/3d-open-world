@@ -26,8 +26,9 @@ namespace TownPrototype
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
             btn.onClick.AddListener(() =>
             {
-                var touch = GameManager.Instance != null ? GameManager.Instance.TouchControls : null;
-                if (touch != null) touch.TriggerAction(TouchAction.Interact);
+                var gm = GameManager.Instance;
+                var interactor = gm != null && gm.Player != null ? gm.Player.GetComponent<PlayerInteractor>() : null;
+                if (interactor != null) interactor.TriggerCurrent();
             });
         }
 

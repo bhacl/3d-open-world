@@ -202,16 +202,19 @@ namespace TownPrototype
             Vector3 anchor = target.position;
             if (conversationPartner != null)
             {
+                bool playerWalkingAway = InputReader.Move().sqrMagnitude > 0.04f;
                 Vector3 to = conversationPartner.position - target.position;
                 to.y = 0f;
-                if (to.sqrMagnitude > 0.01f)
+                if (!playerWalkingAway && to.sqrMagnitude > 0.01f)
                 {
                     float wantYaw = Quaternion.LookRotation(to).eulerAngles.y + 25f;
                     yaw = snap ? wantYaw : Mathf.LerpAngle(yaw, wantYaw, 1f - Mathf.Exp(-4f * dt));
                 }
-                anchor = Vector3.Lerp(target.position, conversationPartner.position, 0.45f);
-                wantDistance = conversationDistance;
-                wantPitch = conversationPitch;
+                anchor = playerWalkingAway
+                    ? target.position
+                    : Vector3.Lerp(target.position, conversationPartner.position, 0.45f);
+                wantDistance = playerWalkingAway ? tpTargetDistance : conversationDistance;
+                wantPitch = playerWalkingAway ? tpPitch : conversationPitch;
             }
 
             Vector3 desiredFocus = anchor + Vector3.up * pivotHeight;

@@ -61,6 +61,25 @@
         var isMobile = /iPhone|iPad|iPod|Android|HarmonyOS|Mobile|Tablet/i.test(ua) ||
           (/Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1) ||
           (window.matchMedia && (window.matchMedia("(pointer: coarse)").matches || window.matchMedia("(any-pointer: coarse)").matches));
+        var touchDetected = !!isMobile;
+
+        function markTouchDetected() {
+          if (touchDetected) return;
+          touchDetected = true;
+          isMobile = true;
+          if (container) container.className = "unity-mobile";
+          if (canvas) {
+            canvas.className = "unity-mobile";
+            canvas.style.touchAction = "none";
+            canvas.style.userSelect = "none";
+            canvas.style.webkitUserSelect = "none";
+            canvas.style.webkitTouchCallout = "none";
+          }
+        }
+        window.addEventListener("touchstart", markTouchDetected, { passive: true });
+        window.addEventListener("pointerdown", function (e) {
+          if (e && e.pointerType === "touch") markTouchDetected();
+        }, { passive: true });
 
         if (isMobile) {
           container.className = "unity-mobile";
@@ -159,6 +178,7 @@
         }
 
         window.__townWeb = {
+          get touchDetected() { return touchDetected; },
           setMaxDpr: function (cap) {
             if (typeof cap === "number" && isFinite(cap) && cap >= 0.75) {
               maxDpr = cap;

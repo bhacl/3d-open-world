@@ -10,6 +10,16 @@ namespace TownPrototype
 
         public Interactable Current { get; private set; }
 
+        public void TriggerCurrent()
+        {
+            var gm = GameManager.Instance;
+            if (Current != null && gm != null && gm.IsReady && !gm.IsBusy && !gm.IsPausedOrMenu &&
+                (gm.Dialogue == null || !gm.Dialogue.IsOpen))
+            {
+                gm.Interact(Current);
+            }
+        }
+
         void Update()
         {
             var gm = GameManager.Instance;

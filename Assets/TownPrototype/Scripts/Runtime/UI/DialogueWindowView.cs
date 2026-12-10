@@ -19,9 +19,30 @@ namespace TownPrototype
 
         Button shopButton, giftButton;
         Text shopBtnLabel, giftBtnLabel;
+        Action onPanelTap;
+        bool wiredPanelTap;
         bool fitTouchWidth;
 
         public bool IsVisible => panel != null && panel.activeSelf;
+
+        public void SetTapAdvance(Action callback)
+        {
+            onPanelTap = callback;
+            EnsurePanelTapButton();
+        }
+
+        void EnsurePanelTapButton()
+        {
+            if (wiredPanelTap || panel == null) return;
+            wiredPanelTap = true;
+            var img = panel.GetComponent<Image>();
+            if (img != null) img.raycastTarget = true;
+            var btn = panel.GetComponent<Button>() ?? panel.AddComponent<Button>();
+            if (img != null) btn.targetGraphic = img;
+            btn.transition = Selectable.Transition.None;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            btn.onClick.AddListener(() => onPanelTap?.Invoke());
+        }
 
         internal void FitTouchWidth()
         {
@@ -43,6 +64,7 @@ namespace TownPrototype
         void Awake()
         {
             EnsureQuickActions();
+            EnsurePanelTapButton();
             if (panel != null) panel.SetActive(false);
         }
 

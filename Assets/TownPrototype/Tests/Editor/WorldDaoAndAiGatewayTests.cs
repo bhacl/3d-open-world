@@ -772,5 +772,64 @@ namespace TownPrototype.Tests
             Assert.IsTrue(included.Contains("Universal Render Pipeline/Unlit"), "URP Unlit must be in AlwaysIncludedShaders so QuestWaypointView never fails on WebGL");
             Assert.IsTrue(included.Contains("Universal Render Pipeline/Lit"), "URP Lit must be in AlwaysIncludedShaders for runtime fallback");
         }
+
+        [Test]
+        public void AiDialogue_WithoutMetPlayerEffect_StillAdvancesMeetTownProgressAndWaypoint()
+        {
+            NpcVisibilityChecker.OverrideEvaluator = _ => (true, "visible");
+            var cfg = MakeEnabledConfig();
+            // Simulate AI returning a pure greeting line with NO effects and NO markSeen (the exact real-world bug!)
+            var provider = new OpenAiCompatibleContentProvider(cfg, (sys, user, ct) =>
+            {
+                string json = "{\"topic\":\"update\",\"lines\":[\"早啊！我正把门口扫干净。\"],\"choices\":[]}";
+                return Task.FromResult(new AiTransportResult { ok = true, content = json, promptTokens = 60, completionTokens = 20 });
+            });
+            var s = NewSession(provider);
+
+            Assert.AreEqual(0, QuestLogFormatter.CountMetVillagers(s.World));
+            Assert.AreEqual("rowan", QuestWaypointResolver.PickActiveTarget(s.World, null).targetId);
+
+            // Greet Rowan via AI -> MUST immediately count 1/3 and advance waypoint to Otto!
+            Talk(s, "rowan");
+            Assert.IsTrue(s.World.GetNpc("rowan").HasMemory("met_player"));
+            Assert.AreEqual(1, QuestLogFormatter.CountMetVillagers(s.World));
+            Assert.AreNotEqual("rowan", QuestWaypointResolver.PickActiveTarget(s.World, null).targetId);
+
+            // Greet Otto -> 2/3
+            Talk(s, "otto");
+            Assert.AreEqual(2, QuestLogFormatter.CountMetVillagers(s.World));
+
+            // Greet Mabel -> 3/3 and completes main_met_town!
+            Talk(s, "mabel");
+            Assert.AreEqual(3, QuestLogFormatter.CountMetVillagers(s.World));
+            Assert.IsTrue(TownEconomy.TryAdvanceMeetTown(s.World, out _), "Greeting 3 villagers via AI must allow completing main_met_town");
+            Assert.IsTrue(s.World.HasFlag("main_met_town"));
+        }
+
+        [Test]
+        public void AudioAndTouchPreferences_ToggleCleanly()
+        {
+            bool prevSfx = TownAudioManager.SfxEnabled;
+            var prevTouch = TouchControlsView.TouchMode;
+            try
+            {
+                TownAudioManager.SetSfxEnabled(true, save: false);
+                Assert.IsTrue(TownAudioManager.SfxEnabled);
+                Assert.IsFalse(TownAudioManager.ToggleSfx(save: false));
+                Assert.IsTrue(TownAudioManager.ToggleSfx(save: false));
+
+                TouchControlsView.SetTouchMode(TouchModePreference.Auto, save: false);
+                Assert.AreEqual(TouchModePreference.ForceOn, TouchControlsView.CycleTouchMode(save: false));
+                Assert.IsTrue(TouchControlsView.IsTouchDevice());
+                Assert.AreEqual(TouchModePreference.ForceOff, TouchControlsView.CycleTouchMode(save: false));
+                Assert.IsFalse(TouchControlsView.IsTouchDevice());
+                Assert.AreEqual(TouchModePreference.Auto, TouchControlsView.CycleTouchMode(save: false));
+            }
+            finally
+            {
+                TownAudioManager.SetSfxEnabled(prevSfx, save: false);
+                TouchControlsView.SetTouchMode(prevTouch, save: false);
+            }
+        }
     }
 }

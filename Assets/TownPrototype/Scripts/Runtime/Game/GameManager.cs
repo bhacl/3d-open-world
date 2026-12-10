@@ -78,6 +78,7 @@ namespace TownPrototype
         PlayerInteractor touchInteractor;
 
         float minuteAccumulator;
+        float nextTouchPollTime;
         bool worldDirty;
         bool endOfDayWarned;
         bool showDebug;
@@ -98,6 +99,7 @@ namespace TownPrototype
             Instance = this;
             GameLocalization.LoadPreference();
             GraphicsQualityManager.Initialize();
+            TownAudioManager.EnsureInScene();
             AiConfig = AiContentConfig.Load();
             Session = GameSession.CreateDefault();
             ApplyAiProvider(AiConfig);
@@ -185,6 +187,23 @@ namespace TownPrototype
             viewportAdapter?.BindHudElements(dateDisplay, vitalsView, questLog, controlsHelp);
         }
 
+        public void ApplyTouchModePreference()
+        {
+            bool wantTouch = TouchControlsView.IsTouchDevice();
+            if (wantTouch)
+            {
+                ActivateTouchControls();
+            }
+            else if (TouchControls != null)
+            {
+                Destroy(TouchControls.gameObject);
+                TouchControls = null;
+                if (controlsHelp != null && !InHomeScreen) controlsHelp.gameObject.SetActive(true);
+                if (questLog != null) questLog.RefreshLabels();
+                viewportAdapter?.Refresh(force: true);
+            }
+        }
+
         void ActivateTouchControls()
         {
             if (TouchControls != null || hudCanvas == null) return;
@@ -193,6 +212,7 @@ namespace TownPrototype
             if (dialogueWindow != null) dialogueWindow.FitTouchWidth();
             if (questLog != null) questLog.RefreshLabels();
             if (controlsHelp != null) controlsHelp.gameObject.SetActive(false);
+            if (dialogueWindow != null) dialogueWindow.transform.SetAsLastSibling();
             if (homeScreen != null && homeScreen.IsOpen) homeScreen.transform.SetAsLastSibling();
             if (pauseMenu != null && pauseMenu.IsOpen) pauseMenu.transform.SetAsLastSibling();
             viewportAdapter?.Refresh(force: true);
@@ -403,12 +423,12 @@ namespace TownPrototype
         void Update()
         {
             if (!IsReady) return;
-            // Fallback: if a mobile browser spoofed desktop UA, activate touch controls on the very first screen touch.
-            if (TouchControls == null &&
-                UnityEngine.InputSystem.Touchscreen.current != null &&
-                UnityEngine.InputSystem.Touchscreen.current.primaryTouch.press.isPressed)
+            // Fallback: if a mobile browser spoofed desktop UA, activate touch controls as soon as any real screen touch occurs.
+            if (TouchControls == null && Time.unscaledTime >= nextTouchPollTime)
             {
-                ActivateTouchControls();
+                nextTouchPollTime = Time.unscaledTime + 0.25f;
+                if (TouchControlsView.HasRuntimeTouchOccurred())
+                    ActivateTouchControls();
             }
             if (InHomeScreen)
             {
@@ -436,7 +456,8 @@ namespace TownPrototype
                     !menuOpen && inDialogue && dialogue.CanDismiss, inDialogue && dialogue.CanAdvance,
                     target != null, touchReport, target, mounted);
             }
-            if (player != null) player.InputEnabled = !IsBusy && !inDialogue && !menuOpen && !touchReport;
+            // Allow walking (WASD or mobile left joystick) even during dialogue so walking out of range auto-closes the dialogue box!
+            if (player != null) player.InputEnabled = !IsBusy && !menuOpen && !touchReport;
             UpdateCursorAndLook(inDialogue || menuOpen || touchReport);
 
             bool paused = IsBusy || pauseForCapture || menuOpen || (pauseTimeDuringDialogue && inDialogue);
@@ -698,26 +719,31 @@ namespace TownPrototype
                     if (target.Agent != null && dialogue != null) dialogue.StartConversation(target.Agent);
                     break;
                 case InteractionKind.Pickup:
-                    Session.TryPickUp(target.targetId);
+                    if (Session.TryPickUp(target.targetId)) TownAudioManager.PlayPickup();
                     break;
                 case InteractionKind.Sleep:
+                    TownAudioManager.PlayUiClick();
                     RequestSleep();
                     break;
                 case InteractionKind.NoticeBoard:
+                    TownAudioManager.PlayUiClick();
                     OpenDaoChronicle(chronicleTab: false);
                     break;
                 case InteractionKind.Inspect:
+                    TownAudioManager.PlayUiClick();
                     if (!string.IsNullOrEmpty(target.targetId)) Session.MarkDiscovered(target.targetId);
                     if (dialogue != null)
                         dialogue.ShowMessage(target.title, string.Empty, (target.inspectText ?? string.Empty).Split('\n'));
                     break;
                 case InteractionKind.Craft:
+                    TownAudioManager.PlayUiClick();
                     OpenCrafting();
                     break;
                 case InteractionKind.FarmPlot:
                     if (target.FarmPlot != null)
                     {
-                        target.FarmPlot.Interact(Session.World, out var farmMsg);
+                        if (target.FarmPlot.Interact(Session.World, out var farmMsg))
+                            TownAudioManager.PlayPickup();
                         Session.RaiseChanged();
                         ShowToast(farmMsg);
                     }
@@ -725,7 +751,8 @@ namespace TownPrototype
                 case InteractionKind.Gather:
                     if (target.GatherNode != null)
                     {
-                        target.GatherNode.Gather(Session.World, out var gatherMsg);
+                        if (target.GatherNode.Gather(Session.World, out var gatherMsg))
+                            TownAudioManager.PlayPickup();
                         Session.RaiseChanged();
                         ShowToast(gatherMsg);
                     }
@@ -738,6 +765,7 @@ namespace TownPrototype
                     Session.MarkDiscovered("inspected_bridge");
                     if (TownEconomy.TryRepairEastBridge(Session.World, out var bridgeMsg))
                     {
+                        TownAudioManager.PlayFanfare();
                         Session.RaiseChanged();
                         ApplyWorld(false);
                         ShowToast(bridgeMsg);

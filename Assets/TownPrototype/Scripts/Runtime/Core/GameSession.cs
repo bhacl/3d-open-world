@@ -173,18 +173,12 @@ namespace TownPrototype
             var request = new DialogueRequest { npcId = npcId, snapshot = World.Clone() };
             var rejected = new List<string>();
             DialogueSuggestion suggestion = null;
-            bool handledByGateway = false;
             try
             {
                 if (Primary is OpenAiCompatibleContentProvider aiProvider)
-                {
-                    handledByGateway = true;
                     suggestion = await aiProvider.RequestPlayerDialogueAsync(World, request, Validator);
-                }
                 else
-                {
                     suggestion = await Primary.SuggestDialogueAsync(request);
-                }
             }
             catch (Exception ex) { rejected.Add($"Provider failed: {ex.Message}"); }
 
@@ -228,10 +222,22 @@ namespace TownPrototype
                 if (string.IsNullOrEmpty(s.offerQuestId)) s.offerQuestId = s.newQuest.id;
             }
 
+            // Always record that the player greeted this villager (even when AI or repeatable templates omit met_player / markSeen).
+            var speakerNpc = World.GetNpc(s.speakerId);
             Effects.ApplyAll(World, s.effects);
             if (!string.IsNullOrEmpty(s.offerQuestId)) QuestSystem.MarkOffered(World, s.offerQuestId);
             if (s.markSeen)
                 World.dialogueSeen.Add(new DialogueSeen { templateId = s.sourceId ?? "unknown", speakerId = s.speakerId, day = World.day });
+            if (speakerNpc != null && !speakerNpc.deceased && !speakerNpc.HasMemory("met_player"))
+            {
+                speakerNpc.memories.Add(new MemoryEntry
+                {
+                    day = World.day,
+                    minute = World.minute,
+                    tag = "met_player",
+                    text = $"Met the player on Day {World.day}.",
+                });
+            }
 
             foreach (var line in s.lines) model.lines.Add(TextTokens.Render(line, World));
 

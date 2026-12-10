@@ -59,6 +59,7 @@ namespace TownPrototype
             if (interactable != null) interactable.enabled = false;
             transform.SetPositionAndRotation(player.transform.position, player.transform.rotation);
             player.SetMounted(true, this);
+            TownAudioManager.PlayMount(true);
             if (GameManager.Instance != null)
                 GameManager.Instance.ShowToast(GameLocalization.T("Mounted pony! Shift to gallop, M to dismount.", "已骑上小马！按住 Shift 疾驰，按 M 下马。"));
         }
@@ -76,6 +77,7 @@ namespace TownPrototype
             }
             if (interactable != null) interactable.enabled = true;
             ResetLimbs();
+            TownAudioManager.PlayMount(false);
             if (GameManager.Instance != null)
                 GameManager.Instance.ShowToast(GameLocalization.T("Dismounted.", "已下马。"));
         }

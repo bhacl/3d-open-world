@@ -17,6 +17,7 @@ namespace TownPrototype
         float verticalVelocity;
         MountController activeMount;
         Vector3 defaultVisualLocalPos;
+        float stepTimer;
 
         public bool InputEnabled { get; set; } = true;
         public bool IsMounted => activeMount != null;
@@ -80,6 +81,19 @@ namespace TownPrototype
             {
                 if (activeMount != null) visual.SetMode(AnimMode.Idle, 1f);
                 else visual.SetMode(moving ? AnimMode.Walk : AnimMode.Idle, moving ? speed / walkSpeed : 1f);
+            }
+            if (moving && controller.isGrounded)
+            {
+                stepTimer -= dt;
+                if (stepTimer <= 0f)
+                {
+                    TownAudioManager.PlayFootstep(running, activeMount != null);
+                    stepTimer = activeMount != null ? (running ? 0.24f : 0.34f) : (running ? 0.30f : 0.42f);
+                }
+            }
+            else
+            {
+                stepTimer = 0.08f;
             }
         }
 

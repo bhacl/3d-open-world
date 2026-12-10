@@ -141,7 +141,11 @@ namespace TownPrototype
             colors.pressedColor = new Color(0.86f, 0.80f, 0.72f, 1f);
             colors.disabledColor = new Color(0.65f, 0.62f, 0.58f, 0.6f);
             btn.colors = colors;
-            if (onClick != null) btn.onClick.AddListener(() => onClick());
+            btn.onClick.AddListener(() =>
+            {
+                TownAudioManager.PlayUiClick();
+                onClick?.Invoke();
+            });
 
             var lbl = Label(go.transform, "Label", text, fontSize, textColor, TextAnchor.MiddleCenter, FontStyle.Bold);
             Stretch(lbl.gameObject, new Vector2(14f, 4f), new Vector2(-14f, -4f));

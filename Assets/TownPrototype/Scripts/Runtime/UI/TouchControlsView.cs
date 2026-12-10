@@ -9,6 +9,13 @@ namespace TownPrototype
 {
     internal enum TouchAction { Interact, Attack, Dodge, Inventory, Pause, Advance, Cancel, Mount, QuestLog, ToggleView }
 
+    public enum TouchModePreference
+    {
+        Auto = 0,
+        ForceOn = 1,
+        ForceOff = 2,
+    }
+
     /// <summary>
     /// Mobile &amp; touch-screen HUD:
     ///  - Dynamic floating circular joystick on the left (pushing outer ring auto-sprints)
@@ -40,19 +47,89 @@ namespace TownPrototype
         Vector2Int lastResolution;
         Vector4 lastInsets;
         bool lastPortrait;
+        bool lastStickInDialogue;
+        float nextInsetPollTime;
+
+        public const string PrefTouchModeKey = "TownPrototype.TouchMode";
+        static TouchModePreference touchMode = TouchModePreference.Auto;
+        static bool touchModeLoaded;
+
+        public static event Action<TouchModePreference> TouchModeChanged;
+
+        public static TouchModePreference TouchMode
+        {
+            get
+            {
+                if (!touchModeLoaded)
+                {
+                    touchModeLoaded = true;
+                    touchMode = (TouchModePreference)Mathf.Clamp(PlayerPrefs.GetInt(PrefTouchModeKey, 0), 0, 2);
+                }
+                return touchMode;
+            }
+        }
+
+        public static void SetTouchMode(TouchModePreference mode, bool save = true)
+        {
+            touchModeLoaded = true;
+            touchMode = mode;
+            if (save)
+            {
+                PlayerPrefs.SetInt(PrefTouchModeKey, (int)mode);
+                PlayerPrefs.Save();
+            }
+            TouchModeChanged?.Invoke(mode);
+        }
+
+        public static TouchModePreference CycleTouchMode(bool save = true)
+        {
+            var next = (TouchModePreference)(((int)TouchMode + 1) % 3);
+            SetTouchMode(next, save);
+            return next;
+        }
+
+        public static string TouchModeButtonLabel()
+        {
+            switch (TouchMode)
+            {
+                case TouchModePreference.ForceOn: return GameLocalization.T("Touch Controls: Always On (Tap)", "触屏摇杆：强制开启（点击切换）");
+                case TouchModePreference.ForceOff: return GameLocalization.T("Touch Controls: Off (Tap)", "触屏摇杆：关闭（点击切换）");
+                default: return GameLocalization.T("Touch Controls: Auto (Tap)", "触屏摇杆：自动识别（点击切换）");
+            }
+        }
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] static extern int TownPrototype_EnableTouchCanvas();
+        [DllImport("__Internal")] static extern int TownPrototype_HasTouchOccurred();
 #endif
 
         public static bool IsTouchDevice()
         {
+            if (TouchMode == TouchModePreference.ForceOn) return true;
+            if (TouchMode == TouchModePreference.ForceOff) return false;
 #if UNITY_WEBGL && !UNITY_EDITOR
             try { return TownPrototype_EnableTouchCanvas() != 0; }
             catch (Exception) { return Application.isMobilePlatform; }
 #else
             return Application.isMobilePlatform;
 #endif
+        }
+
+        public static bool HasRuntimeTouchOccurred()
+        {
+            if (TouchMode == TouchModePreference.ForceOn) return true;
+            if (TouchMode == TouchModePreference.ForceOff) return false;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            try
+            {
+                if (TownPrototype_HasTouchOccurred() != 0) return true;
+            }
+            catch (Exception) { }
+#endif
+            if (UnityEngine.InputSystem.Touchscreen.current != null &&
+                UnityEngine.InputSystem.Touchscreen.current.primaryTouch.press.isPressed)
+                return true;
+            return false;
         }
 
         internal Vector2 Move => move;
@@ -108,8 +185,8 @@ namespace TownPrototype
                 delta => lookDelta += delta,
                 zoom => zoomDelta += zoom);
 
-            // Left lower half: dynamic floating joystick zone
-            var zoneGo = RuntimeUiFactory.Node("MoveStickZone", gameplay.transform);
+            // Left floating joystick lives directly under safeArea so it remains usable during dialogue to walk away & auto-close!
+            var zoneGo = RuntimeUiFactory.Node("MoveStickZone", safeArea);
             stickZone = (RectTransform)zoneGo.transform;
             stickZone.anchorMin = new Vector2(0f, 0f);
             stickZone.anchorMax = new Vector2(0.45f, 0.70f);
@@ -172,31 +249,11 @@ namespace TownPrototype
             (_, mountLabel, mountBg) = AddCircleButton(actionCluster, "Mount", "坐骑",
                 new Vector2(-84f, 250f), 104f, 23, CircleSecondaryBg, TouchAction.Mount);
 
-            // Dialogue touch overlay: tap upper/center screen to advance + top-right Continue / Leave pills
+            // Dialogue touch overlay: keep clean (dialogue card itself is tappable to advance; left joystick moves away to close).
             dialogue = RuntimeUiFactory.Node("Dialogue", safeArea);
             RuntimeUiFactory.Stretch(dialogue, Vector2.zero, Vector2.zero);
-
-            tapAdvanceOverlay = RuntimeUiFactory.Node("TapToAdvance", dialogue.transform);
-            var tapRt = (RectTransform)tapAdvanceOverlay.transform;
-            tapRt.anchorMin = new Vector2(0f, 0.36f);
-            tapRt.anchorMax = new Vector2(1f, 0.88f);
-            tapRt.offsetMin = tapRt.offsetMax = Vector2.zero;
-            var tapImg = RuntimeUiFactory.Panel(tapAdvanceOverlay, Color.clear, raycast: true, shadow: false);
-            var tapBtn = tapAdvanceOverlay.AddComponent<Button>();
-            tapBtn.targetGraphic = tapImg;
-            tapBtn.transition = Selectable.Transition.None;
-            tapBtn.onClick.AddListener(() => TriggerAction(TouchAction.Advance));
-
-            var dlgBar = RuntimeUiFactory.Node("DialogueButtons", dialogue.transform);
-            RuntimeUiFactory.Place(dlgBar, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -24f), new Vector2(320f, 64f));
-            var dhlg = dlgBar.AddComponent<HorizontalLayoutGroup>();
-            dhlg.spacing = 12f;
-            dhlg.childControlWidth = true;
-            dhlg.childControlHeight = true;
-            dhlg.childForceExpandWidth = true;
-
-            continueButton = AddTopPill(dlgBar.transform, "Continue", "继续", TouchAction.Advance, CircleAccentBg).gameObject;
-            AddTopPill(dlgBar.transform, "Leave", "离开", TouchAction.Cancel, CircleAttackBg);
+            tapAdvanceOverlay = null;
+            continueButton = null;
 
             reportClose = AddTopCustomPill(safeArea, "Close", "关闭晨报", () => TriggerAction(TouchAction.Cancel), CircleAttackBg).gameObject;
             RuntimeUiFactory.Place(reportClose, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-28f, -28f), new Vector2(170f, 64f));
@@ -262,18 +319,35 @@ namespace TownPrototype
                 gameObject.SetActive(show);
                 if (show) transform.SetAsLastSibling();
             }
+            bool allowMoveStick = inGame || inDialogue;
             if (!inGame)
             {
                 lookDelta = Vector2.zero;
                 zoomDelta = 0f;
+            }
+            if (!allowMoveStick)
+            {
                 EndFloatingStick();
             }
             if (!show) return;
 
             gameplay.SetActive(inGame);
             dialogue.SetActive(inDialogue);
-            if (continueButton != null) continueButton.SetActive(canAdvance);
-            if (tapAdvanceOverlay != null) tapAdvanceOverlay.SetActive(canAdvance);
+            if (stickZone != null)
+            {
+                stickZone.gameObject.SetActive(allowMoveStick);
+                // During dialogue, keep the left joystick cleanly ABOVE the bottom dialogue card so tapping the box & walking away never clash!
+                Vector2 targetMin = inDialogue ? new Vector2(0f, 0.34f) : new Vector2(0f, 0f);
+                Vector2 targetMax = inDialogue ? new Vector2(0.36f, 0.78f) : new Vector2(0.45f, 0.70f);
+                if (stickZone.anchorMin != targetMin || stickZone.anchorMax != targetMax)
+                {
+                    stickZone.anchorMin = targetMin;
+                    stickZone.anchorMax = targetMax;
+                    lastStickInDialogue = inDialogue;
+                    stickRestPos = inDialogue ? new Vector2(148f, 140f) : (lastPortrait ? new Vector2(138f, 152f) : new Vector2(168f, 162f));
+                    if (stickBase != null && move.sqrMagnitude < 0.001f) stickBase.anchoredPosition = stickRestPos;
+                }
+            }
             if (reportClose != null) reportClose.SetActive(reportOpen);
 
             if (interactButton != null)
@@ -314,7 +388,9 @@ namespace TownPrototype
         void FitSafeAreaAndOrientation()
         {
             var resolution = new Vector2Int(Mathf.Max(1, Screen.width), Mathf.Max(1, Screen.height));
-            var insets = GraphicsQualityManager.GetCombinedSafeAreaInsets(resolution.x, resolution.y);
+            bool pollInsets = resolution != lastResolution || Time.unscaledTime >= nextInsetPollTime;
+            var insets = pollInsets ? GraphicsQualityManager.GetCombinedSafeAreaInsets(resolution.x, resolution.y) : lastInsets;
+            if (pollInsets) nextInsetPollTime = Time.unscaledTime + 0.5f;
             bool portrait = resolution.y > resolution.x;
             if (resolution == lastResolution && insets == lastInsets && portrait == lastPortrait) return;
 
@@ -348,7 +424,7 @@ namespace TownPrototype
             if (stickBase != null)
             {
                 stickBase.localScale = Vector3.one * (portrait ? 0.88f : 1f);
-                stickRestPos = portrait ? new Vector2(138f, 152f) : new Vector2(168f, 162f);
+                stickRestPos = lastStickInDialogue ? new Vector2(148f, 140f) : (portrait ? new Vector2(138f, 152f) : new Vector2(168f, 162f));
                 if (move == Vector2.zero) stickBase.anchoredPosition = stickRestPos;
             }
         }

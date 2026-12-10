@@ -64,7 +64,7 @@ namespace TownPrototype
                 w.playerStamina = Mathf.Min(w.playerMaxStamina, w.playerStamina + staminaRegenPerSecond * dt);
             }
 
-            bool blocked = gm.IsBusy || (gm.Dialogue != null && gm.Dialogue.IsOpen) || gm.AnyGameplayOverlayOpen;
+            bool blocked = gm.IsBusy || (gm.Dialogue != null && (gm.Dialogue.IsOpen || Time.frameCount == gm.Dialogue.ClosedFrame)) || gm.AnyGameplayOverlayOpen;
             if (blocked) return;
 
             bool mounted = MountController.Instance != null && MountController.Instance.IsMounted;
@@ -78,8 +78,10 @@ namespace TownPrototype
                 dodgeDir.Normalize();
             }
 
-            // Left-click attacks when cursor is locked (in-world combat), or when near a wild monster.
-            bool canAttackClick = Cursor.lockState == CursorLockMode.Locked || HasNearbyMonster(4.5f);
+            // Left-click attacks when cursor is locked (in-world combat), or when near a wild monster (never when clicking UI).
+            bool pointerOverUi = UnityEngine.EventSystems.EventSystem.current != null &&
+                                 UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
+            bool canAttackClick = Cursor.lockState == CursorLockMode.Locked || (!pointerOverUi && HasNearbyMonster(4.5f));
             if (!mounted && canAttackClick && InputReader.AttackPressed() && cooldownTimer <= 0f && w.playerStamina >= attackStaminaCost)
             {
                 PerformAttack(w);
@@ -105,8 +107,10 @@ namespace TownPrototype
                 bladeRenderer.sharedMaterial.color = iron ? new Color(0.80f, 0.85f, 0.92f) : new Color(0.76f, 0.56f, 0.34f);
             }
             if (slashVisual != null) slashVisual.SetActive(true);
+            TownAudioManager.PlayAttackSwing();
 
             int dmg = TownEconomy.GetWeaponDamage(w);
+            bool hitAny = false;
             foreach (var m in WildMonster.All)
             {
                 if (m == null || !m.IsAlive) continue;
@@ -116,7 +120,9 @@ namespace TownPrototype
                 if (d > attackRange) continue;
                 if (d > 0.4f && Vector3.Dot(transform.forward, to.normalized) < -0.15f) continue;
                 m.TakeDamage(dmg, transform.position);
+                hitAny = true;
             }
+            if (hitAny) TownAudioManager.PlayHit();
         }
 
         void BuildSlashVisual()
